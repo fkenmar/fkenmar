@@ -1,12 +1,22 @@
 # Kenmar Francisco
 
-I'm a computer science student at the University at Buffalo. I build AI tools for healthcare, backend systems, and developer tools. My research uses computational models to explore potential new drugs.
+**AI for healthcare, backend systems, and developer tools.**  
+I study computer science at the University at Buffalo, where I use computational models to explore potential drug candidates.
 
 [Portfolio](https://www.kenmar.dev/) · [Email](mailto:kenmarfrancisco9@gmail.com) · [Hugging Face](https://huggingface.co/knmrfr)
 
-## Selected projects
+---
 
-- **[Deepfake Detector](https://github.com/fkenmar/Deepfake-Detector)** uses CLIP and a frequency-analysis CNN to spot signs of manipulation in face images. [Try the demo](https://huggingface.co/spaces/knmrfr/deepfake-detector-demo).
-- **[Subway Domino](https://github.com/fkenmar/subway-domino)** simulates 28 NYC subway routes. Disrupt service and compare a reinforcement-learning dispatcher with the standard timetable. [Play the simulator](https://www.kenmar.dev/subway).
-- **[Atlas](https://github.com/fkenmar/atlas)** is a Rust CLI that builds a ranked code map for AI coding agents. In a 20-question benchmark, it used 65% fewer tokens without lowering accuracy.
-- **[NYPD Scheduling Optimizer](https://github.com/fkenmar/NYPD-Scheduling-Optimizer)** models precinct-level demand from historical NYC arrest and crash records. [Explore the forecast dashboard](https://fkenmar.github.io/NYPD-Scheduling-Optimizer/).
+## Featured: Deepfake Detector
+
+I built a face-manipulation detector that combines CLIP image features with a CNN trained on frequency artifacts. The demo shows what the model flags, not proof that an image is real or fake.
+
+**[Try the detector](https://huggingface.co/spaces/knmrfr/deepfake-detector-demo)** · [Source code](https://github.com/fkenmar/Deepfake-Detector)
+
+## More projects
+
+- **[Subway Domino](https://github.com/fkenmar/subway-domino)** · Simulates **28 routes and 475 stations**. Disrupt NYC subway service and see how a reinforcement-learning dispatcher compares with the timetable. [Play the simulator](https://www.kenmar.dev/subway)
+- **[Atlas](https://github.com/fkenmar/atlas)** · A Rust CLI that gives coding agents a ranked map of a repo. On a 20-question benchmark, it used **65% fewer tokens** without lowering accuracy.
+- **[NYPD Scheduling Optimizer](https://github.com/fkenmar/NYPD-Scheduling-Optimizer)** · Forecasts demand by precinct from historical arrest and crash records. [Explore the dashboard](https://fkenmar.github.io/NYPD-Scheduling-Optimizer/)
+
+<a href="https://www.kenmar.dev/subway"><img src="https://raw.githubusercontent.com/fkenmar/subway-domino/main/docs/images/ai-vs-normal-union-sq-closure.jpg" alt="Open Subway Domino. The simulator shows a Union Square closure with a live scoreboard comparing the AI dispatcher and the normal timetable." width="640"></a>
