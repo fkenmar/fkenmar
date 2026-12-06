@@ -1,13 +1,12 @@
 # Kenmar Francisco
 
-I study computer science at the University at Buffalo and build backend systems, developer tools, and applied ML projects.
+I'm a computer science student at the University at Buffalo. I build AI tools for healthcare, backend systems, and developer tools. My research uses computational models to explore potential new drugs.
 
-[Portfolio](https://kenmar.dev/) · [Email](mailto:kenmarfrancisco9@gmail.com) · [Hugging Face](https://huggingface.co/knmrfr)
+[Portfolio](https://www.kenmar.dev/) · [Email](mailto:kenmarfrancisco9@gmail.com) · [Hugging Face](https://huggingface.co/knmrfr)
 
 ## Selected projects
 
-| Project | What I built | Try it |
-| --- | --- | --- |
-| **[Atlas](https://github.com/fkenmar/atlas)** | A Rust CLI that gives AI coding agents a ranked map of symbols and imports within a token budget. In a 20-question code-comprehension benchmark, the map cut token use by 65% with no drop in accuracy. | [Terminal demo](https://github.com/fkenmar/atlas/blob/main/assets/atlas-demo.gif) |
-| **[Subway Domino](https://github.com/fkenmar/subway-domino)** | A simulation of 28 NYC subway routes where you can disrupt service and compare a reinforcement-learning dispatcher against the normal timetable. Built with NumPy, FastAPI, ONNX Runtime, and Next.js. | [Play the simulator](https://kenmar.dev/subway) |
-| **[Deepfake Detector](https://github.com/fkenmar/Deepfake-Detector)** | A face-image classifier that combines visual features from CLIP ViT-L/14 with a CNN that looks for frequency artifacts. Served through Flask. | [Open the demo](https://huggingface.co/spaces/knmrfr/deepfake-detector-demo) |
+- **[Deepfake Detector](https://github.com/fkenmar/Deepfake-Detector)** uses CLIP and a frequency-analysis CNN to spot signs of manipulation in face images. [Try the demo](https://huggingface.co/spaces/knmrfr/deepfake-detector-demo).
+- **[Subway Domino](https://github.com/fkenmar/subway-domino)** simulates 28 NYC subway routes. Disrupt service and compare a reinforcement-learning dispatcher with the standard timetable. [Play the simulator](https://www.kenmar.dev/subway).
+- **[Atlas](https://github.com/fkenmar/atlas)** is a Rust CLI that builds a ranked code map for AI coding agents. In a 20-question benchmark, it used 65% fewer tokens without lowering accuracy.
+- **[NYPD Scheduling Optimizer](https://github.com/fkenmar/NYPD-Scheduling-Optimizer)** models precinct-level demand from historical NYC arrest and crash records. [Explore the forecast dashboard](https://fkenmar.github.io/NYPD-Scheduling-Optimizer/).
