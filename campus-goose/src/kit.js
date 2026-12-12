@@ -50,18 +50,24 @@ export function batch(root,stat=false){
  root.updateWorldMatrix(true,true)
  const inv=root.matrixWorld.clone().invert(),v=new T.Vector3(),norm=new T.Matrix3(),m=new T.Matrix4(),chunks=new Map(),remove=[]
  root.traverse(o=>{
-  if(!o.isMesh||o.material.map||o.material.transparent||!o.material.isMeshLambertMaterial)return
+  if(!o.isMesh||o.material.transparent||!o.material.isMeshLambertMaterial)return
   m.multiplyMatrices(inv,o.matrixWorld);norm.getNormalMatrix(m)
-  const [x,y,z]=v.setFromMatrixPosition(m).toArray()
-  const small=stat&&y<.63&&Math.max(o.scale.x,o.scale.y,o.scale.z)<=1.01
-  const key=stat?Math.floor(x/40)+'|'+Math.floor(z/40)+'|'+small:0
-  if(!chunks.has(key))chunks.set(key,{small,p:[],n:[],c:[],i:[]})
+  const geo=o.geometry,{position,normal,uv}=geo.attributes,col=o.material.color
+  // Roofs and wall meshes store map coordinates directly in the geometry.
+  // Classifying them by object origin groups every roof on campus together.
+  if(!geo.boundingSphere)geo.computeBoundingSphere()
+  const [x,y,z]=v.copy(geo.boundingSphere.center).applyMatrix4(m).toArray()
+  const texture=o.material.map?o.material:null
+  const small=stat&&!texture&&y<.63&&Math.max(o.scale.x,o.scale.y,o.scale.z)<=1.01
+  const size=texture?120:48
+  const key=stat?[Math.floor(x/size),Math.floor(z/size),small,texture?.id].join('|'):0
+  if(!chunks.has(key))chunks.set(key,{small,texture,p:[],n:[],c:[],i:[]})
   const {p,n,c,i}=chunks.get(key),offset=p.length/3
-  const geo=o.geometry,{position,normal}=geo.attributes,col=o.material.color
   for(let j=0;j<position.count;j++){
    v.fromBufferAttribute(position,j).applyMatrix4(m);p.push(v.x,v.y,v.z)
    v.fromBufferAttribute(normal,j).applyNormalMatrix(norm);n.push(v.x,v.y,v.z)
-   c.push(col.r,col.g,col.b)
+   if(texture)c.push(uv.getX(j),uv.getY(j))
+   else c.push(col.r,col.g,col.b)
   }
   if(geo.index){for(const j of geo.index.array)i.push(offset+j)}
   else for(let j=0;j<position.count;j++)i.push(offset+j)
@@ -69,11 +75,12 @@ export function batch(root,stat=false){
  })
  for(const o of remove)o.removeFromParent()
  const mat=new T.MeshLambertMaterial({vertexColors:true})
- for(const {p,n,c,i,small} of chunks.values()){
+ for(const {p,n,c,i,small,texture} of chunks.values()){
   const geo=new T.BufferGeometry()
-  for(const [key,data] of [['position',p],['normal',n],['color',c]])geo.setAttribute(key,new T.Float32BufferAttribute(data,3))
+  for(const [key,data] of [['position',p],['normal',n]])geo.setAttribute(key,new T.Float32BufferAttribute(data,3))
+  geo.setAttribute(texture?'uv':'color',new T.Float32BufferAttribute(c,texture?2:3))
   geo.setIndex(i)
-  const o=mesh(root,geo,mat);o.castShadow=stat&&!small
+  const o=mesh(root,geo,texture||mat);o.castShadow=stat&&!small
   if(small){geo.computeBoundingSphere();details.push(o)}
  }
 }

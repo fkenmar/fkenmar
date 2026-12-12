@@ -10,23 +10,24 @@ export const places=[
  ['Capen Hall',-373,-100],['Knox Hall',-234,-115],['Davis Hall',-182,-310],['Furnas Hall',-169,-215],['Lockwood Library',-87,-28],
  ['O’Brian Hall',-248,-44],['Baldy Hall',-164,-43],['Bell Hall',-170,-170],['Norton Hall',-297,-111],['Talbert Hall',-427,-84],
  ['Bookstore',25,-307],['Ellicott Complex',0,-962],['Greiner Hall',0,-712],['South Lake Village',497,-354],['Broadview Stadium',607,107],
- ['Bonner Hall',-252,-170],['Jarvis Hall',-167,-255],['Ketter Hall',-263,-266],['Jacobs',-157,49],['Park Hall',-247,29],['Fronczak',-479,-139],['Cooke',-535,1],['Hochstetter',-462,1],['Natural Sciences',-554,-82],['Governors',-786,-238]
+ ['Bonner Hall',-252,-170],['Jarvis Hall',-167,-255],['Ketter Hall',-263,-266],['Jacobs',-157,49],['Park Hall',-247,29],['Fronczak',-479,-139],['Cooke',-535,1],['Hochstetter',-462,1],['Natural Sciences',-554,-82],['Governors',-786,-238],
+ ['Evans Quadrangle',-116,-899],['Fargo Quadrangle',-34,-840],['Wilkeson Quadrangle',103,-996],['Red Jacket Quadrangle',-124,-988],['Richmond Quadrangle',-50,-1066],['Spaulding Quadrangle',60,-1071],['One World Café',-332,-80]
 ]
 // Arrival point and camera bearing. The map can take the player directly to each viewpoint.
 export const stops=[
  ['Student Union',-28,-159,1.84],['Baird Point',282,-305,-.097],['Center for the Arts',149,-16,-.159],
- ['The Spine',-141,-83,1.57],['Furnas Hall',-210,-146,-.476],['Capen Hall',-366,-20,.07],
+ ['The Spine',-141,-83,1.57],['Furnas Hall',-215,-169,-.84],['Capen Hall',-343,-30,.47],
  ['Lake LaSalle',116,-181,-.81],['The Commons',6,-264,Math.PI],
- ['Davis Hall',-192,-357,Math.PI-.45],['Ellicott Complex',35,-752,0],['Broadview Arena',198,-6,-1.57],['Broadview Stadium',610,139,0]
+ ['Davis Hall',-192,-357,Math.PI-.45],['Ellicott Complex',6,-920,.78],['Broadview Arena',198,-6,-1.57],['Broadview Stadium',610,139,0]
 ]
-export const feathers=[[-44,-154.65],[111,-174],[283,-314],[156,-45],[-172,-83],[-368,-52],[-213,-194],[7,-218],[191,-273],[-187,-352],[224,-9],[-29,-82]]
+export const feathers=[[-44,-154.65],[111,-174],[283,-314],[156,-45],[-172,-83],[-368,-47],[-213,-194],[7,-218],[191,-273],[-187,-352],[224,-9],[-29,-82]]
 export function bounds(p){
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
  for(const [x,z] of p){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,z);b=Math.max(b,z)}
  return {x:(l+r)/2,z:(t+b)/2,w:r-l,d:b-t}
 }
-export function barrier(x,z,w,d,h=6){walls.push({x,z,w,d,h})}
-export function footprint(p,h){walls.push({...bounds(p),p,h})}
+export function barrier(x,z,w,d,h=6){walls.push({x,z,w,d,h,base:0})}
+export function footprint(p,h,base=0,holes=[]){walls.push({...bounds(p),p,h,base,holes})}
 export function inside(x,z,p){
  let hit=false
  for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -44,9 +45,10 @@ export function edgeDist(x,z,p){
  }
  return Math.sqrt(d)
 }
-export function blocked(x,z,y=0,pad=.34){
- for(const b of walls){
-  if(Math.abs(x-b.x)>b.w*.5+pad||Math.abs(z-b.z)>b.d*.5+pad||y>b.h)continue
+export function blocked(x,z,y=0,pad=.62,obstacles=walls){
+ for(const b of obstacles){
+  if(Math.abs(x-b.x)>b.w*.5+pad||Math.abs(z-b.z)>b.d*.5+pad||y>b.h+pad||y+pad<b.base)continue
+  if(b.holes?.some(loop=>inside(x,z,loop)&&edgeDist(x,z,loop)>pad))continue
   if(!b.p||inside(x,z,b.p)||edgeDist(x,z,b.p)<pad)return true
  }
  return false

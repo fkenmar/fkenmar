@@ -1,5 +1,5 @@
 import {T,scene,world,group,ball,tube,pole,mesh,box,pick,rand,TAU,cos,sin,abs,hypot,batch} from './kit'
-import {data,barrier,shore,inside,bounds} from './land'
+import {data,barrier,shore,inside,bounds,walls,blocked} from './land'
 import {bench,lamp} from './campus'
 const foliage=[
  [0xa44319,0xd86017,0xed821c,0xf69a28],
@@ -33,12 +33,17 @@ const fall=[0xffb20b,0xf36a16,0xf09213,0xffcc25,0xdf4112]
 export function garden(){
  const mat=new T.MeshLambertMaterial({vertexColors:true})
  const dummy=new T.Object3D()
+ // Leave a clear envelope around façades and skybridges. Do not let
+ // neighbouring trees shrink one another as their trunk colliders are added.
+ const structures=walls.filter(w=>w.p)
  const props=data.trees.map(([x,z],i)=>{
-  const k=pick([0,1,2,2,2,3,4,5,5,3,5]),s=rand(.74,1.42)*(x>-6&&x<24&&z<-210&&z>-255?.58:1)
+  const k=pick([0,1,2,2,2,3,4,5,5,3,5])
+  let s=rand(.74,1.42)*(x>-6&&x<24&&z<-206&&z>-255?.58:1)
+  while(s>.45&&blocked(x,z,5*s,s*3.8,structures))s*=.79
   dummy.position.set(x,0,z);dummy.rotation.y=rand(0,TAU);dummy.scale.set(s,s*rand(.91,1.27),s);dummy.updateMatrix()
-  barrier(x,z,.45*s,.45*s,4.55*s)
+  if(s>.45)barrier(x,z,.45*s,.45*s,4.55*s)
   return {x,z,k,s,matrix:dummy.matrix.clone()}
- })
+ }).filter(t=>t.s>.45)
  // Fill mapped woodlands with representative tree stands. Keep individual surveyed trees separate.
  for(const [outer,...holes] of data.woods){
   const {x,z,w,d}=bounds(outer)
@@ -84,7 +89,7 @@ export function garden(){
    }
   }
  }
- for(const [x,z] of [[-58,-132],[-74,-164],[-52,-109],[-49,-125],[-40,-146],[169,-51],[142,-50],[-11,-211]]){
+ for(const [x,z] of [[-58,-132],[-80,-169],[-52,-109],[-49,-125],[-40,-146],[169,-51],[142,-50],[-11,-211]]){
   for(let j=0;j<12;j++){
    const a=rand(0,TAU),r=rand(.9,2.3)
    ball(world,pick(foliage[5]),x+cos(a)*r,.52,z+r*sin(a),1.16,rand(.68,1.1),1.25)

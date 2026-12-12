@@ -1,0 +1,113 @@
+// Browser-side regression checks against the same data, Three.js meshes and
+// collision code used by the game. No test hooks in the shipped game.
+import {T,scene,world,batch} from '../src/kit'
+import {data,terrain,inside,edgeDist,limits,walls,blocked,stops,feathers} from '../src/land'
+import {cap,sides,edge} from '../src/structure'
+import {campus} from '../src/buildings'
+import {garden} from '../src/garden'
+
+function check(ok,msg){if(!ok)throw new Error(msg)}
+function area(p){
+ return Math.abs(p.reduce((a,[x,z],i)=>{
+  const [u,v]=p[(i+1)%p.length]
+  return a+x*v-z*u
+ },0)/2)
+}
+function checkShell(label,p,holes=[]){
+ const target=area(p)-holes.reduce((a,r)=>a+area(r),0)
+ check(target>0,'Empty polygon '+label)
+ for(const down of [false,true]){
+  const g=cap(p,holes,down),v=g.attributes.position
+  const vec=i=>new T.Vector3().fromBufferAttribute(v,g.index.getX(i))
+  let total=0
+  for(let i=0;i<g.index.count;i+=3){
+   const a=vec(i),b=vec(i+1),c=vec(i+2)
+   const size=b.sub(a).cross(c.sub(a)).y*(down?-1:1)/2
+   check(size>=-1e-6,'Inverted roof triangle '+label)
+   total+=size
+  }
+  check(Math.abs(total-target)<Math.max(.003,target*.0001),'Cap area mismatch '+label)
+  g.dispose()
+ }
+ const {points,idx}=sides(p,holes,6,5,1,()=>1,()=>1).get(1)
+ check(idx.length===[p,...holes].reduce((n,r)=>n+r.length*6,0),'Missing wall '+label)
+ for(let i=0;i<points.length;i+=12){
+  const a=new T.Vector3().fromArray(points,i)
+  const b=new T.Vector3().fromArray(points,i+3)
+  const c=new T.Vector3().fromArray(points,i+6)
+  const n=b.sub(a).cross(c.clone().sub(a)).normalize()
+  const mid=a.lerp(c,.5).addScaledVector(n,.001)
+  check(!inside(mid.x,mid.z,p)||holes.some(h=>inside(mid.x,mid.z,h)),'Inverted wall '+label)
+ }
+}
+// Use an occupancy grid with the goose radius included. A flood from the
+// Union must reach all twelve destinations and all twelve feather locations.
+function reachability(){
+ const [x0,z0,x1,z1]=limits,k=2,w=(x1-x0)*k,d=(z1-z0)*k
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=d
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ ctx.scale(k,k);ctx.translate(-x0,-z0)
+ ctx.lineJoin='round';ctx.lineWidth=1.24
+ for(const b of walls){
+  if(b.base>.62)continue
+  ctx.beginPath()
+  if(b.p)for(const loop of [b.p,...b.holes]){
+   ctx.moveTo(...loop[0]);for(const pt of loop.slice(1))ctx.lineTo(...pt)
+   ctx.closePath()
+  }else ctx.rect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+  ctx.fill('evenodd');ctx.stroke()
+ }
+ const pixels=ctx.getImageData(0,0,w,d).data
+ const index=(x,z)=>Math.floor((z-z0)*k)*w+Math.floor((x-x0)*k)
+ const q=new Int32Array(w*d)
+ let first=0,last=0
+ function add(i){
+  if(i>=0&&i<w*d&&!pixels[4*i+3]){
+   pixels[4*i+3]=255;pixels[4*i]=1;q[last++]=i
+  }
+ }
+ add(index(stops[0][1],stops[0][2]))
+ while(first<last){
+  const i=q[first++]
+  if(i%w)add(i-1)
+  if(i%w<w-1)add(i+1)
+  add(i-w);add(i+w)
+ }
+ for(const [x,z] of [...stops.map(s=>s.slice(1)),...feathers]){
+  check(!blocked(x,z)&&pixels[index(x,z)*4]===1,'Unreachable '+[x,z])
+ }
+}
+function verify(){
+ terrain();campus();garden();batch(world,true);scene.updateMatrixWorld(true)
+ const ray=new T.Raycaster()
+ let bridges=0
+ const quads=data.structures.filter(([n])=>n.endsWith(' Quadrangle'))
+ check(quads.length===6&&data.towers.length===18,'Incomplete Ellicott')
+ for(const [n,,bridge,p,id,holes=[]] of data.structures){
+  checkShell(n||id,p,holes)
+  if(!bridge)continue
+  // Cast upwards from the pedestrian level after static geometry batching.
+  let x,z
+  for(let j=0;j<p.length;j++){
+   const e=edge(p,j)
+   x=e.x+.7*Math.sin(e.angle+Math.PI);z=e.z+.7*Math.cos(e.angle+Math.PI)
+   if(inside(x,z,p)&&edgeDist(x,z,p)>.25&&!blocked(x,z))break
+  }
+  check(!blocked(x,z),'Blocked passage '+id)
+  const h=n?3.27:id==='1156804059'?4:5.11
+  check(blocked(x,z,h+.1),'No camera collision '+id)
+  ray.set(new T.Vector3(x,1,z),new T.Vector3(0,1,0))
+  const hits=ray.intersectObject(world,true)
+  check(hits.some(hit=>Math.abs(hit.point.y-h)<.002&&hit.face.normal.y<-.95),'Open underside '+id)
+  bridges++
+ }
+ for(const [id,n,p] of data.towers)checkShell(id+' tier '+n,p)
+ const evans=quads.find(([n])=>n==='Evans Quadrangle')
+ check(evans[5].length===1&&!blocked(-130,-870),'Evans courtyard filled')
+ for(const [x,z] of [[-175,-60],[-98,-66],[-160,-97],[-59,-175]]){
+  check(!blocked(x,z),'Obstructed walking route '+[x,z])
+ }
+ reachability()
+ return 'Verified '+data.structures.length+' mapped outlines, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations and feathers.'
+}
+window.validate=verify

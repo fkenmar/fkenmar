@@ -21,7 +21,7 @@ function landscape(c){
  c.fillStyle='#549053';c.fillRect(578,36,64,114)
  c.strokeStyle='#e4efd2';c.lineWidth=1
  for(let i=0;i<=10;i++)c.strokeRect(583,39+10*i,54,10)
- for(const [,l,b,p] of data.structures)plot([p],b?'#cedee1':l>5?'#c68c69':'#d3a07b','#8a604e')
+ for(const [,l,b,p,,holes=[]] of data.structures)plot([p,...holes],b?'#cedee1':l>5?'#c68c69':'#d3a07b','#8a604e')
  for(const [x,z] of data.trees)disc(c,x,z,3.62,['#638638','#ca793f','#e59a29','#628c36'][Math.floor(Math.abs(x))%4])
 }
 function feather(c,x,z,s){

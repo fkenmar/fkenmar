@@ -126,6 +126,10 @@ export function setupUI({reset,honk}){
    if(p.x>-22&&p.x<116&&p.z>-157&&p.z<-78)where='Special Events Field'
    if(p.x>94&&p.x<221&&p.z<-173&&p.z>-219)where='Lake LaSalle'
    if(p.x>-16&&p.x<18&&p.z>-267&&p.z<-205)where='The Commons'
+   if(p.x>-226&&p.x<-197&&p.z<-166&&p.z>-224)where='Furnas Hall'
+   if(p.x>-404&&p.x<-334&&p.z<-14&&p.z>-45)where='Capen Hall'
+   if(p.x>-29&&p.x<34&&p.z<-886&&p.z>-969)where='Ellicott Complex'
+   if(p.x>185&&p.x<240&&p.z>-25&&p.z<23)where='Broadview Arena'
    if($('location').textContent!==where)$('location').textContent=where
   }
  }

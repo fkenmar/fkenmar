@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "A 3D browser game set on the University at Buffalo North Campus",
   "scripts": {
-    "test": "node shot.mjs && node verify.mjs",
+    "test": "node geometry.mjs && node shot.mjs && node verify.mjs",
     "dev": "vite",
     "build": "vite build && node standalone.mjs",
     "preview": "vite preview"

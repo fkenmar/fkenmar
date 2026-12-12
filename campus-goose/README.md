@@ -15,10 +15,12 @@ Use WASD to walk, Shift to run, and drag or press the left and right arrows to l
 The game uses a local plane centered at 43° N, 78.785° W. One unit represents about one meter. East is +X and south is +Z. Each degree of longitude converts to 81,540 meters and each degree of latitude to 111,090 meters. The game covers the central academic and residential parts of UB North Campus. Its playable bounds are 1,573 m east to west by 1,399 m north to south.
 
 - [UB Facilities North Campus map](https://www.buffalo.edu/content/dam/www/administrative-services/facilities/Campus-Maps/North%20Campus%20Map.pdf) provided the campus layout reference.
-- [OpenStreetMap North Campus](https://www.openstreetmap.org/#map=16/43.0029/-78.7869) supplied building outlines, lake rings, paths, parking areas, roads, bridges, trees and campus furniture. © OpenStreetMap contributors. The adapted database [src/north.json](src/north.json) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [attribution and license](https://www.openstreetmap.org/copyright).
+- [OpenStreetMap North Campus](https://www.openstreetmap.org/#map=16/43.0029/-78.7869) supplied building outlines, mapped entrance points, lake rings, paths, parking areas, roads, bridges, trees and campus furniture. © OpenStreetMap contributors. The adapted database [src/north.json](src/north.json) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [attribution and license](https://www.openstreetmap.org/copyright).
 - To regenerate the map from current data, save the [OSM XML extract](https://api.openstreetmap.org/api/0.6/map?bbox=-78.795,42.997,-78.775,43.012) as north.osm. With Shapely 2.1 installed, run `python tools/prepare.py north.osm`. The script converts coordinates, simplifies outlines, buffers paths and roads, and fills pedestrian plazas and path gaps. The game also adds decorative pavement and points of interest.
 
-The architecture is a stylized reconstruction. Floor counts come from map data when available. Heights, exterior details, materials, some entrance locations, path widths, trees and furniture are approximate. Terrain is mostly flat. Buildings are exterior models. Outlying structures use simpler facades. Construction changes may not be reflected. This game is not a navigation aid.
+The model includes six Ellicott quadrangles, the Evans courtyard, raised links at Governors, and the covered walks along Baldy and Lockwood. Mapped entrance points guide door placement on many buildings. Doors are fitted to a wall and can shift to clear a corner. The game models selected exterior entrances.
+
+The architecture is a stylized reconstruction. Floor counts come from map data when available. Heights, tower setbacks, exterior details, materials, some entrance locations, path widths, trees and furniture are approximate. The data uses separate two-dimensional outlines for the stepped Ellicott towers, estimated from the aerial views. Terrain is mostly flat. Buildings are exterior models. Outlying structures use simpler facades. Construction changes may not be reflected. This game is not a navigation aid.
 
 ## Selected visual references
 
@@ -36,9 +38,20 @@ These photographs informed the original geometry and material designs. They are 
 - [Capen Hall](https://photos.smugmug.com/Years/2023/230343-Campus-Views-Drone-Aerial-North-Campus/i-4XHh7Gx/0/33fe5b8b/XL/PANO_0001-Pano.1-XL.jpg)
 - [Furnas Hall](https://www.buffalo.edu/content/dam/www/facilities/Buildingphotos/furnas/1524579163465.png)
 - [Arena](https://ubbulls.com/common/controls/image_handler.aspx?thumb_id=0&image_path=/images/2019/6/28/alumniarena.jpg)
+- [Ellicott Complex from above](https://adflegal.org/wp-content/uploads/2025/10/university-at-buffalo-aerial-shot-1.jpg)
+- [Ellicott entrance](https://ed.buffalo.edu/content/shared/university/news/ub-reporter-articles/stories/2023/03/ellicott-front-door/_jcr_content/teaser.img.512.auto.jpg/1680030581772.jpg)
+- [Baldy colonnade](https://upload.wikimedia.org/wikipedia/commons/c/cc/Baldy_Hall_colonnade%2C_University_at_Buffalo_North_Campus%2C_Amherst%2C_New_York_-_20221016.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original)
+- [Bell Hall](https://upload.wikimedia.org/wikipedia/commons/b/bc/UB_NORTH_CAMPUS_BELL_HALL.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original)
+- [Greiner Hall](https://www.stantec.com/content/dam/stantec/images/projects/0118/suny-buffalo-greiner-hall.jpg)
+- [South Lake Village](https://www.buffalo.edu/content/www/campusliving/find-your-home/where-can-i-live/apartments/south-lake-village-apartments/jcr%3Acontent/image.img.449.262.jpg/1761162725025.jpg)
+- [One World Café](https://media.bizj.us/view/img/12545366/oneworld2*1200xx1702-1702-424-0.jpg)
+- [Alfiero Center](https://management.buffalo.edu/content/mgt/career-resource-center/employers/visitor-information/jcr:content/root/maincontent/par/image.img.500.auto.jpg/1428413538958.jpg)
+- [O’Brian Hall](https://www.law.buffalo.edu/content/law/beyond/clinics/jcr:content/root/maincontent/par/image_1385938316.img.500.auto.png/1786649690979.png)
 
 ## Development
 
 Use Node.js 22.12 or newer. Install with `npm ci`, run `npm run dev` for development, and `npm run build` to generate both the static site in dist and the standalone HTML. Run `npm test` with Chromium at /usr/bin/chromium after building. To inspect individual destinations, `node check.mjs 0 1 2` captures views of Student Union, Baird Point and the Center for the Arts under /tmp.
+
+Run `node geometry.mjs` for the geometry and access checks alone. This test compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops and feathers on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
 
 Three.js is MIT licensed. Fredoka and Nunito are provided under the SIL Open Font License. Notices are embedded in the standalone build.

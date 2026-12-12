@@ -5,7 +5,7 @@ function ub(c,x,y,h){
  c.font='bold '+h+'px Georgia,serif'
  c.fillText('U',x,y);c.fillText('B',x+h*.405,y+h*.176)
 }
-const logo=canvasMat(320,320,c=>{c.fillStyle='white';ub(c,23,218,240)})
+export const logo=canvasMat(320,320,c=>{c.fillStyle='white';ub(c,23,218,240)})
 const banner=canvasMat(256,560,c=>{
  c.fillStyle='#0551bc';c.fillRect(0,0,256,560);c.fillStyle='#1671e7';c.beginPath();c.moveTo(0,455);c.lineTo(256,300);c.lineTo(256,560);c.lineTo(0,560);c.fill()
  c.fillStyle='white';ub(c,22,211,192)

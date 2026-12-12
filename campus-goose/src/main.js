@@ -68,7 +68,7 @@ const ui=setupUI({reset,honk})
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){
  const [,x,z,a]=stops[index]
- pos.set(x,0,z);yaw=a;pitch=[.081,.037,.001,.12,-.118,.042,.185,-.143,-.112,.12,.077,.14][index];heading=a+.74;walk=0;water=0;dist=4.65
+ pos.set(x,0,z);yaw=a;pitch=[.081,.037,.001,.12,-.208,-.11,.185,-.143,-.112,-.082,.077,.14][index];heading=a+.74;walk=0;water=0;dist=4.65
  for(const w of wakes)w.position.y=0
 }
 reset()
@@ -87,7 +87,7 @@ function update(dt){
  const input=ui.control()
  const moving=!!(input.x||input.z||input.lookX||input.lookY||input.turn)
  if(software&&moving!==lowRes){lowRes=moving;resize()}
- yaw+=input.lookX+input.turn*dt*1.99;pitch=clamp(pitch+input.lookY,-.155,1.13)
+ yaw+=input.lookX+input.turn*dt*1.99;pitch=clamp(pitch+input.lookY,-.228,1.13)
  const speed=input.sprint?8.4:4.32
  const forward=input.z,side=input.x
  const dx=side*cos(yaw)-forward*sin(yaw),dz=-side*sin(yaw)-forward*cos(yaw)
@@ -131,11 +131,11 @@ function update(dt){
  const focus=new T.Vector3(pos.x,pos.y+1.29-water*.32,pos.z)
  const dir=new T.Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
  let safe=4.65
- for(let d=.24;d<4.81;d+=.22){
-  if(blocked(focus.x+dir.x*d,focus.z+dir.z*d,focus.y+dir.y*d,.19)){safe=d-.18;break}
+ for(let d=.12;d<4.79;d+=.16){
+  if(blocked(focus.x+dir.x*d,focus.z+dir.z*d,focus.y+dir.y*d,.29)){safe=d-.17;break}
  }
  dist=safe<dist?safe:Math.min(safe,dist+dt*7)
- camera.position.copy(focus).addScaledVector(dir,Math.max(.18,dist))
+ camera.position.copy(focus).addScaledVector(dir,Math.max(.035,dist))
  camera.lookAt(focus)
  player.root.visible=dist>.81
  sky.position.copy(camera.position)
