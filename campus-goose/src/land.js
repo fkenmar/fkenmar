@@ -1,6 +1,19 @@
 import {T,scene,world,box,mesh,group,ball,canvasMat,rand,sin,cos,TAU,clamp,hypot} from './kit'
 import data from './north.json'
 export {data}
+
+// Norton joins Capen at the northeast corner and partway along its east wall.
+// Use the same perimeter for the map, the exterior shell and collisions.
+// The original survey rings remain available for checking the join.
+const norton=data.structures.find(([name])=>name==='Norton Hall')[3]
+export const structures=data.structures.flatMap(row=>{
+ const [name,levels,bridge,p,id]=row
+ if(name==='Norton Hall')return []
+ if(name!=='Capen Hall')return [row]
+ const perimeter=[p[0],p[1],...norton.slice(0,-1),p[2],p[3]]
+ return [[name,levels,bridge,perimeter,id]]
+})
+
 export const time={value:0}
 export const walls=[]
 export const limits=[-807,-1140,766,259]
@@ -8,10 +21,10 @@ export const places=[
  ['Student Union',-103,-134],['The Commons',3,-202],['Lake LaSalle',242,-436],['Baird Point',289,-340],
  ['Center for the Arts',171,-110],['Slee Hall',81,-50],['Clemens Hall',0,-46],['Baird Hall',39,-6],['Broadview Arena',308,-19],
  ['Capen Hall',-373,-100],['Knox Hall',-234,-115],['Davis Hall',-182,-310],['Furnas Hall',-169,-215],['Lockwood Library',-87,-28],
- ['O’Brian Hall',-248,-44],['Baldy Hall',-164,-43],['Bell Hall',-170,-170],['Norton Hall',-297,-111],['Talbert Hall',-427,-84],
+ ['O’Brian Hall',-248,-44],['Baldy Hall',-164,-43],['Bell Hall',-170,-170],['Capen–Norton',-297,-111],['Talbert Hall',-427,-84],
  ['Bookstore',25,-307],['Ellicott Complex',0,-962],['Greiner Hall',0,-712],['South Lake Village',497,-354],['Broadview Stadium',607,107],
  ['Bonner Hall',-252,-170],['Jarvis Hall',-167,-255],['Ketter Hall',-263,-266],['Jacobs',-157,49],['Park Hall',-247,29],['Fronczak',-479,-139],['Cooke',-535,1],['Hochstetter',-462,1],['Natural Sciences',-554,-82],['Governors',-786,-238],
- ['Evans Quadrangle',-116,-899],['Fargo Quadrangle',-34,-840],['Wilkeson Quadrangle',103,-996],['Red Jacket Quadrangle',-124,-988],['Richmond Quadrangle',-50,-1066],['Spaulding Quadrangle',60,-1071],['One World Café',-332,-80]
+ ['Evans Quadrangle',-116,-899],['Fargo Quadrangle',-34,-840],['Wilkeson Quadrangle',103,-996],['Red Jacket Quadrangle',-124,-988],['Richmond Quadrangle',-50,-1066],['Spaulding Quadrangle',60,-1071]
 ]
 // Arrival point and camera bearing. The map can take the player directly to each viewpoint.
 export const stops=[

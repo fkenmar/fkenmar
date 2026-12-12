@@ -15,22 +15,30 @@ Use WASD to walk, Shift to run, and drag or press the left and right arrows to l
 The game uses a local plane centered at 43° N, 78.785° W. One unit represents about one meter. East is +X and south is +Z. Each degree of longitude converts to 81,540 meters and each degree of latitude to 111,090 meters. The game covers the central academic and residential parts of UB North Campus. Its playable bounds are 1,573 m east to west by 1,399 m north to south.
 
 - [UB Facilities North Campus map](https://www.buffalo.edu/content/dam/www/administrative-services/facilities/Campus-Maps/North%20Campus%20Map.pdf) provided the campus layout reference.
-- [OpenStreetMap North Campus](https://www.openstreetmap.org/#map=16/43.0029/-78.7869) supplied building outlines, mapped entrance points, lake rings, paths, parking areas, roads, bridges, trees and campus furniture. © OpenStreetMap contributors. The adapted database [src/north.json](src/north.json) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [attribution and license](https://www.openstreetmap.org/copyright).
+- [OpenStreetMap North Campus](https://www.openstreetmap.org/#map=16/43.0029/-78.7869) supplied building outlines, lake rings, paths, parking areas, roads, bridges, trees and campus furniture. © OpenStreetMap contributors. The adapted database [src/north.json](src/north.json) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [attribution and license](https://www.openstreetmap.org/copyright).
 - To regenerate the map from current data, save the [OSM XML extract](https://api.openstreetmap.org/api/0.6/map?bbox=-78.795,42.997,-78.775,43.012) as north.osm. With Shapely 2.1 installed, run `python tools/prepare.py north.osm`. The script converts coordinates, simplifies outlines, buffers paths and roads, and fills pedestrian plazas and path gaps. The game also adds decorative pavement and points of interest.
 
-The model includes six Ellicott quadrangles, the Evans courtyard, raised links at Governors, and the covered walks along Baldy and Lockwood. Mapped entrance points guide door placement on many buildings. Doors are fitted to a wall and can shift to clear a corner. The game models selected exterior entrances.
+The model includes six Ellicott quadrangles, the Evans courtyard, raised links at Governors, and the covered walks along Baldy and Lockwood. Capen Hall and Norton Hall share a continuous exterior, collision boundary and map outline. One World Café is inside Capen. The clock and glazed wall face the plaza.
 
-The architecture is a stylized reconstruction. Floor counts come from map data when available. Heights, tower setbacks, exterior details, materials, some entrance locations, path widths, trees and furniture are approximate. The data uses separate two-dimensional outlines for the stepped Ellicott towers, estimated from the aerial views. Terrain is mostly flat. Buildings are exterior models. Outlying structures use simpler facades. Construction changes may not be reflected. This game is not a navigation aid.
+## Exterior doors
+
+Only the three locations below have modeled exterior doors. Each location is tied to a particular wall visible in an exterior photograph. The width and number of panels are approximate. The game omits entrances on unconfirmed walls. Map points and building names do not generate doors.
+
+| Building | Location | Photo |
+| --- | --- | --- |
+| Student Union | Under the Lee Road skybridge on the curved façade | [Architectural Resources](https://www.archres.com/wp-content/uploads/2025/12/AR_SU-11N2-1503x700.webp) |
+| Center for the Arts | South side between the white columns | [UB College of Arts and Sciences](https://arts-sciences.buffalo.edu/content/arts-sciences/art/research/_jcr_content/par/image_2136259322.img.680.auto.jpg/1640280954601.jpg) |
+| Broadview Arena | West side under the blue marquee | [UB Athletics](https://images.sidearmdev.com/resize?url=https%3A%2F%2Fdxbhsrqyrr690.cloudfront.net%2Fsidearm.nextgen.sites%2Fubbulls.com%2Fimages%2F2022%2F1%2F20%2FALUMNI_ARENA_ENTRANCE_20211004_0055_web.jpg&height=300&type=webp) |
+
+The architecture is a stylized reconstruction. Floor counts come from map data when available. Heights, tower setbacks, exterior details, materials, door dimensions, path widths, trees and furniture are approximate. The data uses separate two-dimensional outlines for the stepped Ellicott towers, estimated from the aerial views. Terrain is mostly flat. Buildings are exterior models. Outlying structures use simpler facades. Construction changes may not be reflected. This game is not a navigation aid.
 
 ## Selected visual references
 
 These photographs informed the original geometry and material designs. They are not embedded in the game.
 
-- [Student Union](https://www.archres.com/wp-content/uploads/2025/12/AR_SU-11N2-1503x700.webp)
 - [Student Union and Commons from the lake](https://www.buffalo.edu/content/shared/www/eub/visiting-ub/hero-slidedeck/place-1/_jcr_content/module.img.1920.612.jpg/1713555923821.jpg)
 - [Aerial view of Lake LaSalle](https://photos.smugmug.com/Years/2018/180316-North-Campus-Baird-Point-Blue-Hour/i-K6LPfwf/1/Kkjrs8BGj7SDBbBHptQX9hsghPPgkswN7mFNrVwxG/L/DJI_0180-Pano-L.jpg)
 - [Baird Point](https://stepoutbuffalo.com/wp-content/uploads/2015/04/University-of-Buffalo-Baird-Point-1024x1024.jpg)
-- [Center for the Arts](https://arts-sciences.buffalo.edu/content/arts-sciences/art/research/_jcr_content/par/image_2136259322.img.680.auto.jpg/1640280954601.jpg)
 - [Davis Hall](https://upload.wikimedia.org/wikipedia/commons/8/84/Barbara_and_Jack_Davis_Hall.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original)
 - [Clemens Hall](https://www.buffalo.edu/content/dam/www/facilities/Buildingphotos/clemens/clemens-2DSCF4789.jpg)
 - [Knox Lecture Hall](https://hhlarchitects.com/wp-content/uploads/suny-university-at-buffalo-knox-lecture-hall-1-2048x1536.jpg)
@@ -52,6 +60,6 @@ These photographs informed the original geometry and material designs. They are 
 
 Use Node.js 22.12 or newer. Install with `npm ci`, run `npm run dev` for development, and `npm run build` to generate both the static site in dist and the standalone HTML. Run `npm test` with Chromium at /usr/bin/chromium after building. To inspect individual destinations, `node check.mjs 0 1 2` captures views of Student Union, Baird Point and the Center for the Arts under /tmp.
 
-Run `node geometry.mjs` for the geometry and access checks alone. This test compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops and feathers on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
+Run `node geometry.mjs` for the geometry and access checks alone. This test checks the location and orientation of each photographed entrance, checks the shared Capen–Norton perimeter and plaza, compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops and feathers on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
 
 Three.js is MIT licensed. Fredoka and Nunito are provided under the SIL Open Font License. Notices are embedded in the standalone build.

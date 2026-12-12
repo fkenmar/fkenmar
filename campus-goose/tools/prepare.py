@@ -1,7 +1,7 @@
 """Convert the OSM map extract described in README into local metre polygons. Requires shapely 2."""
 from geo import *
 import json
-from shapely import Polygon,Point,LineString,box,union_all,orient_polygons
+from shapely import Polygon,LineString,box,union_all,orient_polygons
 from collections import defaultdict
 clip=box(-850,-1160,960,360)
 def pts(ring):return [[round(x,2),round(y,2)] for x,y in list(ring.coords)[:-1]]
@@ -64,14 +64,9 @@ for name,levels,bridge,p,i,*rest in D['structures']:
  for h,mask in [(2,tower.buffer(7,join_style='mitre')),(4,tower),(1,tower.buffer(-6,join_style='mitre'))]:
   for r in polys(g.intersection(mask)):
    D['towers'].append([i,h,r[0]])
-outlines=[(i,LineString([*p,p[0]])) for _,_,bridge,p,i,*rest in D['structures'] if not bridge]
 for n in data.findall('node'):
  x,z=xy(n);t=tags(n)
  if not -835<x<821 or not -1140<z<310:continue
- if t.get('entrance') in ('main','yes','secondary'):
-  point=Point(x,z)
-  distance,i=min((wall.distance(point),i) for i,wall in outlines)
-  if distance<.32:D['entries'].append([i,x,z,t.get('entrance')=='main'])
  if t.get('natural')=='tree':D['trees'].append([x,z])
  if t.get('highway')=='street_lamp':D['lamps'].append([x,z])
  if t.get('amenity')=='bench':D['seats'].append([x,z])
@@ -85,8 +80,7 @@ for r in [[(-112,-185),(-83,-191),(-53,-179),(-34,-159),(-35,-143),(-48,-122),(-
 areas['paving']+= [LineString(l).buffer(w) for l,w in [([(-25,-152),(-26,-81),(-26,14)],1.9),([(-42,-152),(-38,-133),(-38,-82),(-38,15)],1.8),([(346,-301),(305,-329),(288,-343)],1.7),([(98,-169),(123,-181),(143,-187),(168,-186),(190,-192),(206,-201),(223,-220),(251,-265),(279,-304),(305,-329)],1.05)]]
 areas['paving'].append(Polygon([(-124,-150),(-189,-150),(-188,-180),(-125,-180)]))
 areas['grass']+=[Polygon([(-56,-129),(-48,-129),(-42,-119),(-41,-108),(-52,-96),(-56,-96)])]
-# Extend the walking surface into the recessed entrances and along the
-# arcades. These aprons connect the modelled doors to the mapped paths.
+# Connect the paths across the plazas and under the arcades.
 for x1,z1,x2,z2 in [(-46,-990,35,-982),(-45,-982,-38,-912),(-45,-980,-24,-962),(-195,-64,-114,-58),(-114,-70,-58,-64),(-192,-80,-184,-63),
  (-94,-79,-84,-65),(-249,-100,-221,-87),(-315,-102,-302,-84),
  (-403,-62,-351,-40),(-353,-87,-312,-62),(-372,-142,-341,-151),(63,-77,99,-65),(146,-58,168,-46),

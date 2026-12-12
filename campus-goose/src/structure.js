@@ -39,20 +39,3 @@ export function sides(p,holes,h,base,levels,choose,span){
  }
  return faces
 }
-// Snap an entrance node to a simplified footprint. At a corner prefer the
-// longer eligible wall and leave room for the jambs on both sides.
-export function entryPoint(p,x,z,width){
- let best
- for(let i=0;i<p.length;i++){
-  const e=edge(p,i)
-  if(e.w<2.36)continue
-  const w=Math.min(width,e.w-.76)
-  const room=(e.w-w-.76)/2
-  const u=Math.cos(e.angle),v=Math.sin(e.angle)
-  const offset=Math.max(-room,Math.min(room,(x-e.x)*u-(z-e.z)*v))
-  const distance=Math.hypot(e.x+offset*u-x,e.z-offset*v-z)
-  const cost=distance+.44*(width-w)
-  if(!best||cost<best.cost)best={i,offset,w,distance,cost}
- }
- return best
-}

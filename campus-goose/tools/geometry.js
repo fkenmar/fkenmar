@@ -1,7 +1,7 @@
 // Browser-side regression checks against the same data, Three.js meshes and
 // collision code used by the game. No test hooks in the shipped game.
 import {T,scene,world,batch} from '../src/kit'
-import {data,terrain,inside,edgeDist,limits,walls,blocked,stops,feathers} from '../src/land'
+import {data,structures,places,terrain,inside,edgeDist,limits,walls,blocked,stops,feathers} from '../src/land'
 import {cap,sides,edge} from '../src/structure'
 import {campus} from '../src/buildings'
 import {garden} from '../src/garden'
@@ -77,8 +77,37 @@ function reachability(){
   check(!blocked(x,z)&&pixels[index(x,z)*4]===1,'Unreachable '+[x,z])
  }
 }
+function checkExteriors(){
+ const complex=structures.find(([n])=>n==='Capen Hall')[3]
+ checkShell('Capen–Norton',complex)
+ check(!structures.some(([n])=>n==='Norton Hall'),'Norton drawn twice')
+ check(!places.some(([n])=>n.includes('One World')),'Indoor cafe has a map marker')
+ for(const x of [-370,-338,-300]){
+  check(inside(x,-110,complex)&&blocked(x,-110),'Gap in Capen–Norton at '+x)
+ }
+ for(const x of [-334,-332,-328,-323,-321]){
+  check(!blocked(x,-80),'Extra building in Founders Plaza at '+x)
+ }
+ // Check the actual scene before batching, including orientation. A reordered
+ // footprint must not silently move an entrance to another side.
+ const expected=new Map([
+  ['Student Union',[-72.45,-158.74, .72,-.70]],
+  ['Center for the Arts',[156.51,-58.785, 0,1]],
+  ['Broadview Arena',[240.86,-1.43,-1,0]]
+ ])
+ world.traverse(g=>{
+  const name=g.userData.exteriorDoor
+  if(!name)return
+  check(expected.has(name),'Unverified or duplicate doorway at '+name)
+  const [x,z,nx,nz]=expected.get(name)
+  const pos=g.getWorldPosition(new T.Vector3()),n=g.getWorldDirection(new T.Vector3())
+  check(Math.hypot(pos.x-x,pos.z-z)<.1&&n.x*nx+n.z*nz>.99,'Doorway moved at '+name)
+  expected.delete(name)
+ })
+ check(!expected.size,'Missing photographed doors at '+[...expected.keys()])
+}
 function verify(){
- terrain();campus();garden();batch(world,true);scene.updateMatrixWorld(true)
+ terrain();campus();garden();checkExteriors();batch(world,true);scene.updateMatrixWorld(true)
  const ray=new T.Raycaster()
  let bridges=0
  const quads=data.structures.filter(([n])=>n.endsWith(' Quadrangle'))
@@ -108,6 +137,6 @@ function verify(){
   check(!blocked(x,z),'Obstructed walking route '+[x,z])
  }
  reachability()
- return 'Verified '+data.structures.length+' mapped outlines, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations and feathers.'
+ return 'Verified '+data.structures.length+' mapped outlines, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations and feathers.'
 }
 window.validate=verify
