@@ -1,5 +1,6 @@
 // Shared by the browser and the local room. Only indices cross the wire.
 export const capacity=24, radius=20, nameLimit=16, chatLimit=140
+export const poopCooldownMs=4000, droppingLifetimeMs=30000
 export const palettes={
  feathers:[
   ['Canada',0x99765a],['Snow',0xf3f1e5],['Slate',0x576984],

@@ -101,3 +101,22 @@ dd{text-align:right;color:#cee3fa;margin:0}
 .osm{position:fixed;right:6px;bottom:2px;color:white;text-shadow:0 1px 2px #0d1738,0 0 2px #0d1738;font:800 11px 'Nunito Variable',sans-serif;text-decoration:none}
 .osm:hover{text-decoration:underline}
 @media(min-height:700px) and (min-width:880px){#map{width:min(72vh,68vw)}}
+
+/* Show the same Poop cooldown on keyboard and touch controls. */
+#poopKey{pointer-events:auto;display:flex;align-items:center}
+#poopKey:disabled,#poopTouch:disabled{filter:none;transform:none;cursor:default;color:#d3ddea}
+#poopKey kbd{min-width:2.22em;text-align:center}
+#poopKey:disabled kbd{background:#ffc94b}
+#poopTouch{position:fixed;display:grid;justify-items:center;align-content:center;bottom:calc(6vh + 61px);right:calc(7vw + 74px);width:65px;height:65px;border-radius:50%;font:600 16px Fredoka;line-height:1.2;color:var(--gold)}
+#poopTouch svg{width:28px}
+#poopTouch:disabled svg{opacity:.5}
+#plop{position:fixed;left:calc(50% + min(8vw,70px));top:57%;color:#ffe071;font:600 clamp(22px,2.4vw,32px) Fredoka;pointer-events:none;paint-order:stroke fill;-webkit-text-stroke:5px #392c32;filter:drop-shadow(0 3px 0 #392c3250);animation:plop 1.16s both}
+@keyframes plop{
+ 0%,24%{opacity:0;transform:scale(.4) rotate(9deg)}
+ 38%{opacity:1;transform:scale(1.18) rotate(13deg)}
+ 52%,78%{opacity:1;transform:translateY(-10px) rotate(9deg)}
+ 100%{opacity:0;transform:translateY(-30px) rotate(9deg)}
+}
+@media(min-width:951px) and (max-width:1150px){#keys{left:auto;right:var(--edge);transform:none}}
+@media(min-width:741px) and (max-width:830px){#keys{font-size:12px}#keys div+div{padding-left:8px;margin-left:8px}}
+@media(prefers-reduced-motion:reduce){#plop{animation:none}}

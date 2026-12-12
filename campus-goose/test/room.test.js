@@ -140,3 +140,28 @@ test('group travel gives each goose a clear spot and idle peers stop walking',()
  room.flush(1400)
  assert.equal(b.of('tick')[1].changes[0].walk,0)
 })
+
+test('droppings use accepted coordinates, respect mute/block and expire for new arrivals',()=>{
+ const room=new Room()
+ const a=join(room,1),b=join(room,2),c=join(room,3),d=join(room,4)
+ const id=a.player.id
+ room.receive(c.player,{type:'mute',id,on:true},10)
+ room.receive(d.player,{type:'block',id,on:true},10)
+ const action={type:'poop',id:'made-up',x:900,z:53,heading:7}
+ room.receive(a.player,action,100)
+ room.receive(a.player,action,110)
+ const {x,z,heading}=a.player
+ assert.deepEqual(b.of('poop'),[{type:'poop',id,x,z,heading}])
+ assert.deepEqual(a.of('poop'),b.of('poop'))
+ assert.equal(c.of('poop').length+d.of('poop').length,0)
+ assert.equal(a.of('cooldown')[0].remaining,3990)
+ const history=time=>join(room,time,time).of('welcome')[0].peers.find(q=>q.id===id).piles
+ assert.deepEqual(history(600),[{id,x,z,heading,age:500}])
+ room.receive(a.player,action,4100)
+ assert.equal(b.of('poop').length,2)
+ assert.equal(history(30100).length,1)
+ assert.equal(history(34100).length,0)
+ room.leave(a.player,34200)
+ const newA=join(room,1,34300,{resume:true})
+ assert.equal(newA.of('welcome')[0].cooldown,0)
+})

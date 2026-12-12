@@ -26,9 +26,16 @@
 <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Move</div>
 <div><kbd>Shift</kbd>Run</div>
 <div><kbd>Space</kbd>Honk</div>
+<div><button id="poopKey" title="Poop (P)" aria-label="Poop"><kbd>P</kbd>Poop</button></div>
 <div><svg viewBox="0 0 22 26"><rect x="3" y="2" width="16" height="22" rx="8"/><path d="M11 7v4"/></svg>Drag to look</div>
 </div>
-<div id="touch"><div id="stick"><i></i></div><button class="dark" id="beep">Honk</button></div>
+<div id="touch"><div id="stick"><i></i></div><button class="dark" id="poopTouch" aria-label="Poop">
+<svg aria-hidden="true" viewBox="0 0 40 35">
+ <path fill="#9d5934" stroke="#ffefd5" stroke-width="2.4" stroke-linejoin="round" d="M9 32a6 6 0 0 1-3-11q-3-6 5-9 0-4 5-5l-2-5q12 1 13 10 9 1 7 9a6 6 0 0 1-3 11Z"/>
+ <path fill="#ffefd5" d="M13 11q-1-2 3-4l-2-5q11 1 12 9Z"/>
+ <path d="M7 21q11 3 21 0M11 13l9 1" stroke="#63351f" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+</svg><span>Poop</span></button><button class="dark" id="beep">Honk</button></div>
+<div id="plop" role="status" hidden>PLOP!</div>
 <div id="call" hidden>HONK!</div>
 <div id="toast" class="dark" role="status"></div>
 <div id="multiplayer" hidden>

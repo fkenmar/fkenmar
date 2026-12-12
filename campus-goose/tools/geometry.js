@@ -5,7 +5,8 @@ import {data,structures,places,terrain,inside,edgeDist,limits,walls,blocked,stop
 import {cap,sides,edge} from '../src/structure'
 import {campus} from '../src/buildings'
 import {arrival} from '../src/spots'
-import {capacity} from '../src/rules'
+import {capacity,droppingLifetimeMs} from '../src/rules'
+import {createDroppings} from '../src/droppings'
 import {garden} from '../src/garden'
 
 function check(ok,msg){if(!ok)throw new Error(msg)}
@@ -114,6 +115,25 @@ function checkExteriors(){
  })
  check(!expected.size,'Missing photographed doors at '+[...expected.keys()])
 }
+function checkDroppings(){
+ const group=new T.Group(),drops=createDroppings(group)
+ const pos=new T.Vector3(-28,0,-159),origin={x:pos.x,z:pos.z,heading:0,id:'goose'}
+ drops.add(origin,0)
+ const [root]=group.children
+ drops.frame(pos,600)
+ check(root.visible&&root.position.z>pos.z&&root.position.y>0,'Drop should land behind goose')
+ drops.frame(pos,droppingLifetimeMs)
+ check(!group.children.length,'Expired drop still present')
+ drops.add({...origin,age:10000},0)
+ drops.clear('goose')
+ check(!group.children.length,'Muted goose left a drop')
+ pos.set(242,0,-436)
+ drops.add({...origin,x:pos.x,z:pos.z},0)
+ drops.frame(pos,650)
+ check(group.children[0]?.position.y<0,'Lake drop should splash at the water surface')
+ drops.frame(pos,1400)
+ check(!group.children.length,'Lake drop still floating')
+}
 function verify(){
  terrain();campus();garden();checkExteriors();batch(world,true);scene.updateMatrixWorld(true)
  const ray=new T.Raycaster()
@@ -145,6 +165,7 @@ function verify(){
   check(!blocked(x,z),'Obstructed walking route '+[x,z])
  }
  reachability()
- return 'Verified '+data.structures.length+' mapped outlines, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, feathers and '+(capacity*stops.length)+' arrival slots.'
+ checkDroppings()
+ return 'Verified '+data.structures.length+' mapped outlines, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, feathers and '+(capacity*stops.length)+' arrival slots.'
 }
 window.validate=verify

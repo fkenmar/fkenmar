@@ -129,14 +129,17 @@ export function goose(parent,player=false){
   batch(scarf)
  }
  batch(shape)
- let step=0
+ let step=0,squatTime=0
  function pose(t,speed,water,call,dt){
   step+=speed*16*dt
+  const squat=sin(Math.PI*squatTime/.54)**2
+  squatTime=Math.max(0,squatTime-dt)
   const walk=Math.min(1,speed*1.5),beat=sin(step)*walk
   body.position.y=.042+.012*sin(t*2)+Math.abs(beat)*.058*(1-water)-water*(.3+.023*sin(t*3))
+  body.position.y-=squat*.105*(1-water)
   body.rotation.z=beat*.096*(1-water)
-  body.rotation.x=walk*.068+call*.16
-  head.rotation.x=cos(step*2)*.047*walk+.037*sin(t*2.2)+call*.27
+  body.rotation.x=walk*.068+call*.16-squat*.18
+  head.rotation.x=cos(step*2)*.047*walk+.037*sin(t*2.2)+call*.27-squat*.27
   head.rotation.y=(1-walk)*(.38+.34*sin(t*1.27)+.2*sin(t*.66))+.045*beat
   beak.rotation.x=-call*.38
   scarf.rotation.x=-.08*walk*(sin(t*14)+1)
@@ -145,7 +148,7 @@ export function goose(parent,player=false){
   for(let i=0;i<2;i++){
    legs[i].rotation.x=beat*(i?1:-1)*.74
    legs[i].visible=water<.45
-   wings[i].rotation.z=(i?1:-1)*(.034*sin(t*3.2)+call*.96)
+   wings[i].rotation.z=(i?1:-1)*(.034*sin(t*3.2)+call*.96+squat*.48)
   }
  }
  function dispose(){
@@ -156,5 +159,5 @@ export function goose(parent,player=false){
    o.geometry.dispose();o.material.dispose()
   })
  }
- return {root,pose,head,dispose}
+ return {root,pose,head,dispose,squat(){squatTime=.54}}
 }

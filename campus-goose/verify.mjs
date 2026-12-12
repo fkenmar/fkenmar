@@ -30,6 +30,9 @@ try{
  assert.deepEqual(errors,[])
  await run(10)
  assert.equal(await p.textContent('#count'),'1')
+ await p.keyboard.press('p')
+ assert(await p.isDisabled('#poopKey'))
+ assert(await p.isVisible('#plop'))
  await p.keyboard.press('Space')
  await p.keyboard.press('Escape')
  assert(await p.locator('#pausePage').isVisible())
@@ -39,5 +42,5 @@ try{
  await p.screenshot({path:'/tmp/route.jpg'})
  assert.equal(await p.textContent('#location'),'Lake LaSalle')
  assert.deepEqual(errors,[])
- console.log('Passed spawn and pickup clearance, running, pickup, pause, map travel and lake route.')
+ console.log('Passed spawn and pickup clearance, running, pickup, offline poop, pause, map travel and lake route.')
 }finally{await browser.close()}

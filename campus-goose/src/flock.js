@@ -39,7 +39,7 @@ function nameplate(profile,own=false){
   dispose(){clear();node.remove()}
  }
 }
-export function createFlock({scene,camera,pos,ui,enter,reject,correct}){
+export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,correct}){
  const peers=new Map()
  let token=sessionKey()
  let ws,me,profile,landings=0,attempts=0,retry,lastSent=0,lastState='',running=false
@@ -50,9 +50,11 @@ export function createFlock({scene,camera,pos,ui,enter,reject,correct}){
   return true
  }
  function remove(p){
+  droppings.clear(p.id)
   p.label.dispose();p.dispose();peers.delete(p.id)
  }
  function clear(){
+  droppings.clear()
   for(const p of peers.values())remove(p)
   me?.label.dispose();me=null;landings=0
  }
@@ -64,6 +66,7 @@ export function createFlock({scene,camera,pos,ui,enter,reject,correct}){
  }
  function here(peer){
   if(peers.has(peer.id))remove(peers.get(peer.id))
+  for(const pile of peer.piles)droppings.add(pile)
   const bird=goose(scene,peer.look)
   bird.root.position.set(peer.x,0,peer.z);bird.root.rotation.y=peer.heading
   peers.set(peer.id,{...bird,...peer,call:0,speed:0,label:nameplate(peer)})
@@ -78,6 +81,7 @@ export function createFlock({scene,camera,pos,ui,enter,reject,correct}){
     for(const peer of msg.peers)here(peer)
     if(rejoining){correct(me);ui.toast('Back on campus')}
     else enter(profile,me)
+    ui.cooldown(msg.cooldown)
     panel.begin(me);panel.preferences(msg)
     break
    }
@@ -106,6 +110,12 @@ export function createFlock({scene,camera,pos,ui,enter,reject,correct}){
     if(--landings>0)break
     correct(msg.state);lastState='';break
    case 'correct':if(!landings)correct(msg.state);lastState='';break
+   case 'cooldown':ui.cooldown(msg.remaining);break
+   case 'poop':{
+    if(msg.id===me.id)drop(msg)
+    else if(peers.has(msg.id))drop(msg,peers.get(msg.id))
+    break
+   }
    case 'honk':{
     const peer=peers.get(msg.id)
     if(peer){
@@ -119,7 +129,10 @@ export function createFlock({scene,camera,pos,ui,enter,reject,correct}){
     if(speaker)panel.chat(speaker,msg.text)
     break
    }
-   case 'muted':case 'blocks':panel.preferences(msg);break
+   case 'muted':
+    for(const id of msg.muted)droppings.clear(id)
+    panel.preferences(msg);break
+   case 'blocks':panel.preferences(msg);break
    case 'notice':ui.toast(msg.text);break
   }
  }
@@ -215,6 +228,8 @@ export function createFlock({scene,camera,pos,ui,enter,reject,correct}){
   openChat:panel.openChat,
   get typing(){return panel.typing},
   travel(index){if(me&&send({type:'travel',index}))landings++},
+  get multiplayer(){return running},
+  poop(){return !!me&&send({type:'poop'})},
   honk(){if(me)send({type:'honk'})},
   markers:()=>[...peers.values()]
  }

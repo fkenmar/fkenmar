@@ -1,5 +1,6 @@
 import {clamp,hypot} from './kit'
 import {places,shore,feathers,stops} from './land'
+import {poopCooldownMs} from './rules'
 import {setupMap} from './map'
 import {pickups} from './pickups'
 const $=id=>document.getElementById(id)
@@ -27,10 +28,10 @@ function call(vol=1,note=285){
  tone(note,note*.76,.35,.094*vol,0,true)
  tone(note*1.53,note*1.095,.29,.05*vol,.018,true)
 }
-export function setupUI({reset,honk,locked,openChat,markers}){
+export function setupUI({reset,honk,poop,locked,openChat,markers}){
  const map=setupMap(),keys=new Set(),pressed=new Set(),got=new Set()
  let x=0,z=0,lookX=0,lookY=0,drag,stick,page='',pos,yaw=0,notifyTimer,honkTimer,lastMini=-1
- const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Call geese','Tap Honk']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Honk','Space'],['Campus map','M'],['Pause','Esc']]
+ const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Call geese','Tap Honk'],['Poop','Tap Poop']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Honk','Space'],['Poop','P'],['Campus map','M'],['Pause','Esc']]
  $('guide').innerHTML=guides.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')
  function toast(msg){
   $('toast').textContent=msg;$('toast').classList.add('show')
@@ -64,6 +65,25 @@ export function setupUI({reset,honk,locked,openChat,markers}){
  $('start').onclick=()=>{reset();show();toast('Back at the Student Union')}
  $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'Sound on':'Sound off';if(sound){enableAudio();tone(800,980,.11,.08)}}
  $('beep').onclick=()=>{enableAudio();honk()}
+ let readyAt=0,cooldownTimer,plopTimer
+ function cooldown(ms=poopCooldownMs){
+  readyAt=performance.now()+ms
+  clearTimeout(cooldownTimer)
+  function update(){
+   const seconds=Math.max(0,Math.ceil((readyAt-performance.now())/1000))
+   $('poopTouch').disabled=$('poopKey').disabled=seconds>0
+   $('poopTouch').lastElementChild.textContent=seconds?seconds+'s':'Poop'
+   $('poopKey').firstElementChild.textContent=seconds?seconds+'s':'P'
+   if(seconds)cooldownTimer=setTimeout(update,Math.max(1,readyAt-performance.now()-1000*(seconds-1)))
+  }
+  update()
+ }
+ function tryPoop(){
+  if(page||locked()||performance.now()<readyAt)return
+  enableAudio()
+  if(poop())cooldown()
+ }
+ $('poopTouch').onclick=$('poopKey').onclick=tryPoop
  window.addEventListener('keydown',e=>{
   const k=e.code
   if(locked()||e.ctrlKey||e.metaKey||e.altKey)return
@@ -74,6 +94,7 @@ export function setupUI({reset,honk,locked,openChat,markers}){
   if(!e.repeat&&k==='KeyM')return show(page==='map'?'':'map')
   if(page)return
   enableAudio()
+  if(k==='KeyP'){e.preventDefault();if(!e.repeat)tryPoop();return}
   if(k==='Space'){e.preventDefault();if(!e.repeat)honk()}
   keys.add(k);pressed.add(k)
  })
@@ -104,7 +125,18 @@ export function setupUI({reset,honk,locked,openChat,markers}){
  pad.onlostpointercapture=()=>{x=z=0;stick=null;pad.firstChild.style.transform=''}
  const down=(...k)=>k.some(key=>keys.has(key)||pressed.has(key))
  return {
-  release,toast,dismiss:()=>show(),
+  release,toast,cooldown,dismiss:()=>show(),
+  plop(distance,own){
+   const volume=clamp(1-distance/14,0,1)
+   if(volume){
+    tone(260,72,.13,.145*volume,.36)
+    tone(385,142,.088,.065*volume,.465)
+   }
+   if(!own)return
+   $('plop').hidden=false
+   clearTimeout(plopTimer)
+   plopTimer=setTimeout(()=>$('plop').hidden=true,1160)
+  },
   get paused(){return !!page},
   control(){
    if(locked()){release();return {x:0,z:0,lookX:0,lookY:0,turn:0}}

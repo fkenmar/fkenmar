@@ -84,6 +84,26 @@ try{
  await photo(b,'phone-chat')
  await click(b,'#exitSocial')
  console.log('Names, appearance, speech bubbles and mobile chat passed')
+ // Typing a P in chat must not trigger a game action. The two clients then
+ // use keyboard and touch respectively and should see the same two events.
+ await a.keyboard.press('Enter')
+ await a.keyboard.press('p')
+ assert.equal(await a.inputValue('#message'),'p')
+ await a.keyboard.press('Escape')
+ assert(!await a.isDisabled('#poopKey'))
+ await a.keyboard.press('p')
+ await a.keyboard.press('p')
+ assert(await a.isDisabled('#poopKey'))
+ await b.locator('#poopTouch').tap()
+ await a.waitForTimeout(600)
+ for(const p of [a,b]){
+  const events=p.events.filter(e=>e.type==='poop')
+  assert.equal(events.length,2)
+  assert.equal(new Set(events.map(e=>e.id)).size,2)
+  await step(p)
+ }
+ await photo(a,'droppings');await photo(b,'touch-poop')
+ console.log('Keyboard, chat isolation, mobile tap, cooldown and two-player dropping sync passed')
  await a.keyboard.press('Space')
  await a.keyboard.down('w')
  await step(a,3)

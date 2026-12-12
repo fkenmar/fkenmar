@@ -7,6 +7,7 @@ import {terrain,time,blocked,feathers,shore,limits,stops} from './land'
 import {campus} from './buildings'
 import {garden} from './garden'
 import {goose} from './goose'
+import {createDroppings} from './droppings'
 import {setupUI} from './ui'
 
 const $=id=>document.getElementById(id)
@@ -68,8 +69,9 @@ const flock=[[-24,-151],[-22,-154],[-48,-143],[-67,-175],[127,-188],[123,-192],[
  return {...g,x,z,a:rand(0,TAU),r:i<3?.52:rand(.53,2),response:0}
 })
 for(const [x,z] of [...feathers,...stops.map(s=>s.slice(1))])if(blocked(x,z))console.error('Obstructed point',x,z)
+const droppings=createDroppings(scene)
 let studio,network
-const ui=setupUI({reset,honk,locked:()=>studio?.active||network?.typing,
+const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing,
  openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){
@@ -95,7 +97,7 @@ if(browserGame){
  studio=createStudio({scene,camera,choose:(profile,solo)=>{
   network.join(profile,solo)
  }})
- network=createFlock({scene,camera,pos,ui,
+ network=createFlock({scene,camera,pos,ui,droppings,drop,
   enter(profile,start){
    studio.close()
    player.dispose();player=goose(scene,profile.look)
@@ -112,6 +114,17 @@ if(browserGame){
  $('editGoose').hidden=false
  $('editGoose').onclick=()=>outfit()
  outfit()
+}
+function drop(event,peer){
+ const bird=peer||player
+ bird.squat()
+ ui.plop(hypot(event.x-pos.x,event.z-pos.z),!peer)
+ droppings.add(event)
+}
+function poop(){
+ if(network?.multiplayer)return network.poop()
+ drop({x:pos.x,z:pos.z,heading})
+ return true
 }
 function honk(){
  if(call>.23)return
@@ -183,6 +196,7 @@ function update(dt){
  clouds.position.set(pos.x+sin(t*.016)*5,0,pos.z)
  camera.updateMatrixWorld()
  network?.frame(t,dt,heading,walk)
+ droppings.frame(pos)
  ui.frame(pos,yaw,t)
 }
 let last=performance.now()

@@ -1,10 +1,16 @@
 import {createHmac,randomBytes} from 'node:crypto'
-import {appearance,capacity,chatLimit,cleanText,playerName,radius,reasons} from '../src/rules.js'
+import {poopCooldownMs,droppingLifetimeMs,appearance,capacity,chatLimit,cleanText,playerName,radius,reasons} from '../src/rules.js'
 import {limits,stops,arrival} from '../src/spots.js'
 
 const closeBy=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<=radius
 const state=p=>({id:p.id,x:p.x,z:p.z,heading:p.heading,walk:p.walk})
-const describe=p=>({...state(p),name:p.name,look:p.look})
+function describe(p,viewer,now){
+ // Replay only settled droppings when another goose enters the room.
+ const piles=viewer.muted.has(p.id)?[]:p.piles.filter(d=>now-d.time<droppingLifetimeMs)
+  .map(({time,...d})=>({...d,age:now-time}))
+ return {...state(p),name:p.name,look:p.look,piles}
+}
+const waitForPoop=(p,now)=>Math.max(0,(p.rates.poop?.[0]??-Infinity)+poopCooldownMs-now)
 const related=(a,b)=>!a.blocks.has(b.id)&&!b.blocks.has(a.id)
 function limited(p,key,count,period,now){
  const times=(p.rates[key]??=[]).filter(t=>now-t<period)
@@ -40,18 +46,18 @@ export class Room {
   for(const q of this.players.values())if(q.name.toLowerCase()===name.toLowerCase())return 'That name is taken. Try another.'
   const session=this.sessions.get(id)
   const saved=session?.until>now?session:null
-  const p={socket,id,name,look,rates:saved?.rates??{},blocks:saved?.blocks??new Map(),muted:saved?.muted??new Set(),inbox:[]}
+  const p={socket,id,name,look,piles:[],rates:saved?.rates??{},blocks:saved?.blocks??new Map(),muted:saved?.muted??new Set(),inbox:[]}
   if(saved&&msg.resume){
    Object.assign(p,saved.last,{walk:0,lastMove:now,credit:2})
   }else this.land(p,0,now)
   this.sessions.delete(id)
   const visible=[]
   for(const q of this.players.values())if(related(p,q)){
-   q.socket.send({type:'here',peer:describe(p)})
-   visible.push(describe(q))
+   q.socket.send({type:'here',peer:describe(p,q,now)})
+   visible.push(describe(q,p,now))
   }
   this.players.set(id,p)
-  socket.send({type:'welcome',self:describe(p),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
+  socket.send({type:'welcome',self:describe(p,p,now),cooldown:waitForPoop(p,now),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
   return p
  }
  leave(p,now=Date.now()){
@@ -99,6 +105,19 @@ export class Room {
     }
     return p.socket.send({type:'landed',state:state(p)})
    }
+   case 'poop':{
+    if(limited(p,'poop',1,poopCooldownMs,now)){
+     return p.socket.send({type:'cooldown',remaining:waitForPoop(p,now)})
+    }
+    // The room chooses the origin and direction using the accepted player state.
+    const drop={id:p.id,x:p.x,z:p.z,heading:p.heading}
+    p.piles=p.piles.filter(d=>now-d.time<droppingLifetimeMs)
+    p.piles.push({...drop,time:now})
+    for(const q of this.players.values()){
+     if(related(p,q)&&!q.muted.has(p.id))q.socket.send({type:'poop',...drop})
+    }
+    return
+   }
    case 'honk':
    case 'chat':{
     const chat=msg.type==='chat',text=cleanText(msg.text)
@@ -128,7 +147,7 @@ export class Room {
     p.socket.send({type:'left',id:q.id});q.socket.send({type:'left',id:p.id})
    }
    if(!msg.on&&q&&related(p,q)){
-    p.socket.send({type:'here',peer:describe(q)});q.socket.send({type:'here',peer:describe(p)})
+    p.socket.send({type:'here',peer:describe(q,p,now)});q.socket.send({type:'here',peer:describe(p,q,now)})
    }
    return p.socket.send({type:'blocks',blocks:[...p.blocks]})
   }
