@@ -53,8 +53,8 @@ export function social({ui,send,peers,pos}){
    title.append(el('small',d+' m'))
    row.append(title,
     button(muted.has(q.id)?'Unmute':'Mute',action('mute',!muted.has(q.id))),
-    button('Block',action('block',true)),
-    button('Report',()=>{
+    button('Block',action('block',true)))
+   if(!window.localPlaytest)row.append(button('Report',()=>{
      target=q.id
      $('subject').textContent=q.name
      display('report')

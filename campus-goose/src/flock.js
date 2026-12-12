@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id)
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const round=x=>Math.round(x*1000)/1000
 function sessionKey(fresh=false){
- const key='campus-goose.tab'
+ const key='campus-goose.tab'+(window.localPlaytest?.slot??'')
  try{
   const saved=sessionStorage.getItem(key)
   if(!fresh&&/^[0-9a-f]{32}$/.test(saved))return saved
@@ -136,10 +136,14 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
    case 'notice':ui.toast(msg.text);break
   }
  }
- function connect(){
+ function openSocket(){
+  if(window.localPlaytest)return window.localPlaytest.open()
   const url=new URL('/flock',location.href)
   url.protocol=location.protocol==='https:'?'wss:':'ws:'
-  const socket=ws=new WebSocket(url)
+  return new WebSocket(url)
+ }
+ function connect(){
+  const socket=ws=openSocket()
   const timeout=setTimeout(()=>{if(ws===socket&&!me)socket.close()},8000)
   socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,token,resume:running})}
   socket.onmessage=e=>{

@@ -1,0 +1,167 @@
+import {poopCooldownMs,droppingLifetimeMs,appearance,capacity,chatLimit,cleanText,playerName,radius,reasons} from '../src/rules.js'
+import {limits,stops,arrival} from '../src/spots.js'
+
+const closeBy=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<=radius
+const state=p=>({id:p.id,x:p.x,z:p.z,heading:p.heading,walk:p.walk})
+function describe(p,viewer,now){
+ // Replay only settled droppings when another goose enters the room.
+ const piles=viewer.muted.has(p.id)?[]:p.piles.filter(d=>now-d.time<droppingLifetimeMs)
+  .map(({time,...d})=>({...d,age:now-time}))
+ return {...state(p),name:p.name,look:p.look,piles}
+}
+const waitForPoop=(p,now)=>Math.max(0,(p.rates.poop?.[0]??-Infinity)+poopCooldownMs-now)
+const related=(a,b)=>!a.blocks.has(b.id)&&!b.blocks.has(a.id)
+function limited(p,key,count,period,now){
+ const times=(p.rates[key]??=[]).filter(t=>now-t<period)
+ p.rates[key]=times
+ if(times.length>=count)return true
+ times.push(now)
+ return false
+}
+function place(p,index,now,slot=0){
+ Object.assign(p,arrival(index,slot),{walk:0,lastMove:now,credit:2})
+}
+export class CampusRoom {
+ players=new Map()
+ dirty=new Set()
+ sessions=new Map()
+ constructor(report,identify){this.report=report;this.identify=identify}
+ land(p,index,now){
+  const others=[...this.players.values()].filter(q=>q!==p)
+  for(let slot=0;slot<capacity;slot++){
+   place(p,index,now,slot)
+   if(!others.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.2))break
+  }
+ }
+ // A per-tab key is private. Other clients see only an opaque room ID.
+ join(socket,msg,now=Date.now()){
+  const {token}=msg
+  const name=playerName(msg.name),look=appearance(msg.look)
+  if(!name||!look||typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return 'Check your name and outfit.'
+  const id=this.identify(token)
+  if(this.players.has(id))return msg.resume?'Your previous connection is still active. Try again.':'duplicateTab'
+  if(this.players.size>=capacity)return 'Campus is full. Try again in a moment.'
+  for(const q of this.players.values())if(q.name.toLowerCase()===name.toLowerCase())return 'That name is taken. Try another.'
+  const session=this.sessions.get(id)
+  const saved=session?.until>now?session:null
+  const p={socket,id,name,look,piles:[],rates:saved?.rates??{},blocks:saved?.blocks??new Map(),muted:saved?.muted??new Set(),inbox:[]}
+  if(saved&&msg.resume){
+   Object.assign(p,saved.last,{walk:0,lastMove:now,credit:2})
+  }else this.land(p,0,now)
+  this.sessions.delete(id)
+  const visible=[]
+  for(const q of this.players.values())if(related(p,q)){
+   q.socket.send({type:'here',peer:describe(p,q,now)})
+   visible.push(describe(q,p,now))
+  }
+  this.players.set(id,p)
+  socket.send({type:'welcome',self:describe(p,p,now),cooldown:waitForPoop(p,now),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
+  return p
+ }
+ leave(p,now=Date.now()){
+  if(this.players.get(p.id)!==p)return
+  this.players.delete(p.id);this.dirty.delete(p)
+  for(const q of this.players.values())if(related(p,q))q.socket.send({type:'left',id:p.id})
+  this.sessions.set(p.id,{last:state(p),until:now+600000,rates:p.rates,blocks:p.blocks,muted:p.muted})
+  for(const [id,s] of this.sessions)if(s.until<now||this.sessions.size>500)this.sessions.delete(id)
+ }
+ flush(now=Date.now()){
+  // A hidden tab may stop rendering midway through a stride.
+  for(const p of this.players.values())if(p.walk&&now-p.lastMove>650){
+   p.walk=0;this.dirty.add(p)
+  }
+  if(!this.dirty.size)return
+  for(const q of this.players.values()){
+   const changes=[]
+   for(const p of this.dirty)if(q!==p&&related(p,q))changes.push(state(p))
+   if(changes.length)q.socket.send({type:'tick',changes})
+  }
+  this.dirty.clear()
+ }
+ receive(p,msg,now=Date.now()){
+  if(this.players.get(p.id)!==p)return
+  const say=text=>p.socket.send({type:'notice',text})
+  const correct=()=>p.socket.send({type:'correct',state:state(p)})
+  if(limited(p,'all',75,1000,now))return
+  switch(msg.type){
+   case 'move':{
+    const {x,z,walk,heading}=msg
+    if(![x,z,walk,heading].every(Number.isFinite)||walk<0||walk>1.5||Math.abs(heading)>Math.PI+.01)return
+    // Bound motion to sprint speed, with a small credit for network jitter.
+    // Only a known travel stop can make a large jump.
+    const credit=Math.min(3,p.credit+Math.max(0,now-p.lastMove)*.0086)
+    const d=Math.hypot(x-p.x,z-p.z)
+    if(x<limits[0]||x>limits[2]||z<limits[1]||z>limits[3]||d>credit)return correct()
+    Object.assign(p,{x,z,walk,heading,credit:credit-d,lastMove:now})
+    this.dirty.add(p)
+    return
+   }
+   case 'travel':{
+    if(Number.isInteger(msg.index)&&stops[msg.index]&&!limited(p,'travel',4,2000,now)){
+     this.land(p,msg.index,now)
+     this.dirty.add(p)
+    }
+    return p.socket.send({type:'landed',state:state(p)})
+   }
+   case 'poop':{
+    if(limited(p,'poop',1,poopCooldownMs,now)){
+     return p.socket.send({type:'cooldown',remaining:waitForPoop(p,now)})
+    }
+    // The room chooses the origin and direction using the accepted player state.
+    const drop={id:p.id,x:p.x,z:p.z,heading:p.heading}
+    p.piles=p.piles.filter(d=>now-d.time<droppingLifetimeMs)
+    p.piles.push({...drop,time:now})
+    for(const q of this.players.values()){
+     if(related(p,q)&&!q.muted.has(p.id))q.socket.send({type:'poop',...drop})
+    }
+    return
+   }
+   case 'honk':
+   case 'chat':{
+    const chat=msg.type==='chat',text=cleanText(msg.text)
+    if(chat&&(!text||text.length>chatLimit))return say('Use 1–140 characters.')
+    if(limited(p,msg.type,chat?4:3,chat?5000:1800,now)){
+     if(chat)say('Slow down a little. Try again soon.')
+     return
+    }
+    for(const q of this.players.values()){
+     if(!related(p,q)||q.muted.has(p.id)||!closeBy(p,q))continue
+     if(!chat){if(q!==p)q.socket.send({type:'honk',id:p.id});continue}
+     if(q!==p){
+      q.inbox=q.inbox.filter(m=>now-m.time<90000).slice(-29)
+      q.inbox.push({id:p.id,text,time:now})
+     }
+     q.socket.send({type:'chat',id:p.id,text})
+    }
+    return
+   }
+  }
+  const q=this.players.get(msg.id)
+  if(q===p||limited(p,'social',12,3000,now))return
+  if(msg.type==='block'&&typeof msg.on==='boolean'){
+   if(!msg.on&&!p.blocks.delete(msg.id))return
+   if(msg.on&&q&&related(p,q)){
+    p.blocks.set(q.id,q.name)
+    p.socket.send({type:'left',id:q.id});q.socket.send({type:'left',id:p.id})
+   }
+   if(!msg.on&&q&&related(p,q)){
+    p.socket.send({type:'here',peer:describe(q,p,now)});q.socket.send({type:'here',peer:describe(p,q,now)})
+   }
+   return p.socket.send({type:'blocks',blocks:[...p.blocks]})
+  }
+  if(!q||!related(p,q))return
+  if(msg.type==='mute'&&typeof msg.on==='boolean'){
+   if(msg.on)p.muted.add(q.id)
+   else p.muted.delete(q.id)
+   return p.socket.send({type:'muted',muted:[...p.muted]})
+  }
+  if(msg.type==='report'&&reasons.includes(msg.reason)){
+   if(limited(p,'report',3,60000,now))return say('Please wait before reporting again.')
+   const messages=p.inbox.filter(m=>m.id===q.id&&now-m.time<90000).slice(-5)
+   try{
+    this.report({date:new Date(now).toISOString(),from:p.id,id:q.id,name:q.name,reason:msg.reason,messages})
+    say('Report saved for review.')
+   }catch{say('Report could not be saved. Try again.')}
+  }
+ }
+}

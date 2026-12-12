@@ -2,7 +2,13 @@
 
 A private development build for exploring UB North Campus with other geese. This branch runs one shared room with up to 24 guests. No microphone, external accounts, analytics or hosted database are required.
 
-## Try it
+## Play on one computer
+
+Open **Campus-Goose-Playtest.html** in a desktop browser with WebGL 2 enabled. If you downloaded a ZIP, extract it first. Choose a name and outfit and press **Join campus**. Click **+ Add player** to create a second goose. Click either view to give it keyboard control. Both geese share the same campus, chat, honks and droppings.
+
+This version runs entirely on your device. It needs no server or sign-in. Other computers cannot join, and reporting is unavailable. Reloading ends the room. To rebuild the file after installing dependencies, run `npm run portable`. Run `npm run test:portable` to test the generated page with the browser offline.
+
+## Run the networked playtest
 
 Use Node.js 22.12 or newer. From the folder containing this README, run the following commands.
 
@@ -33,7 +39,7 @@ The game still checks detailed building collisions on the client. Persistent ide
 
 ## Verification
 
-Run `npm run test:all` to build and test. The browser tests expect Chromium at `/usr/bin/chromium`. The room suite uses 24 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 288 landmark arrival slots, the original walking routes, feathers and structures.
+Run `npm run test:all` to build and test. The browser tests expect Chromium at `/usr/bin/chromium`. The offline test opens a second player, exchanges nearby chat and checks that both views work without network requests. The room suite uses 24 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 288 landmark arrival slots, the original walking routes, feathers and structures.
 
 ## Offline single-player game
 

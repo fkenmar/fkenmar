@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>Campus Goose · Local playtest</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102945;color:#fff;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;font:600 14px system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:7px 16px;box-shadow:0 2px 8px #0002;z-index:1}
+strong{font-weight:750;display:flex;gap:9px;align-items:center}
+strong:before{content:"";width:8px;height:8px;background:#7eeee3;border-radius:50%}
+span{color:#cae0fc;font-size:13px;font-weight:500;padding-left:12px;border-left:1px solid #ffffff4d}
+button{margin-left:auto;background:#ffda52;color:#132942;border:0;padding:7px 15px;border-radius:24px;font:700 14px system-ui,sans-serif;cursor:pointer}
+button:hover{background:#ffea9c}
+button[aria-pressed=true]{background:#e0efff}
+main{flex:1;min-height:0;display:flex;gap:4px;background:#143150}
+iframe{border:0;display:block;flex:1;min-width:0;min-height:0;width:100%;height:100%;background:#94d5ff}
+@media(max-width:630px){header{padding:7px 10px}span{display:none}main{flex-direction:column}button{font-size:13px}}
+</style>
+</head>
+<body>
+<header><strong>Local playtest</strong><span id="hint">On this device</span><button id="toggle" aria-pressed="false">+ Add player</button></header>
+<main></main>
+<noscript>Open this file in a browser with JavaScript and WebGL 2 enabled.</noscript>
+<script id="game" type="text/plain"><!-- GAME --></script>
+<script><!-- HOST --></script>
+</body>
+</html>

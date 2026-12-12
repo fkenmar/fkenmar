@@ -81,7 +81,7 @@ function reset(index=0){
  for(const w of wakes)w.position.y=0
 }
 reset()
-const browserGame=['http:','https:'].includes(location.protocol)
+const browserGame=window.localPlaytest||['http:','https:'].includes(location.protocol)
 function outfit(message=''){
  network.leave()
  reset()

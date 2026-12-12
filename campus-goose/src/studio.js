@@ -4,7 +4,7 @@ import {icon} from './icons'
 import {goose} from './goose'
 
 const $=id=>document.getElementById(id)
-const key='campus-goose.style.v1'
+const key='campus-goose.style.v1'+(window.localPlaytest?.slot??'')
 const pick=list=>list[Math.floor(Math.random()*list.length)]
 const randomName=()=>pick(['Maple','Pip','Dumpling','Bagel','Pebble','Zippy','Mochi','Waffles','Scout','Mango','Sprout','Noodle'])+Math.floor(10+Math.random()*90)
 const hex=n=>'#'+n.toString(16).padStart(6,'0')

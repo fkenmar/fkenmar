@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test:multiplayer": "node test/play.mjs",
     "test:room": "node test/room.test.js",
-    "test:all": "npm run build && npm run test:room && npm run test:multiplayer && npm test"
+    "test:all": "npm run portable && npm run test:portable && npm run test:room && npm run test:multiplayer && npm test",
+    "portable": "npm run build && node portable/build.mjs",
+    "test:portable": "node test/portable.mjs"
   },
   "type": "module",
   "dependencies": {
