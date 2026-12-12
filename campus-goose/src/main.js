@@ -1,0 +1,159 @@
+import './style.css'
+import {T,scene,world,group,details,mesh,ball,tube,box,pole,batch,rand,sin,cos,TAU,clamp,hypot,abs} from './kit'
+import {terrain,time,blocked,feathers,shore,limits,stops} from './land'
+import {campus} from './buildings'
+import {garden} from './garden'
+import {goose} from './goose'
+import {setupUI} from './ui'
+
+const $=id=>document.getElementById(id)
+const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'})
+renderer.shadowMap.enabled=true
+
+renderer.shadowMap.autoUpdate=false
+renderer.shadowMap.needsUpdate=true
+const camera=new T.PerspectiveCamera(52,1,.16,1220)
+const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
+const software=ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
+renderer.shadowMap.type=software?T.BasicShadowMap:T.PCFSoftShadowMap
+let lowRes=false,refresh=true
+function resize(){
+ refresh=true
+ camera.aspect=innerWidth/innerHeight
+ camera.fov=camera.aspect<1?64:56
+ camera.updateProjectionMatrix()
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,(lowRes?680:1900)/Math.max(innerWidth,innerHeight)))
+ renderer.setSize(innerWidth,innerHeight,false)
+}
+resize();window.addEventListener('resize',resize)
+scene.background=new T.Color(0xa3e0ff)
+scene.fog=new T.FogExp2(0xd3e6f4,.00235)
+scene.add(new T.HemisphereLight(0xfff9fc,0xf4e5db,2.04))
+const sun=new T.DirectionalLight(0xfff1d7,2.18)
+sun.position.set(53,71,33);scene.add(sun,sun.target)
+sun.castShadow=true
+sun.shadow.mapSize.set(2048,2048)
+Object.assign(sun.shadow.camera,{left:-48,right:48,bottom:-48,top:48,near:1,far:160})
+sun.shadow.bias=-.00016;sun.shadow.normalBias=.023
+const {sky,clouds}=terrain()
+campus()
+const falling=garden()
+batch(world,true)
+const player=goose(scene,true),pos=player.root.position
+// A flattened silhouette follows the goose while static scenery shares a cached shadow map.
+const cast=group(scene)
+const shade=new T.MeshBasicMaterial({color:0x523341,transparent:true,opacity:.28,depthWrite:false})
+const silhouette=new T.Shape()
+silhouette.moveTo(-.17,-.26)
+silhouette.bezierCurveTo(-.64,.51,.45,1.11,.53,.49)
+silhouette.lineTo(.91,.93)
+silhouette.bezierCurveTo(1.09,1.24,1.61,1.05,1.37,.80)
+silhouette.lineTo(1.17,.7)
+silhouette.lineTo(.54,.06)
+silhouette.bezierCurveTo(.44,-.37,-.04,-.54,-.17,-.26)
+mesh(cast,new T.ShapeGeometry(silhouette),shade).rotation.x=-Math.PI/2
+const wakes=[]
+for(let i=0;i<3;i++){
+ const m=new T.MeshBasicMaterial({color:0xd8ffff,transparent:true,depthWrite:false})
+ const ring=mesh(scene,new T.RingGeometry(.975,1,38),m)
+ ring.rotation.x=-Math.PI/2
+ wakes.push(ring)
+}
+const flock=[[-24,-151],[-22,-154],[-48,-143],[-67,-175],[127,-188],[123,-192],[137,-201],[141,-198],[145,-202],[306,-311],[310,-325],[259,-310],[263,-319],[164,-42],[143,-37],[-164,-86],[-310,-80],[-362,-35],[-192,-183],[-216,-173],[8,-234],[62,-116],[24,-126],[96,-71],[31,-108],[57,-182],[-192,-340],[45,-754],[222,-11],[191,-273],[183,-281]].map(([x,z],i)=>{
+ const g=goose(scene);g.root.scale.setScalar(rand(.55,.84))
+ return {...g,x,z,a:rand(0,TAU),r:i<3?.52:rand(.53,2),response:0}
+})
+for(const [x,z] of [...feathers,...stops.map(s=>s.slice(1))])if(blocked(x,z))console.error('Obstructed point',x,z)
+const ui=setupUI({reset,honk})
+let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
+function reset(index=0){
+ const [,x,z,a]=stops[index]
+ pos.set(x,0,z);yaw=a;pitch=[.081,.037,.001,.12,-.118,.042,.185,-.143,-.112,.12,.077,.14][index];heading=a+.74;walk=0;water=0;dist=4.65
+ for(const w of wakes)w.position.y=0
+}
+reset()
+function honk(){
+ if(call>.23)return
+ call=.64;ui.speak()
+ for(const g of flock)if(pos.distanceTo(g.root.position)<13)g.response=rand(.9,1.32)
+}
+function move(dx,dz){
+ const xx=pos.x+dx,zz=pos.z+dz
+ if(xx<limits[0]||xx>limits[2]||zz<limits[1]||zz>limits[3]||blocked(xx,zz))return
+ pos.x=xx;pos.z=zz
+}
+function update(dt){
+ t+=dt;time.value=t
+ const input=ui.control()
+ const moving=!!(input.x||input.z||input.lookX||input.lookY||input.turn)
+ if(software&&moving!==lowRes){lowRes=moving;resize()}
+ yaw+=input.lookX+input.turn*dt*1.99;pitch=clamp(pitch+input.lookY,-.155,1.13)
+ const speed=input.sprint?8.4:4.32
+ const forward=input.z,side=input.x
+ const dx=side*cos(yaw)-forward*sin(yaw),dz=-side*sin(yaw)-forward*cos(yaw)
+ const len=hypot(dx,dz)
+ if(len>.01){
+  const dest=Math.atan2(-dx,-dz)
+  heading+=Math.atan2(sin(dest-heading),cos(dest-heading))*(1-Math.exp(-dt*16))
+  const step=speed*dt*(1-.34*water)/Math.max(1,len)
+  for(let i=0;i<3;i++){move(dx*step/3,0);move(0,dz*step/3)}
+ }
+ walk+=(Math.min(1,len)*(input.sprint?1.43:1)-walk)*(1-Math.exp(-dt*15))
+ const edge=shore(pos.x,pos.z)
+ water=clamp(-edge*1.41,0,1)
+ pos.y=clamp(edge*.3,-.245,.025)
+ call=Math.max(0,call-dt)
+ player.root.rotation.y=heading;player.pose(t,walk,water,Math.min(1,call*4),dt)
+ cast.visible=edge>.66;cast.position.set(pos.x,.046,pos.z);cast.scale.x=-1;shade.side=T.DoubleSide
+ wakes.forEach((w,i)=>{
+  w.visible=water>.45
+  const k=(t*.82+i/3)%1
+  if(k<.08||w.position.y===0||w.position.distanceToSquared(pos)>6)w.position.set(pos.x,-.233,pos.z)
+  w.scale.setScalar(.33+k*1.1)
+  w.material.opacity=(1-k)*.72
+ })
+ for(let i=0;i<flock.length;i++){
+  const g=flock[i],p=g.root.position,a=t*.35+g.a
+  p.set(g.x+g.r*cos(a),0,g.z+g.r*sin(a))
+  g.root.visible=p.distanceToSquared(pos)<820
+  if(!g.root.visible)continue
+  const edge=shore(p.x,p.z)
+  p.y=clamp(edge*.3,-.245,.025)
+  if(g.response>0){
+   g.response-=dt
+   if(g.response<.38&&g.response+dt>=.38)ui.answer(p.distanceTo(pos))
+   g.root.rotation.y=Math.atan2(p.x-pos.x,p.z-pos.z)
+  }else g.root.rotation.y=Math.PI-a
+  if(p.distanceToSquared(pos)<1200)g.pose(t+i,.36,clamp(-edge*1.41,0,1),g.response<.38?clamp(g.response*6,0,1):0,dt)
+ }
+ falling(t,pos)
+ for(const o of details)o.visible=o.geometry.boundingSphere.center.distanceToSquared(pos)<(lowRes?520:1040)
+ const focus=new T.Vector3(pos.x,pos.y+1.29-water*.32,pos.z)
+ const dir=new T.Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
+ let safe=4.65
+ for(let d=.24;d<4.81;d+=.22){
+  if(blocked(focus.x+dir.x*d,focus.z+dir.z*d,focus.y+dir.y*d,.19)){safe=d-.18;break}
+ }
+ dist=safe<dist?safe:Math.min(safe,dist+dt*7)
+ camera.position.copy(focus).addScaledVector(dir,Math.max(.18,dist))
+ camera.lookAt(focus)
+ player.root.visible=dist>.81
+ sky.position.copy(camera.position)
+ clouds.position.set(pos.x+sin(t*.016)*5,0,pos.z)
+ ui.frame(pos,yaw,t)
+}
+let last=performance.now()
+function loop(now){
+ const dt=clamp((now-last)*.001,0,.2);last=now
+ if(!ui.paused||refresh){
+  if(!ui.paused)update(dt)
+  refresh=false
+  if(renderer.shadowMap.needsUpdate || sun.target.position.distanceToSquared(pos)>400){
+   sun.target.position.copy(pos);sun.position.set(53,71,33).add(pos)
+   renderer.shadowMap.needsUpdate=true
+  }
+  renderer.render(scene,camera)
+ }
+ requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop)

@@ -1,0 +1,132 @@
+import {clamp,hypot} from './kit'
+import {places,shore,feathers,stops} from './land'
+import {setupMap} from './map'
+import {pickups} from './pickups'
+const $=id=>document.getElementById(id)
+const mobile=matchMedia('(pointer:coarse)').matches
+let sound=true,audio
+function enableAudio(){
+ if(!sound||!window.AudioContext)return
+ audio??=new AudioContext()
+ if(audio.state==='suspended')audio.resume()
+}
+function tone(freq,end,length,vol,delay=0,horn=false){
+ if(!audio||!sound)return
+ const now=audio.currentTime+delay,o=audio.createOscillator(),v=audio.createGain()
+ o.type=horn?'sawtooth':'sine'
+ o.frequency.setValueAtTime(freq,now)
+ if(horn)o.frequency.exponentialRampToValueAtTime(freq*1.36,now+.059)
+ o.frequency.exponentialRampToValueAtTime(end,now+length)
+ v.gain.setValueAtTime(.0001,now);v.gain.linearRampToValueAtTime(vol,now+.032)
+ v.gain.setValueAtTime(vol,now+length*.53);v.gain.exponentialRampToValueAtTime(.0001,now+length)
+ const filter=audio.createBiquadFilter()
+ filter.type='lowpass';filter.frequency.value=horn?1150:2800;filter.Q.value=2.5
+ o.connect(filter).connect(v).connect(audio.destination);o.start(now);o.stop(now+length)
+}
+function call(vol=1,note=285){
+ tone(note,note*.76,.35,.094*vol,0,true)
+ tone(note*1.53,note*1.095,.29,.05*vol,.018,true)
+}
+export function setupUI({reset,honk}){
+ const map=setupMap(),keys=new Set(),pressed=new Set(),got=new Set()
+ let x=0,z=0,lookX=0,lookY=0,drag,stick,page='',pos,yaw=0,notifyTimer,honkTimer,lastMini=-1
+ const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Call geese','Tap Honk']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Honk','Space'],['Campus map','M'],['Pause','Esc']]
+ $('guide').innerHTML=guides.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')
+ function toast(msg){
+  $('toast').textContent=msg;$('toast').classList.add('show')
+  clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>$('toast').classList.remove('show'),2400)
+ }
+ const update=pickups(got,()=>{
+  $('count').textContent=got.size
+  const done=got.size===feathers.length
+  toast(done?'All 12 found! Campus champion!':'Golden feather!   '+got.size+' / 12')
+  ;(done?[523,659,784,1047,1319,1568]:[880,1175,1568]).forEach((n,i)=>tone(n,n,.24,.09,i*.095))
+ })
+ function release(){
+  keys.clear();pressed.clear();x=z=lookX=lookY=0;drag=stick=null;$('stick').firstChild.style.transform=''
+ }
+ function show(which=''){
+  page=which;release()
+  $('veil').hidden=!page
+  $('heading').textContent=page==='map'?'North Campus':'Paused'
+  $('mapPage').hidden=page!=='map';$('pausePage').hidden=page!=='pause'
+  if(page==='map'){
+   map('map',pos||{x:-28,z:-158},yaw,got);$('progress').textContent=got.size+' / 12'
+  }
+  if(page)$('close').focus()
+  else document.activeElement.blur()
+ }
+ stops.forEach(([name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>{reset(i);show()};$("travel").appendChild(b)})
+ for(const id of ['mapButton','radar','feathers'])$(id).onclick=()=>show('map')
+ $('pauseButton').onclick=()=>show('pause')
+ $('veil').onclick=e=>{if(e.target===$('veil'))show()}
+ $('resume').onclick=$('close').onclick=()=>show()
+ $('start').onclick=()=>{reset();show();toast('Back at the Student Union')}
+ $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'Sound on':'Sound off';if(sound){enableAudio();tone(800,980,.11,.08)}}
+ $('beep').onclick=()=>{enableAudio();honk()}
+ window.addEventListener('keydown',e=>{
+  const k=e.code
+  if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(!e.repeat&&k==='Escape')return show(page?'':'pause')
+  if(!e.repeat&&k==='KeyM')return show(page==='map'?'':'map')
+  if(page)return
+  enableAudio()
+  if(k==='Space'){e.preventDefault();if(!e.repeat)honk()}
+  keys.add(k);pressed.add(k)
+ })
+ window.addEventListener('keyup',e=>keys.delete(e.code))
+ window.addEventListener('blur',release)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!page)show('pause')})
+ $('world').onpointerdown=e=>{
+  if(drag||page)return
+  enableAudio();drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+  e.target.setPointerCapture(e.pointerId)
+ }
+ $('world').onpointermove=e=>{
+  if(e.pointerId!==drag?.id)return
+  lookX-=(e.clientX-drag.x)*(mobile?.0075:.005)
+  lookY+=(e.clientY-drag.y)*.004
+  drag.x=e.clientX;drag.y=e.clientY
+ }
+ $('world').onlostpointercapture=()=>drag=null
+ const pad=$('stick')
+ pad.onpointerdown=e=>{enableAudio();stick=e.pointerId;pad.setPointerCapture(stick);pad.onpointermove(e)}
+ pad.onpointermove=e=>{
+  if(e.pointerId!==stick)return
+  const b=pad.getBoundingClientRect()
+  x=(e.clientX-b.x-b.width/2)/40;z=(b.y+b.height/2-e.clientY)/40
+  const d=Math.max(1,hypot(x,z));x/=d;z/=d
+  pad.firstChild.style.transform='translate('+x*34+'px,'+(-z*34)+'px)'
+ }
+ pad.onlostpointercapture=()=>{x=z=0;stick=null;pad.firstChild.style.transform=''}
+ const down=(...k)=>k.some(key=>keys.has(key)||pressed.has(key))
+ return {
+  get paused(){return !!page},
+  control(){
+   const input={x:x+down('KeyD')-down('KeyA'),z:z+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),turn:down('ArrowLeft','KeyQ')-down('ArrowRight','KeyE'),sprint:down('ShiftLeft','ShiftRight')||hypot(x,z)>.91,lookX,lookY}
+   lookX=lookY=0;pressed.clear()
+   return input
+  },
+  speak(){
+   call();$('call').hidden=false;clearTimeout(honkTimer);honkTimer=setTimeout(()=>$('call').hidden=true,610)
+  },
+  answer(d){call(.43*clamp(1-d/17,0,1),325+Math.random()*120)},
+  frame(p,y,t){
+   pos=p;yaw=y;update(p,t)
+   if(t-lastMini<.048)return
+   map('mini',pos,yaw,got);lastMini=t
+   let where=shore(p.x,p.z)<-.1?'Lake LaSalle':'North Campus',range=52
+   for(const [name,x,z] of places){
+    const d=hypot(x-p.x,z-p.z)
+    if(d<range){where=name;range=d}
+   }
+   if(p.x>-65&&p.x<-25&&p.z>-178&&p.z<-128)where='Student Union'
+   if(p.x>112&&p.x<193&&p.z<-7&&p.z>-62)where='Center for the Arts'
+   if(p.x>-263&&p.x<-110&&Math.abs(p.z+83)<6)where='The Spine'
+   if(p.x>-22&&p.x<116&&p.z>-157&&p.z<-78)where='Special Events Field'
+   if(p.x>94&&p.x<221&&p.z<-173&&p.z>-219)where='Lake LaSalle'
+   if(p.x>-16&&p.x<18&&p.z>-267&&p.z<-205)where='The Commons'
+   if($('location').textContent!==where)$('location').textContent=where
+  }
+ }
+}

@@ -1,0 +1,44 @@
+# Campus Goose • North Campus
+
+[Play Campus Goose](https://kenmar.dev/campus-goose/) · [Download the offline game](https://raw.githubusercontent.com/fkenmar/fkenmar/main/campus-goose/Campus-Goose.html)
+
+Waddle through the University at Buffalo’s North Campus, swim in Lake LaSalle and collect twelve golden feathers as a Canada goose.
+
+![The goose outside the Student Union](Student-Union.jpg)
+
+Open the downloaded **Campus-Goose.html** in a WebGL 2 browser to play offline. The file contains the game, map data, fonts and synthesized sounds. Hardware acceleration is recommended.
+
+Use WASD to walk, Shift to run, and drag or press the left and right arrows to look around. Space honks. M opens the map, where the **Fly to** buttons take you to twelve viewpoints. Esc pauses. On a touchscreen, move the virtual stick and swipe to look. Walk into the water to swim. Return to start keeps your collected feathers. Reload to start a new hunt.
+
+## Scale and sources
+
+The game uses a local plane centered at 43° N, 78.785° W. One unit represents about one meter. East is +X and south is +Z. Each degree of longitude converts to 81,540 meters and each degree of latitude to 111,090 meters. The game covers the central academic and residential parts of UB North Campus. Its playable bounds are 1,573 m east to west by 1,399 m north to south.
+
+- [UB Facilities North Campus map](https://www.buffalo.edu/content/dam/www/administrative-services/facilities/Campus-Maps/North%20Campus%20Map.pdf) provided the campus layout reference.
+- [OpenStreetMap North Campus](https://www.openstreetmap.org/#map=16/43.0029/-78.7869) supplied building outlines, lake rings, paths, parking areas, roads, bridges, trees and campus furniture. © OpenStreetMap contributors. The adapted database [src/north.json](src/north.json) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [attribution and license](https://www.openstreetmap.org/copyright).
+- To regenerate the map from current data, save the [OSM XML extract](https://api.openstreetmap.org/api/0.6/map?bbox=-78.795,42.997,-78.775,43.012) as north.osm. With Shapely 2.1 installed, run `python tools/prepare.py north.osm`. The script converts coordinates, simplifies outlines, buffers paths and roads, and fills pedestrian plazas and path gaps. The game also adds decorative pavement and points of interest.
+
+The architecture is a stylized reconstruction. Floor counts come from map data when available. Heights, exterior details, materials, some entrance locations, path widths, trees and furniture are approximate. Terrain is mostly flat. Buildings are exterior models. Outlying structures use simpler facades. Construction changes may not be reflected. This game is not a navigation aid.
+
+## Selected visual references
+
+These photographs informed the original geometry and material designs. They are not embedded in the game.
+
+- [Student Union](https://www.archres.com/wp-content/uploads/2025/12/AR_SU-11N2-1503x700.webp)
+- [Student Union and Commons from the lake](https://www.buffalo.edu/content/shared/www/eub/visiting-ub/hero-slidedeck/place-1/_jcr_content/module.img.1920.612.jpg/1713555923821.jpg)
+- [Aerial view of Lake LaSalle](https://photos.smugmug.com/Years/2018/180316-North-Campus-Baird-Point-Blue-Hour/i-K6LPfwf/1/Kkjrs8BGj7SDBbBHptQX9hsghPPgkswN7mFNrVwxG/L/DJI_0180-Pano-L.jpg)
+- [Baird Point](https://stepoutbuffalo.com/wp-content/uploads/2015/04/University-of-Buffalo-Baird-Point-1024x1024.jpg)
+- [Center for the Arts](https://arts-sciences.buffalo.edu/content/arts-sciences/art/research/_jcr_content/par/image_2136259322.img.680.auto.jpg/1640280954601.jpg)
+- [Davis Hall](https://upload.wikimedia.org/wikipedia/commons/8/84/Barbara_and_Jack_Davis_Hall.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original)
+- [Clemens Hall](https://www.buffalo.edu/content/dam/www/facilities/Buildingphotos/clemens/clemens-2DSCF4789.jpg)
+- [Knox Lecture Hall](https://hhlarchitects.com/wp-content/uploads/suny-university-at-buffalo-knox-lecture-hall-1-2048x1536.jpg)
+- [Baldy Hall](https://www.buffalo.edu/content/dam/www/facilities/Buildingphotos/baldy/3X5A4823.jpg)
+- [Capen Hall](https://photos.smugmug.com/Years/2023/230343-Campus-Views-Drone-Aerial-North-Campus/i-4XHh7Gx/0/33fe5b8b/XL/PANO_0001-Pano.1-XL.jpg)
+- [Furnas Hall](https://www.buffalo.edu/content/dam/www/facilities/Buildingphotos/furnas/1524579163465.png)
+- [Arena](https://ubbulls.com/common/controls/image_handler.aspx?thumb_id=0&image_path=/images/2019/6/28/alumniarena.jpg)
+
+## Development
+
+Use Node.js 22.12 or newer. Install with `npm ci`, run `npm run dev` for development, and `npm run build` to generate both the static site in dist and the standalone HTML. Run `npm test` with Chromium at /usr/bin/chromium after building. To inspect individual destinations, `node check.mjs 0 1 2` captures views of Student Union, Baird Point and the Center for the Arts under /tmp.
+
+Three.js is MIT licensed. Fredoka and Nunito are provided under the SIL Open Font License. Notices are embedded in the standalone build.

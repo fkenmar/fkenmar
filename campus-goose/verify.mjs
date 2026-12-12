@@ -1,0 +1,43 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
+try{
+ const p=await browser.newPage({viewport:{width:720,height:480},offline:true})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(String(e)))
+ p.on('console',msg=>{if(msg.type()==='error') errors.push(msg.text())})
+ await p.evaluate(()=>{window.requestAnimationFrame=fn=>window.step=fn})
+ await p.setContent(readFileSync('Campus-Goose.html','utf8'))
+ await p.evaluate(()=>document.fonts.ready)
+ const advance=async n=>p.evaluate(n=>{
+   window.sim??=performance.now()
+   while(n--)window.step(window.sim+=200)
+ },n)
+ const travel=async i=>{
+  await p.keyboard.press('m')
+  await p.evaluate(i=>document.querySelectorAll('#travel button')[i].click(),i)
+  await advance(1)
+ }
+ const run=async n=>{
+  await p.keyboard.down('Shift')
+  await p.keyboard.down('w')
+  await advance(n)
+  await p.keyboard.up('w')
+  await p.keyboard.up('Shift')
+ }
+ await advance(1)
+ assert.deepEqual(errors,[])
+ await run(10)
+ assert.equal(await p.textContent('#count'),'1')
+ await p.keyboard.press('Space')
+ await p.keyboard.press('Escape')
+ assert(await p.locator('#pausePage').isVisible())
+ await p.keyboard.press('Escape')
+ await travel(6)
+ await run(15)
+ await p.screenshot({path:'/tmp/route.jpg'})
+ assert.equal(await p.textContent('#location'),'Lake LaSalle')
+ assert.deepEqual(errors,[])
+ console.log('Passed spawn and pickup clearance, running, pickup, pause, map travel and lake route.')
+}finally{await browser.close()}
