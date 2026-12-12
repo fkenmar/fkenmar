@@ -1,0 +1,70 @@
+import {WebSocketServer,WebSocket} from 'ws'
+import {mkdtempSync,appendFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {Room} from './room.js'
+
+export function attach(server){
+ let reports
+ const room=new Room(entry=>{
+  if(!reports){
+   reports=join(mkdtempSync(join(tmpdir(),'goose-lab-')),'reports.jsonl')
+   console.info('Private playtest reports:',reports)
+  }
+  appendFileSync(reports,JSON.stringify(entry)+'\n',{mode:0o600})
+ })
+ const sockets=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false})
+ function upgrade(req,socket,head){
+  if(req.url!=='/flock')return
+  // Do not let unrelated pages connect to a local playtest.
+  const sameOrigin=['http://','https://'].some(scheme=>req.headers.origin===scheme+req.headers.host)
+  const proxyOrigin=process.env.PLAYTEST_ORIGIN
+  if((!sameOrigin&&(!proxyOrigin||req.headers.origin!==proxyOrigin))||sockets.clients.size>=48){
+   socket.destroy();return
+  }
+  sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws,req))
+ }
+ server.on('upgrade',upgrade)
+ sockets.on('connection',ws=>{
+  let p
+  const socket={send(event){
+   if(ws.readyState!==WebSocket.OPEN)return
+   if(ws.bufferedAmount>262144)return ws.terminate()
+   ws.send(JSON.stringify(event))
+  }}
+  const timer=setTimeout(()=>ws.close(1008,'Join timeout'),10000)
+  ws.alive=true
+  ws.on('pong',()=>ws.alive=true)
+  ws.on('error',()=>ws.terminate())
+  ws.on('close',()=>{clearTimeout(timer);if(p)room.leave(p)})
+  ws.on('message',(data,binary)=>{
+   let msg
+   try{msg=JSON.parse(data.toString())}catch{ws.close(1007);return}
+   if(binary||typeof msg?.type!=='string'){ws.close(1008);return}
+   if(p)return room.receive(p,msg)
+   if(msg.type!=='join'){ws.close(1008);return}
+   const result=room.join(socket,msg)
+   if(typeof result==='string'){
+    socket.send(result==='duplicateTab'?{type:result}:{type:'rejected',text:result})
+    ws.close()
+    return
+   }
+   clearTimeout(timer);p=result
+  })
+ })
+ const heartbeat=setInterval(()=>{
+  for(const ws of sockets.clients){
+   if(!ws.alive)ws.terminate()
+   else{ws.alive=false;ws.ping()}
+  }
+ },15000)
+ const broadcast=setInterval(()=>room.flush(),1000/15)
+ function stop(){
+  clearInterval(heartbeat);clearInterval(broadcast)
+  server.off('upgrade',upgrade)
+  for(const ws of sockets.clients)ws.terminate()
+  sockets.close()
+ }
+ server.once('close',stop)
+ return {room,stop}
+}

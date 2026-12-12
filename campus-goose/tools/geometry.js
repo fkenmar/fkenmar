@@ -4,6 +4,8 @@ import {T,scene,world,batch} from '../src/kit'
 import {data,structures,places,terrain,inside,edgeDist,limits,walls,blocked,stops,feathers} from '../src/land'
 import {cap,sides,edge} from '../src/structure'
 import {campus} from '../src/buildings'
+import {arrival} from '../src/spots'
+import {capacity} from '../src/rules'
 import {garden} from '../src/garden'
 
 function check(ok,msg){if(!ok)throw new Error(msg)}
@@ -58,7 +60,7 @@ function reachability(){
   ctx.fill('evenodd');ctx.stroke()
  }
  const pixels=ctx.getImageData(0,0,w,d).data
- const index=(x,z)=>Math.floor((z-z0)*k)*w+Math.floor((x-x0)*k)
+ const indexOfPoint=(x,z)=>Math.floor((z-z0)*k)*w+Math.floor((x-x0)*k)
  const q=new Int32Array(w*d)
  let first=0,last=0
  function add(i){
@@ -66,15 +68,21 @@ function reachability(){
    pixels[4*i+3]=255;pixels[4*i]=1;q[last++]=i
   }
  }
- add(index(stops[0][1],stops[0][2]))
+ add(indexOfPoint(stops[0][1],stops[0][2]))
  while(first<last){
   const i=q[first++]
   if(i%w)add(i-1)
   if(i%w<w-1)add(i+1)
   add(i-w);add(i+w)
  }
+ const badSlots=[]
+ for(const [index,stop] of stops.entries())for(let i=0;i<capacity;i++){
+  const {x,z}=arrival(index,i)
+  if(blocked(x,z)||pixels[4*indexOfPoint(x,z)]!==1)badSlots.push([stop[0],i])
+ }
+ check(!badSlots.length,'Inaccessible spawn slots '+JSON.stringify(badSlots))
  for(const [x,z] of [...stops.map(s=>s.slice(1)),...feathers]){
-  check(!blocked(x,z)&&pixels[index(x,z)*4]===1,'Unreachable '+[x,z])
+  check(!blocked(x,z)&&pixels[indexOfPoint(x,z)*4]===1,'Unreachable '+[x,z])
  }
 }
 function checkExteriors(){
@@ -137,6 +145,6 @@ function verify(){
   check(!blocked(x,z),'Obstructed walking route '+[x,z])
  }
  reachability()
- return 'Verified '+data.structures.length+' mapped outlines, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations and feathers.'
+ return 'Verified '+data.structures.length+' mapped outlines, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, feathers and '+(capacity*stops.length)+' arrival slots.'
 }
 window.validate=verify

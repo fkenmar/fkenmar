@@ -1,4 +1,7 @@
 import './style.css'
+import './studio.css'
+import {createStudio} from './studio'
+import {createFlock} from './flock'
 import {T,scene,world,group,details,mesh,ball,tube,box,pole,batch,rand,sin,cos,TAU,clamp,hypot,abs} from './kit'
 import {terrain,time,blocked,feathers,shore,limits,stops} from './land'
 import {campus} from './buildings'
@@ -39,7 +42,8 @@ const {sky,clouds}=terrain()
 campus()
 const falling=garden()
 batch(world,true)
-const player=goose(scene,true),pos=player.root.position
+let player=goose(scene,true)
+const pos=new T.Vector3()
 // A flattened silhouette follows the goose while static scenery shares a cached shadow map.
 const cast=group(scene)
 const shade=new T.MeshBasicMaterial({color:0x523341,transparent:true,opacity:.28,depthWrite:false})
@@ -64,17 +68,54 @@ const flock=[[-24,-151],[-22,-154],[-48,-143],[-67,-175],[127,-188],[123,-192],[
  return {...g,x,z,a:rand(0,TAU),r:i<3?.52:rand(.53,2),response:0}
 })
 for(const [x,z] of [...feathers,...stops.map(s=>s.slice(1))])if(blocked(x,z))console.error('Obstructed point',x,z)
-const ui=setupUI({reset,honk})
+let studio,network
+const ui=setupUI({reset,honk,locked:()=>studio?.active||network?.typing,
+ openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){
+ network?.travel(index)
  const [,x,z,a]=stops[index]
  pos.set(x,0,z);yaw=a;pitch=[.081,.037,.001,.12,-.208,-.11,.185,-.143,-.112,-.082,.077,.14][index];heading=a+.74;walk=0;water=0;dist=4.65
  for(const w of wakes)w.position.y=0
 }
 reset()
+const browserGame=['http:','https:'].includes(location.protocol)
+function outfit(message=''){
+ network.leave()
+ reset()
+ falling(0,pos)
+ for(const o of details)o.visible=o.geometry.boundingSphere.center.distanceToSquared(pos)<1040
+ ui.dismiss()
+ player.root.visible=cast.visible=false
+ for(const g of flock)g.root.visible=false
+ for(const w of wakes)w.visible=false
+ studio.show(message);refresh=true
+}
+if(browserGame){
+ studio=createStudio({scene,camera,choose:(profile,solo)=>{
+  network.join(profile,solo)
+ }})
+ network=createFlock({scene,camera,pos,ui,
+  enter(profile,start){
+   studio.close()
+   player.dispose();player=goose(scene,profile.look)
+   yaw=stops[0][3];pitch=.081;dist=4.65;walk=water=call=0
+   pos.set(start.x,0,start.z);heading=start.heading
+   ui.release();refresh=true
+  },
+  reject(message){
+   if(studio.active)studio.fail(message)
+   else outfit(message)
+  },
+  correct(s){pos.set(s.x,0,s.z);heading=s.heading;walk=0;refresh=true}
+ })
+ $('editGoose').hidden=false
+ $('editGoose').onclick=()=>outfit()
+ outfit()
+}
 function honk(){
  if(call>.23)return
- call=.64;ui.speak()
+ call=.64;ui.speak();network?.honk()
  for(const g of flock)if(pos.distanceTo(g.root.position)<13)g.response=rand(.9,1.32)
 }
 function move(dx,dz){
@@ -103,7 +144,7 @@ function update(dt){
  water=clamp(-edge*1.41,0,1)
  pos.y=clamp(edge*.3,-.245,.025)
  call=Math.max(0,call-dt)
- player.root.rotation.y=heading;player.pose(t,walk,water,Math.min(1,call*4),dt)
+ player.root.position.copy(pos);player.root.rotation.y=heading;player.pose(t,walk,water,Math.min(1,call*4),dt)
  cast.visible=edge>.66;cast.position.set(pos.x,.046,pos.z);cast.scale.x=-1;shade.side=T.DoubleSide
  wakes.forEach((w,i)=>{
   w.visible=water>.45
@@ -140,13 +181,19 @@ function update(dt){
  player.root.visible=dist>.81
  sky.position.copy(camera.position)
  clouds.position.set(pos.x+sin(t*.016)*5,0,pos.z)
+ camera.updateMatrixWorld()
+ network?.frame(t,dt,heading,walk)
  ui.frame(pos,yaw,t)
 }
 let last=performance.now()
 function loop(now){
  const dt=clamp((now-last)*.001,0,.2);last=now
  if(!ui.paused||refresh){
-  if(!ui.paused)update(dt)
+  if(studio?.active){
+   falling(now*.001,pos)
+   studio.frame(now*.001,dt)
+   sky.position.copy(camera.position);clouds.position.copy(pos)
+  }else if(!ui.paused)update(dt)
   refresh=false
   if(renderer.shadowMap.needsUpdate || sun.target.position.distanceToSquared(pos)>400){
    sun.target.position.copy(pos);sun.position.set(53,71,33).add(pos)

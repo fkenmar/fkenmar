@@ -6,7 +6,10 @@
     "test": "node geometry.mjs && node shot.mjs && node verify.mjs",
     "dev": "vite",
     "build": "vite build && node standalone.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:multiplayer": "node test/play.mjs",
+    "test:room": "node test/room.test.js",
+    "test:all": "npm run build && npm run test:room && npm run test:multiplayer && npm test"
   },
   "type": "module",
   "dependencies": {
@@ -14,7 +17,8 @@
     "@fontsource/fredoka": "^5.3.1",
     "playwright-core": "^1.66.0",
     "three": "^0.180.0",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "ws": "^8.23.2"
   },
   "private": true
 }

@@ -1,12 +1,42 @@
-# Campus Goose • North Campus
+# Campus Goose • Multiplayer playtest
 
-[Play Campus Goose](https://kenmar.dev/campus-goose/) · [Download the offline game](https://raw.githubusercontent.com/fkenmar/fkenmar/main/campus-goose/Campus-Goose.html)
+A private development build for exploring UB North Campus with other geese. This branch runs one shared room with up to 24 guests. No microphone, external accounts, analytics or hosted database are required.
 
-Waddle through the University at Buffalo’s North Campus, swim in Lake LaSalle and collect twelve golden feathers as a Canada goose.
+## Try it
 
-![The goose outside the Student Union](Student-Union.jpg)
+Use Node.js 22.12 or newer. From the folder containing this README, run the following commands.
 
-Open the downloaded **Campus-Goose.html** in a WebGL 2 browser to play offline. The file contains the game, map data, fonts and synthesized sounds. Hardware acceleration is recommended.
+```sh
+npm ci
+npm run dev
+```
+
+Open the printed local URL in two separate tabs. Enter different names, pick outfits and press **Join campus**. Both geese appear at the Student Union. Drag the model or use the arrows to see the outfit from different angles. The dice randomizes the outfit and leaves the name alone. **Play solo** works without joining a room. If a tab pauses when it goes into the background, press Esc to resume.
+
+- **Nearby chat** opens with Enter or the Chat button. Press Enter or tap the send icon to speak. Other players within 20 meters at send time see a bubble above the goose and a message in the chat panel. Distance is measured across the ground. Buildings do not block chat. Names use up to 16 characters and messages up to 140.
+- **Players** shows the other guests and their distance. Mute hides their messages and honks. Block hides both players from each other, including their positions. The same panel can undo both actions. Report opens a reason selector and requires confirmation before saving anything.
+- **Change outfits** by opening Pause and choosing Leave & change goose. This disconnects the player until they rejoin. The last successful name and outfit are stored in this browser. Feather progress is individual to the current page.
+- **Quick test** Send a message at the Student Union, then open the map and travel to Ellicott. A goose at the Student Union should no longer receive chat or honks. Travel to the same landmark on both clients to meet again.
+
+![Two players talking at the Student Union](Playtest.jpg)
+
+## How the room works
+
+Vite attaches a Node.js WebSocket server at `/flock` in both development and preview mode. To test the bundled version run `npm run build` followed by `npm run preview`. The browser derives the socket URL from its own origin. A private reverse proxy must forward WebSocket upgrades and the Host header. If it rewrites Host, set `PLAYTEST_ORIGIN` to the exact browser origin and allow the preview hostname in Vite. No production changes are required.
+
+Players move immediately on their own screen. The server checks map bounds, movement speed, named travel destinations and room membership. It batches changes 15 times a second. Other browsers smoothly interpolate position and heading and animate swimming from the shared shoreline geometry. Pink dots on the map mark other players. The server restricts both chat and honks by distance, mute and block settings.
+
+**Privacy and limits.** This is a trusted playtest with guest identities. A random tab key supports reconnecting for up to ten minutes after disconnection. Identities are temporary. A new browser session can bypass a guest block. The server rate-limits messages, validates names and outfits, and keeps the latest 30 delivered messages per player in memory for reporting. Only a confirmed report writes to disk. It includes the chosen reason, pseudonymous IDs, the reported name and up to five messages from that player delivered to the reporter in the preceding 90 seconds. Reports are written outside the site to a private temporary directory printed by the server on the first report. Review and remove them manually. There is no automated moderation service.
+
+The game still checks detailed building collisions on the client. Persistent identities, stronger moderation, server-side collision simulation and multi-server scaling are outside this playtest. A static HTML host alone cannot run the room.
+
+## Verification
+
+Run `npm run test:all` to build and test. The browser tests expect Chromium at `/usr/bin/chromium`. The room suite uses 24 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 288 landmark arrival slots, the original walking routes, feathers and structures.
+
+## Offline single-player game
+
+Open **Campus-Goose.html** in a WebGL 2 browser to play offline. The file contains the game, map data, fonts and synthesized sounds. Hardware acceleration is recommended.
 
 Use WASD to walk, Shift to run, and drag or press the left and right arrows to look around. Space honks. M opens the map, where the **Fly to** buttons take you to twelve viewpoints. Esc pauses. On a touchscreen, move the virtual stick and swipe to look. Walk into the water to swim. Return to start keeps your collected feathers. Reload to start a new hunt.
 
@@ -60,6 +90,6 @@ These photographs informed the original geometry and material designs. They are 
 
 Use Node.js 22.12 or newer. Install with `npm ci`, run `npm run dev` for development, and `npm run build` to generate both the static site in dist and the standalone HTML. Run `npm test` with Chromium at /usr/bin/chromium after building. To inspect individual destinations, `node check.mjs 0 1 2` captures views of Student Union, Baird Point and the Center for the Arts under /tmp.
 
-Run `node geometry.mjs` for the geometry and access checks alone. This test checks the location and orientation of each photographed entrance, checks the shared Capen–Norton perimeter and plaza, compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops and feathers on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
+Run `node geometry.mjs` for the geometry and access checks alone. This test checks all multiplayer arrival positions, checks the location and orientation of each photographed entrance, checks the shared Capen–Norton perimeter and plaza, compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops and feathers on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
 
 Three.js is MIT licensed. Fredoka and Nunito are provided under the SIL Open Font License. Notices are embedded in the standalone build.

@@ -1,0 +1,105 @@
+/* Full-size live campus preview with a paper wardrobe panel. */
+body.dressing>:not(#studio,#world,.osm){display:none!important}
+body.dressing .osm{left:8px;right:auto;z-index:3}
+#studio{position:fixed;inset:0;display:grid;grid-template-columns:1fr clamp(390px,34vw,486px);align-items:center;padding:clamp(12px,3.4vh,44px) clamp(22px,5vw,100px) clamp(12px,3.4vh,44px) 0;color:#152e4b;background:linear-gradient(90deg,#06285308,transparent 48%,#0d233324)}
+.display{height:100%;min-height:0;display:grid;grid-template-rows:auto 1fr auto;min-width:0}
+.wordmark{display:flex;align-items:center;gap:12px;margin-left:clamp(20px,3vw,55px);font:600 clamp(30px,3.1vw,54px)/1 Fredoka,sans-serif;letter-spacing:-.03em;color:white;text-shadow:0 .073em #152e4b,0 4px 8px #00153540}
+.wordmark img{width:1.65em;filter:drop-shadow(0 4px 0 #0b254750)}
+.wordmark small{display:block;margin:8px 0 0 2px;font:1000 .33em/1.25 'Nunito Variable';color:#fff;text-transform:uppercase;letter-spacing:.14em;text-shadow:0 1px 3px #102641,0 1px 4px #102641}
+#runway{cursor:grab;touch-action:none}
+#runway:active{cursor:grabbing}
+.turntable{display:flex;justify-content:center;align-items:center;gap:14px;margin:0 0 3vh}
+.turntable button,.turntable strong{background:#112c4df2;color:white;border:2px solid #ffffffda;box-shadow:0 4px 0 #06183355,0 4px 15px #051b3a44;font:600 22px Fredoka;display:grid;place-items:center;border-radius:50px;min-height:48px}
+.turntable strong{min-width:155px;max-width:60%;display:block;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 22px}
+.turntable button{width:48px}
+#studio svg{width:23px;height:23px}
+#designer{--space:clamp(12px,2vh,23px);font-weight:850;position:relative;display:grid;gap:0;background:#fffcf2;padding:clamp(18px,3.6vh,36px) clamp(24px,2.5vw,44px) 15px;border-radius:32px;box-shadow:0 7px 0 #103157,0 15px 50px #0a17304a;border:3px solid #153655;overflow:auto;max-height:100%;overscroll-behavior:contain;scrollbar-width:thin}
+#designer,#designer *{touch-action:pan-y}
+.wardrobeTitle,.traitTitle,.swatches,#join,.nameInput{display:flex;align-items:center;justify-content:space-between}
+.wardrobeTitle{margin-bottom:var(--space)}
+.wardrobeTitle h1{font-size:clamp(30px,2.5vw,39px);margin:0;line-height:1.06;letter-spacing:-.03em}
+#shuffle{display:grid;place-items:center;border-radius:14px;width:44px;height:44px;flex-shrink:0;color:#1454a0;background:#deedff;border:1.5px solid #b4d5fc;box-shadow:0 2px #95bde2}
+#designer #shuffle svg{width:26px;height:26px}
+#designer button:focus-visible{outline:3px solid #1361cc;outline-offset:4px}
+.traitTitle{font-size:16px;line-height:1.25;margin-bottom:8px;font-weight:900}
+.traitTitle span{font-size:13px;font-weight:750;color:#597087}
+.nameInput{background:white;border:2px solid #cdd6da;border-radius:14px;height:48px;overflow:hidden}
+.nameInput:focus-within{border-color:#2071de;box-shadow:0 0 0 3px #2477ec22}
+input{font:800 17px 'Nunito Variable';color:#153655;border:none;outline:none;user-select:text;-webkit-user-select:text;min-width:0;background:none;flex:1}
+#nickname{height:100%;padding:0 0 0 14px}
+#nameIcon{color:#697f98;padding:10px 14px;cursor:text}
+#designer #nameIcon svg{width:19px}
+.trait,#colors{margin:var(--space) 0}
+.swatches{padding:3px 4px}
+.swatches button{background:var(--swatch);position:relative;flex:none;width:clamp(34px,4.65vh,43px);aspect-ratio:1;border-radius:50%;box-shadow:inset 0 -4px #13223b1f,inset 0 0 0 1.5px #10254021;display:grid;place-items:center}
+.swatches button:before{content:'';position:absolute;inset:-5px}
+.swatches button[aria-pressed=true]{outline:2.5px solid #163759;outline-offset:2.5px}
+.swatches button[aria-pressed=false] svg{visibility:hidden}
+#designer .swatches svg{color:white;filter:drop-shadow(0 1px 1px #071d41af);width:62%}
+#gear{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#gear button{border:2px solid #d4dce1;background:white;display:grid;justify-items:center;gap:3px;padding:6px 0;border-radius:13px;font-size:12px;font-weight:850}
+#gear button[aria-pressed=true]{background:#e2efff;border-color:#1b6dde;color:#114b97}
+#designer #gear svg{width:29px;height:29px;stroke-width:1.75;color:#18324c}
+#join{justify-content:center;gap:13px;background:#ffda4e;border:2px solid #183653;color:#102b4a;box-shadow:0 4px #173453,inset 0 3px #fff4a5;border-radius:18px;padding:12px;font:600 23px Fredoka;line-height:1.15}
+#join:disabled{opacity:.65}
+#joinError{font-size:14px;color:#a12a37;text-align:center;margin:calc(var(--space)*.68) 0;line-height:1.25}
+#joinError:not(:empty){margin:9px 0}
+#solo{padding:14px 0 0;font-size:14px;color:#48647d;font-weight:850;justify-self:center}
+#solo:hover{text-decoration:underline}
+#designer button:hover{filter:brightness(1.04)}
+@media (max-height:740px){
+ #designer{--space:10px;padding-block:17px 11px}
+ .traitTitle{margin-bottom:5px;font-size:15px}
+ #join{padding:9px;font-size:21px}
+ #gear button{padding:4px 0}
+ #solo{padding-top:12px}
+ .nameInput{height:43px}
+}
+@media(max-width:940px){
+ #studio{grid-template-columns:1fr 366px;padding-right:20px}
+ #designer{padding-inline:21px}
+ #gear{gap:5px}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:590px){
+ #studio{display:flex;flex-direction:column;justify-content:flex-end;padding:0;overflow:auto}
+ .display{min-height:165px;flex:1;width:100%;position:relative}
+ .wordmark{font-size:23px;gap:7px;margin:12px auto 0 14px}
+ .wordmark small{font-size:9px;margin:4px 0 0 1px}
+ .turntable{margin:0 0 12px;gap:12px}
+ .turntable button,.turntable strong{min-height:34px;font-size:16px;padding:4px 14px}
+ .turntable button{width:35px;padding:0}
+ .turntable strong{min-width:110px}
+ #designer{--space:12px;border-radius:26px 26px 0 0;border-bottom:0;width:min(100%,510px);max-height:calc(100% - 165px);padding:15px 21px max(12px,env(safe-area-inset-bottom));box-shadow:0 -6px 20px #10203224}
+ .wardrobeTitle{margin-bottom:8px}
+ .wardrobeTitle h1{font-size:27px}
+ #shuffle{width:38px;height:36px}
+ #designer #shuffle svg{width:22px}
+ .traitTitle{margin-bottom:5px;font-size:14px}
+ .nameInput{height:41px}
+ .trait{display:flex;align-items:center;gap:6px;margin:10px 0}
+ .traitTitle span{font-size:12px}
+ .trait .traitTitle{flex-direction:column;align-items:start;justify-content:center;min-width:69px;margin:0}
+ .trait .traitTitle span{font-size:10px;line-height:1.4}
+ .swatches{flex:1}
+ .swatches button{width:clamp(25px,7.5vw,34px)}
+ #gear button{font-size:11px;gap:0;padding:4px 0}
+ #designer #gear svg{height:26px;width:26px}
+ #join{font-size:20px;padding:9px}
+ #solo{padding-top:12px;font-size:13px}
+ body.dressing .osm{top:3px;bottom:auto;left:auto;right:5px;font-size:9px}
+}
+@media(max-width:760px) and (max-height:740px) and (orientation:portrait){
+ .wordmark small{display:none}
+ .wordmark{font-size:17px;margin:7px}
+ #designer{--space:8px;padding:10px 17px}
+ .trait{margin:7px 0}
+}
+@media(orientation:landscape) and (max-height:590px){
+ #studio{grid-template-columns:1fr 334px;padding:10px 12px 15px 0}
+ #designer{padding:14px 17px}
+ .wardrobeTitle h1{font-size:24px}
+ .wordmark{font-size:21px}
+ .turntable strong,.turntable button{font-size:16px;min-height:38px}
+ .turntable button{width:38px}
+ .turntable{gap:8px}
+}

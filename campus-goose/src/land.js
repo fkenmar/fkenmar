@@ -16,7 +16,8 @@ export const structures=data.structures.flatMap(row=>{
 
 export const time={value:0}
 export const walls=[]
-export const limits=[-807,-1140,766,259]
+import {limits,stops} from './spots'
+export {limits,stops}
 export const places=[
  ['Student Union',-103,-134],['The Commons',3,-202],['Lake LaSalle',242,-436],['Baird Point',289,-340],
  ['Center for the Arts',171,-110],['Slee Hall',81,-50],['Clemens Hall',0,-46],['Baird Hall',39,-6],['Broadview Arena',308,-19],
@@ -25,13 +26,6 @@ export const places=[
  ['Bookstore',25,-307],['Ellicott Complex',0,-962],['Greiner Hall',0,-712],['South Lake Village',497,-354],['Broadview Stadium',607,107],
  ['Bonner Hall',-252,-170],['Jarvis Hall',-167,-255],['Ketter Hall',-263,-266],['Jacobs',-157,49],['Park Hall',-247,29],['Fronczak',-479,-139],['Cooke',-535,1],['Hochstetter',-462,1],['Natural Sciences',-554,-82],['Governors',-786,-238],
  ['Evans Quadrangle',-116,-899],['Fargo Quadrangle',-34,-840],['Wilkeson Quadrangle',103,-996],['Red Jacket Quadrangle',-124,-988],['Richmond Quadrangle',-50,-1066],['Spaulding Quadrangle',60,-1071]
-]
-// Arrival point and camera bearing. The map can take the player directly to each viewpoint.
-export const stops=[
- ['Student Union',-28,-159,1.84],['Baird Point',282,-305,-.097],['Center for the Arts',149,-16,-.159],
- ['The Spine',-141,-83,1.57],['Furnas Hall',-215,-169,-.84],['Capen Hall',-343,-30,.47],
- ['Lake LaSalle',116,-181,-.81],['The Commons',6,-264,Math.PI],
- ['Davis Hall',-192,-357,Math.PI-.45],['Ellicott Complex',6,-920,.78],['Broadview Arena',198,-6,-1.57],['Broadview Stadium',610,139,0]
 ]
 export const feathers=[[-44,-154.65],[111,-174],[283,-314],[156,-45],[-172,-83],[-368,-47],[-213,-194],[7,-218],[191,-273],[-187,-352],[224,-9],[-29,-82]]
 export function bounds(p){

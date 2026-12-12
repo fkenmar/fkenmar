@@ -1,0 +1,142 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {once} from 'node:events'
+import {createServer} from 'node:http'
+import {WebSocket} from 'ws'
+import {Room} from '../server/room.js'
+import {attach} from '../server/socket.js'
+import {capacity,classic,radius} from '../src/rules.js'
+
+const hello=i=>({type:'join',token:i.toString(16).padStart(32,'0'),name:'Duck '+i,look:classic})
+const move=p=>({type:'move',x:p.x,z:p.z,heading:1.8,walk:.25})
+function join(room,i,time=0,extra={}){
+ const events=[]
+ const player=room.join({send:msg=>events.push(msg)},{...hello(i),...extra},time)
+ return {events,player,of:type=>events.filter(e=>e.type===type)}
+}
+test('normalize names, constrain outfits, keep guest keys private',()=>{
+ const room=new Room()
+ const a=join(room,1,0,{name:'  Maple  '})
+ assert.equal(a.player.name,'Maple')
+ for(const name of ['','  ','<script>','01234567890123456','maPle']){
+  assert.equal(typeof join(room,2,0,{name}).player,'string')
+ }
+ assert.equal(typeof join(room,2,0,{look:{...classic,scarf:100}}).player,'string')
+ const b=join(room,2)
+ assert.equal(room.players.size,2)
+ assert(!JSON.stringify(a.events).includes(hello(2).token))
+ assert(!JSON.stringify(b.events).includes(hello(1).token))
+})
+
+test('a chat and honk reach exactly the 20 m boundary, never beyond it',()=>{
+ const room=new Room()
+ const a=join(room,1),b=join(room,2),c=join(room,3)
+ Object.assign(b.player,{x:a.player.x+radius,z:a.player.z})
+ Object.assign(c.player,{x:b.player.x+.001,z:b.player.z})
+ room.receive(a.player,{type:'chat',text:'  Hello!\n everyone. ',id:c.player.id},100)
+ room.receive(a.player,{type:'honk'},200)
+ assert.deepEqual(b.of('chat'),[{type:'chat',text:'Hello! everyone.',id:a.player.id}])
+ assert.equal(b.of('honk').length,1)
+ assert.equal(c.of('honk').length+c.of('chat').length,0)
+})
+test('bad moves, duplicate updates, unsupported travel and chat spam',()=>{
+ const room=new Room()
+ const a=join(room,1),b=join(room,2)
+ const x=a.player.x
+ for(const invalid of [NaN,Infinity,x+18])room.receive(a.player,{...move(a.player),x:invalid},10)
+ room.receive(a.player,{type:'travel',index:100},10)
+ assert.equal(a.player.x,x)
+ for(let i=1;i<=2;i++)room.receive(a.player,{...move(a.player),x:x+.4*i},80*i)
+ room.flush();room.flush()
+ assert.equal(b.of('tick').length,1)
+ assert.equal(b.of('tick')[0].changes[0].x,x+.8)
+ for(const text of ['','x'.repeat(141),null,{}])room.receive(a.player,{type:'chat',text},1000)
+ for(let i=0;i<6;i++)room.receive(a.player,{type:'chat',text:'honk'},1000+i)
+ assert.equal(b.of('chat').length,4)
+ room.receive(a.player,{type:'chat',text:'hello'},7000)
+ assert.equal(b.of('chat').length,5)
+})
+
+test('muting is one way, blocking survives reconnect in both directions',()=>{
+ const room=new Room()
+ const a=join(room,1),b=join(room,2)
+ const chat={type:'chat',text:'hello'}
+ room.receive(b.player,{type:'mute',on:true,id:a.player.id},10)
+ room.receive(a.player,chat,15)
+ room.receive(b.player,chat,25)
+ assert.equal(a.of('chat').length,2);assert.equal(b.of('chat').length,1)
+ room.receive(b.player,{type:'block',on:true,id:a.player.id},30)
+ assert.equal(a.of('left').length,1)
+ room.leave(b.player,90)
+ const c=join(room,2,120,{resume:true})
+ assert.deepEqual(c.of('welcome')[0].peers,[])
+ assert.equal(a.of('here').length,1)
+ room.receive(c.player,chat,150)
+ room.receive(c.player,move(c.player),180)
+ room.flush()
+ assert.equal(a.of('chat').length,2)
+ assert.equal(a.of('tick').length,0)
+ room.receive(c.player,{type:'block',on:false,id:a.player.id},200)
+ assert.equal(a.of('here').length,2)
+})
+test('only reported messages from the selected sender and last 90 seconds are saved',()=>{
+ const reports=[],room=new Room(report=>reports.push(report))
+ const a=join(room,1),b=join(room,2),c=join(room,3)
+ const send=(p,text,t)=>room.receive(p,{type:'chat',text},t)
+ send(a.player,'expired',10)
+ send(c.player,'unrelated',90000)
+ send(a.player,'recent',99000)
+ assert.equal(reports.length,0)
+ room.receive(b.player,{type:'report',reason:'Spam',id:a.player.id,messages:['fake']},100000)
+ assert.equal(reports.length,1)
+ assert.deepEqual(reports[0].messages.map(m=>m.text),['recent'])
+})
+
+test('full room over real WebSockets, motion fan-out and player limit',{timeout:15000},async()=>{
+ const server=createServer()
+ server.listen(0,'127.0.0.1')
+ await once(server,'listening')
+ const {room,stop}=attach(server)
+ const origin='http://127.0.0.1:'+server.address().port
+ async function connect(i){
+  const socket=new WebSocket(origin.replace('http:','ws:')+'/flock',{origin})
+  const events=[]
+  socket.on('message',data=>events.push(JSON.parse(data)))
+  await once(socket,'open')
+  socket.send(JSON.stringify(hello(i)))
+  await once(socket,'message')
+  return {socket,events}
+ }
+ try{
+  const users=await Promise.all(Array.from({length:capacity},(_,i)=>connect(i)))
+  assert.equal(room.players.size,24)
+  assert.equal(new Set(users.map(p=>JSON.stringify([p.events[0].self.x,p.events[0].self.z]))).size,capacity)
+  assert.equal((await connect(42)).events[0].type,'rejected')
+  for(const {socket,events} of users){
+   const p=events[0].self
+   socket.send(JSON.stringify({...move(p),z:p.z-.2}))
+  }
+  for(const {socket,events} of users){
+   const seen=new Set()
+   while(seen.size<capacity-1){
+    for(const event of events)if(event.type==='tick')for(const m of event.changes)seen.add(m.id)
+    if(seen.size<capacity-1)await once(socket,'message')
+   }
+   assert(!seen.has(events[0].self.id))
+  }
+ }finally{stop();server.close()}
+})
+
+test('group travel gives each goose a clear spot and idle peers stop walking',()=>{
+ const room=new Room()
+ const a=join(room,1),b=join(room,2)
+ for(const p of [a,b])room.receive(p.player,{type:'travel',index:5},500)
+ assert.equal(a.of('landed').length,1)
+ assert.equal(b.of('landed').length,1)
+ assert(Math.hypot(a.player.x-b.player.x,a.player.z-b.player.z)>1.2)
+ room.receive(a.player,move(a.player),600)
+ room.flush(700)
+ assert.equal(b.of('tick')[0].changes[0].walk,.25)
+ room.flush(1400)
+ assert.equal(b.of('tick')[1].changes[0].walk,0)
+})

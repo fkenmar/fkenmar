@@ -9,6 +9,7 @@
 </head>
 <body>
 <canvas id="world" aria-label="Explore UB North Campus as a Canada goose"></canvas>
+<div id="labels"></div>
 <header>
 <div id="brand" class="dark"><img src="/goose.svg" alt=""><div>Campus Goose<span><svg viewBox="0 0 24 24"><path fill="#ffd452" d="M12 23S3 14 3 9.5a9 9 0 1 1 18 0C21 14 12 23 12 23"/><circle cx="12" cy="9" r="3" fill="#192c45"/></svg><b id="location">North Campus</b></span></div></div>
 <div class="tools">
@@ -30,6 +31,33 @@
 <div id="touch"><div id="stick"><i></i></div><button class="dark" id="beep">Honk</button></div>
 <div id="call" hidden>HONK!</div>
 <div id="toast" class="dark" role="status"></div>
+<div id="multiplayer" hidden>
+ <div id="quick">
+  <button class="dark" id="playersButton" title="Players on campus" aria-label="Players on campus"><span id="population"></span></button>
+  <button class="dark" id="talk" title="Nearby chat (Enter)" aria-label="Nearby chat">Chat <kbd>Enter</kbd></button>
+ </div>
+ <div id="offlineHint" class="dark" role="status" hidden>Reconnecting…</div>
+ <section id="social" role="dialog" aria-labelledby="socialTitle" class="dark" hidden>
+  <div class="socialTop"><h2 id="socialTitle">Nearby chat</h2><button id="exitSocial" aria-label="Close panel"></button></div>
+  <div id="conversation">
+   <div id="distanceHint"></div>
+   <div id="log" role="log" aria-label="Recent messages" aria-live="polite"></div>
+   <form id="compose" autocomplete="off">
+    <input placeholder="Say something…" id="message" aria-label="Message" maxlength="140" enterkeyhint="send">
+    <button aria-label="Send" type="submit" id="send"></button>
+   </form>
+  </div>
+  <div id="people" hidden></div>
+  <form id="flag" hidden>
+   <strong id="subject"></strong>
+   <label for="reason">Reason</label>
+   <select id="reason" required></select>
+   <p>This saves the player’s name and up to five of their recent messages to the playtest server for review.</p>
+   <button type="submit" class="action">Send report</button>
+  </form>
+ </section>
+</div>
+<div id="heard" aria-live="polite" class="sr-only"></div>
 <div id="veil" hidden>
 <section id="panel" class="dark" role="dialog" aria-modal="true" aria-labelledby="heading">
 <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
@@ -43,9 +71,37 @@
 <p>Explore UB’s North Campus and collect 12 golden feathers. Walk into the lake to swim, or open the map to fly to a landmark.</p>
 <dl id="guide"></dl>
 <button class="action" id="resume">Resume</button>
+<button type="button" id="editGoose" hidden>Leave &amp; change goose</button>
 <div class="options"><button id="sound">Sound on</button><button id="start">Return to start</button></div>
 </div>
 </section>
+</div>
+<div id="studio" hidden>
+ <div class="display">
+  <div class="wordmark"><img src="/goose.svg" alt=""><div>Campus Goose<small>University at Buffalo</small></div></div>
+  <div id="runway" aria-label="3D preview, drag to rotate your goose"></div>
+  <div class="turntable">
+   <button type="button" aria-label="Turn left" id="turnLeft"></button>
+   <strong id="badgeName"></strong>
+   <button type="button" aria-label="Turn right" id="turnRight"></button>
+  </div>
+ </div>
+ <form id="designer" autocomplete="off">
+  <div class="wardrobeTitle">
+   <h1>Make your goose</h1>
+   <button id="shuffle" type="button" title="Randomize outfit" aria-label="Randomize outfit"></button>
+  </div>
+  <div class="formFields">
+   <label for="nickname" class="traitTitle">Goose name<span id="nameCount"></span></label>
+   <div class="nameInput"><input id="nickname" maxlength="16" placeholder="Your goose’s name" spellcheck="false" autocapitalize="words" enterkeyhint="done"><label for="nickname" id="nameIcon"></label></div>
+   <div id="colors"></div>
+   <div class="traitTitle">Accessories</div>
+   <div id="gear" role="group" aria-label="Accessories"></div>
+  </div>
+  <div id="joinError" role="alert"></div>
+  <button type="submit" id="join"><span>Join campus</span></button>
+  <button type="button" id="solo">Play solo</button>
+ </form>
 </div>
 <script type="module" src="/src/main.js"></script>
 </body></html>

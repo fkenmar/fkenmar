@@ -1,0 +1,221 @@
+import './social.css'
+import {T,clamp} from './kit'
+import {goose} from './goose'
+import {shore,blocked} from './land'
+import {palettes} from './rules'
+import {social} from './social'
+
+const $=id=>document.getElementById(id)
+const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
+const round=x=>Math.round(x*1000)/1000
+function sessionKey(fresh=false){
+ const key='campus-goose.tab'
+ try{
+  const saved=sessionStorage.getItem(key)
+  if(!fresh&&/^[0-9a-f]{32}$/.test(saved))return saved
+ }catch{}
+ const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')
+ try{sessionStorage.setItem(key,token)}catch{}
+ return token
+}
+
+function nameplate(profile,own=false){
+ const node=document.createElement('div'),name=document.createElement('span'),bubble=document.createElement('div')
+ node.className='playerLabel'+(own?' own':'')
+ node.dataset.id=profile.id
+ name.textContent=profile.name
+ name.style.setProperty('--scarf','#'+palettes.scarf[profile.look.scarf][1].toString(16).padStart(6,'0'))
+ node.hidden=bubble.hidden=true
+ node.append(bubble,name)
+ $('labels').append(node)
+ let expiry
+ const clear=()=>{bubble.hidden=true;clearTimeout(expiry)}
+ return {node,clear,
+  bubble(text){
+   clear()
+   bubble.textContent=text;bubble.hidden=false
+   expiry=setTimeout(clear,clamp(text.length*90,4800,10500))
+  },
+  dispose(){clear();node.remove()}
+ }
+}
+export function createFlock({scene,camera,pos,ui,enter,reject,correct}){
+ const peers=new Map()
+ let token=sessionKey()
+ let ws,me,profile,landings=0,attempts=0,retry,lastSent=0,lastState='',running=false
+ const panel=social({ui,send,peers,pos})
+ function send(event){
+  if(ws?.readyState!==WebSocket.OPEN||ws.bufferedAmount>65536)return false
+  ws.send(JSON.stringify(event))
+  return true
+ }
+ function remove(p){
+  p.label.dispose();p.dispose();peers.delete(p.id)
+ }
+ function clear(){
+  for(const p of peers.values())remove(p)
+  me?.label.dispose();me=null;landings=0
+ }
+ function leave(){
+  clearTimeout(retry)
+  const old=ws;ws=null;old?.close()
+  attempts=0;running=false;lastState=''
+  panel.end();clear()
+ }
+ function here(peer){
+  if(peers.has(peer.id))remove(peers.get(peer.id))
+  const bird=goose(scene,peer.look)
+  bird.root.position.set(peer.x,0,peer.z);bird.root.rotation.y=peer.heading
+  peers.set(peer.id,{...bird,...peer,call:0,speed:0,label:nameplate(peer)})
+ }
+ function event(msg){
+  switch(msg.type){
+   case 'welcome':{
+    const rejoining=running
+    attempts=0;lastState='';running=true
+    clear()
+    me={...msg.self,label:nameplate(msg.self,true)}
+    for(const peer of msg.peers)here(peer)
+    if(rejoining){correct(me);ui.toast('Back on campus')}
+    else enter(profile,me)
+    panel.begin(me);panel.preferences(msg)
+    break
+   }
+   case 'duplicateTab':
+    // A duplicated browser tab inherits a copy of the original sessionStorage.
+    // Give the second tab its own guest key without disconnecting the first.
+    leave();token=sessionKey(true);connect();break
+   case 'rejected':leave();reject(msg.text);break
+   case 'here':here(msg.peer);panel.update();break
+   case 'left':{
+    const peer=peers.get(msg.id)
+    if(peer)remove(peer)
+    panel.update();break
+   }
+   case 'tick':
+    for(const state of msg.changes){
+     const p=peers.get(state.id)
+     if(!p)continue
+     Object.assign(p,state)
+     if(Math.hypot(p.root.position.x-p.x,p.root.position.z-p.z)>6){
+      p.root.position.set(p.x,0,p.z);p.root.rotation.y=p.heading
+     }
+    }
+    break
+   case 'landed':
+    if(--landings>0)break
+    correct(msg.state);lastState='';break
+   case 'correct':if(!landings)correct(msg.state);lastState='';break
+   case 'honk':{
+    const peer=peers.get(msg.id)
+    if(peer){
+     peer.call=.64
+     ui.answer(peer.root.position.distanceTo(pos)*.76)
+    }
+    break
+   }
+   case 'chat':{
+    const speaker=msg.id===me?.id?me:peers.get(msg.id)
+    if(speaker)panel.chat(speaker,msg.text)
+    break
+   }
+   case 'muted':case 'blocks':panel.preferences(msg);break
+   case 'notice':ui.toast(msg.text);break
+  }
+ }
+ function connect(){
+  const url=new URL('/flock',location.href)
+  url.protocol=location.protocol==='https:'?'wss:':'ws:'
+  const socket=ws=new WebSocket(url)
+  const timeout=setTimeout(()=>{if(ws===socket&&!me)socket.close()},8000)
+  socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,token,resume:running})}
+  socket.onmessage=e=>{
+   if(ws!==socket)return
+   const msg=JSON.parse(e.data)
+   clearTimeout(timeout);event(msg)
+  }
+  socket.onclose=()=>{
+   clearTimeout(timeout)
+   if(ws!==socket)return
+   ws=null
+   clear()
+   if(running&&attempts<6){
+    panel.offline()
+    retry=setTimeout(connect,Math.min(8000,500*2**attempts++))
+   }else{
+    leave()
+    reject('Campus is offline. Try again or play solo.')
+   }
+  }
+ }
+ function join(info,solo){
+  profile=info
+  if(!solo){connect();return}
+  enter(profile,{x:pos.x,z:pos.z,heading:1.84+.74})
+ }
+ // Labels live in screen space, anchored above animated heads. Cull them
+ // outside the view and behind walls. Spread overlapping names vertically.
+ const projection=new T.Vector3()
+ function project(p,xyz,height,occupied){
+  const node=p.label.node
+  const dx=xyz.x-camera.position.x,dz=xyz.z-camera.position.z,d=Math.hypot(dx,dz)
+  projection.copy(xyz);projection.y+=height
+  const dy=projection.y-camera.position.y
+  projection.project(camera)
+  if(projection.z<0||projection.z>1||Math.abs(projection.x)>1||Math.abs(projection.y)>1||d>36){
+   node.hidden=true;return
+  }
+  if(p!==me){
+   // Sample a few points along the line to a distant player.
+   for(let i=1;i<d;i+=1.6){
+    if(blocked(camera.position.x+dx*i/d,camera.position.z+dz*i/d,camera.position.y+dy*i/d,.03)){
+     node.hidden=true;return
+    }
+   }
+  }
+  node.hidden=false
+  const half=node.offsetWidth/2
+  const x=clamp((projection.x+1)*innerWidth*.5,half+5,innerWidth-half-5)
+  let y=(1-projection.y)*innerHeight*.5
+  for(const rect of occupied)if(Math.abs(x-rect.x)<half+rect.half+3&&y>rect.top&&y-node.offsetHeight<rect.bottom)y=rect.top
+  y=Math.max(node.offsetHeight+6,y)
+  occupied.push({x,half,top:y-node.offsetHeight-4,bottom:y})
+  node.style.transform='translate('+Math.round(x-half)+'px,'+Math.round(y-node.offsetHeight)+'px)'
+ }
+ function frame(t,dt,heading,walk){
+  if(!me)return
+  const now=performance.now()
+  if(!landings&&now-lastSent>=60){
+   const movement=JSON.stringify({type:'move',x:round(pos.x),z:round(pos.z),heading:round(angle(heading)),walk:round(walk)})
+   if(lastState!==movement&&ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536){
+    ws.send(movement);lastState=movement
+   }
+   lastSent=now
+  }
+  const occupied=[]
+  project(me,pos,2.12-(pos.y<-.16?.3:0),occupied)
+  const blend=1-Math.exp(-dt*18)
+  for(const p of peers.values()){
+   const root=p.root,xyz=root.position
+   xyz.x+=(p.x-xyz.x)*blend;xyz.z+=(p.z-xyz.z)*blend
+   const edge=shore(xyz.x,xyz.z),water=clamp(-edge*1.41,0,1)
+   xyz.y=clamp(edge*.3,-.245,.025)
+   root.visible=xyz.distanceToSquared(pos)<88**2
+   p.call=Math.max(0,p.call-dt)
+   if(!root.visible){p.label.node.hidden=true;continue}
+   root.rotation.y+=angle(p.heading-root.rotation.y)*blend
+   p.speed+=(p.walk-p.speed)*blend
+   p.pose(t,p.speed,water,Math.min(1,p.call*4),dt)
+   project(p,xyz,2.15-water*.3,occupied)
+  }
+  panel.frame()
+ }
+ return {
+  join,leave,frame,
+  openChat:panel.openChat,
+  get typing(){return panel.typing},
+  travel(index){if(me&&send({type:'travel',index}))landings++},
+  honk(){if(me)send({type:'honk'})},
+  markers:()=>[...peers.values()]
+ }
+}

@@ -27,7 +27,7 @@ function call(vol=1,note=285){
  tone(note,note*.76,.35,.094*vol,0,true)
  tone(note*1.53,note*1.095,.29,.05*vol,.018,true)
 }
-export function setupUI({reset,honk}){
+export function setupUI({reset,honk,locked,openChat,markers}){
  const map=setupMap(),keys=new Set(),pressed=new Set(),got=new Set()
  let x=0,z=0,lookX=0,lookY=0,drag,stick,page='',pos,yaw=0,notifyTimer,honkTimer,lastMini=-1
  const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Call geese','Tap Honk']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Honk','Space'],['Campus map','M'],['Pause','Esc']]
@@ -51,7 +51,7 @@ export function setupUI({reset,honk}){
   $('heading').textContent=page==='map'?'North Campus':'Paused'
   $('mapPage').hidden=page!=='map';$('pausePage').hidden=page!=='pause'
   if(page==='map'){
-   map('map',pos||{x:-28,z:-158},yaw,got);$('progress').textContent=got.size+' / 12'
+   map('map',pos||{x:-28,z:-158},yaw,got,markers());$('progress').textContent=got.size+' / 12'
   }
   if(page)$('close').focus()
   else document.activeElement.blur()
@@ -66,7 +66,10 @@ export function setupUI({reset,honk}){
  $('beep').onclick=()=>{enableAudio();honk()}
  window.addEventListener('keydown',e=>{
   const k=e.code
-  if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(locked()||e.ctrlKey||e.metaKey||e.altKey)return
+  if(!page&&k==='Enter'&&!e.repeat&&!e.target.closest('button')){
+   e.preventDefault();openChat();return
+  }
   if(!e.repeat&&k==='Escape')return show(page?'':'pause')
   if(!e.repeat&&k==='KeyM')return show(page==='map'?'':'map')
   if(page)return
@@ -76,9 +79,9 @@ export function setupUI({reset,honk}){
  })
  window.addEventListener('keyup',e=>keys.delete(e.code))
  window.addEventListener('blur',release)
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&!page)show('pause')})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!page&&!locked())show('pause')})
  $('world').onpointerdown=e=>{
-  if(drag||page)return
+  if(drag||page||locked())return
   enableAudio();drag={id:e.pointerId,x:e.clientX,y:e.clientY}
   e.target.setPointerCapture(e.pointerId)
  }
@@ -101,8 +104,10 @@ export function setupUI({reset,honk}){
  pad.onlostpointercapture=()=>{x=z=0;stick=null;pad.firstChild.style.transform=''}
  const down=(...k)=>k.some(key=>keys.has(key)||pressed.has(key))
  return {
+  release,toast,dismiss:()=>show(),
   get paused(){return !!page},
   control(){
+   if(locked()){release();return {x:0,z:0,lookX:0,lookY:0,turn:0}}
    const input={x:x+down('KeyD')-down('KeyA'),z:z+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),turn:down('ArrowLeft','KeyQ')-down('ArrowRight','KeyE'),sprint:down('ShiftLeft','ShiftRight')||hypot(x,z)>.91,lookX,lookY}
    lookX=lookY=0;pressed.clear()
    return input
@@ -114,7 +119,7 @@ export function setupUI({reset,honk}){
   frame(p,y,t){
    pos=p;yaw=y;update(p,t)
    if(t-lastMini<.048)return
-   map('mini',pos,yaw,got);lastMini=t
+   map('mini',pos,yaw,got,markers());lastMini=t
    let where=shore(p.x,p.z)<-.1?'Lake LaSalle':'North Campus',range=52
    for(const [name,x,z] of places){
     const d=hypot(x-p.x,z-p.z)

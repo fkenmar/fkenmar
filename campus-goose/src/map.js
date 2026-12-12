@@ -35,7 +35,7 @@ function feather(c,x,z,s){
 export function setupMap(){
  const bg=document.createElement('canvas');bg.width=4000;bg.height=3500
  const ctx=bg.getContext('2d');ctx.translate(2000,2450);ctx.scale(2,2);landscape(ctx)
- return function draw(id,pos,yaw,got){
+ return function draw(id,pos,yaw,got,players=[]){
   const mini=id==='mini',canvas=document.getElementById(id),c=canvas.getContext('2d')
   const scale=mini?3.25:.773
   c.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2)
@@ -58,6 +58,10 @@ export function setupMap(){
    c.fillStyle='#214262';c.font='900 33px "Nunito Variable"';c.fillText('N',732,-1080)
   }
   feathers.forEach(([x,z],i)=>{if(!got.has(i))feather(c,x,z,mini?6.1:18)})
+  for(const {x,z} of players){
+   disc(c,x,z,mini?2.1:9,'#fff')
+   disc(c,x,z,mini?1.45:6,'#d02d72')
+  }
   c.translate(pos.x,pos.z);c.rotate(-yaw)
   c.scale(mini?3.35:9,mini?3.35:9)
   c.fillStyle='#006bf0';c.strokeStyle='#fff';c.lineJoin='round';c.lineWidth=.72;c.shadowBlur=6;c.shadowColor='#0d224e'
