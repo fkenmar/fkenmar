@@ -3,6 +3,10 @@ import {mkdtempSync,appendFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {Room} from './room.js'
+import {capacity} from '../src/rules.js'
+
+// Leave space for pending handshakes so a full room can reply to new guests.
+const connectionLimit=capacity+24
 
 export function attach(server,{dedicated=false,report}={}){
  let reports
@@ -19,7 +23,7 @@ export function attach(server,{dedicated=false,report}={}){
   // Do not let unrelated pages connect to a local playtest.
   const sameOrigin=(dedicated?['https://']:['http://','https://']).some(scheme=>req.headers.origin===scheme+req.headers.host)
   const proxyOrigin=!dedicated&&process.env.PLAYTEST_ORIGIN
-  if((!sameOrigin&&(!proxyOrigin||req.headers.origin!==proxyOrigin))||sockets.clients.size>=48){
+  if((!sameOrigin&&(!proxyOrigin||req.headers.origin!==proxyOrigin))||sockets.clients.size>=connectionLimit){
    socket.destroy();return
   }
   sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws,req))

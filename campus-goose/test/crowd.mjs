@@ -1,0 +1,99 @@
+// Run against the local build only. No synthetic guests or play counts in production.
+import assert from 'node:assert/strict'
+import {once} from 'node:events'
+import {setTimeout as delay} from 'node:timers/promises'
+import {chromium} from 'playwright-core'
+import {preview} from 'vite'
+import WebSocket from 'ws'
+import {capacity,classic} from '../src/rules.js'
+
+const server=await preview({preview:{port:0,open:false}})
+const origin='http://127.0.0.1:'+server.httpServer.address().port
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+ args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
+const sockets=[]
+async function guest(i){
+ const socket=new WebSocket(origin.replace('http:','ws:')+'/api/flock',{origin,handshakeTimeout:5000})
+ sockets.push(socket)
+ const seen=new Set()
+ let moves=0
+ socket.on('message',raw=>{
+  const event=JSON.parse(raw)
+  if(event.type==='tick')for(const p of event.changes){
+   seen.add(p.id);moves++
+  }
+ })
+ await once(socket,'open')
+ socket.send(JSON.stringify({type:'join',name:'Goose '+i,token:crypto.randomUUID().replaceAll('-',''),
+  look:{...classic,hat:i%4,scarf:i%6,feathers:Math.floor(i/4)%6,shades:i%7===0}}))
+ const first=JSON.parse((await once(socket,'message'))[0])
+ assert.equal(first.type,'welcome')
+ return {socket,seen,self:first.self,get moves(){return moves}}
+}
+try{
+ const p=await browser.newPage({viewport:{width:1280,height:780}})
+ const errors=[],seen=new Set()
+ p.on('pageerror',e=>errors.push(e))
+ p.on('websocket',s=>s.on('framereceived',({payload})=>{
+  const msg=JSON.parse(payload)
+  if(msg.type==='tick')for(const q of msg.changes)seen.add(q.id)
+ }))
+ // Step the renderer independently of the network on software-rendered CI.
+ await p.addInitScript(()=>{window.requestAnimationFrame=f=>window.step=f})
+ await p.goto(origin)
+ const wait=(f,arg)=>p.waitForFunction(f,arg,{polling:80,timeout:25000})
+ const click=id=>p.locator('#'+id).evaluate(b=>b.click())
+ const step=()=>p.evaluate(()=>window.step(window.now=(window.now??performance.now())+130))
+ await wait(()=>!!window.step)
+ await p.locator('#nickname').fill('Maple')
+ await click('join')
+ await wait(()=>document.querySelector('#population').textContent==='1')
+ const guests=await Promise.all(Array.from({length:capacity-1},(_,i)=>guest(i+1)))
+ await wait(n=>Number(document.querySelector('#population').textContent)===n,capacity)
+ await step()
+ await p.screenshot({path:'/tmp/goose-crowd.jpg',quality:90})
+ await click('playersButton')
+ assert.equal(await p.locator('#people .person').count(),capacity-1)
+ assert.equal(await p.textContent('#socialTitle'),'On campus · '+capacity+'/'+capacity)
+ await click('exitSocial')
+ // Keep the room busy for several seconds. Each moving guest must see
+ // the other guests, and every update is sent over an actual socket.
+ for(let frame=0;frame<90;frame++){
+  const dz=.15*Math.sin(frame*.5)
+  for(const {self,socket} of guests)socket.send(JSON.stringify({type:'move',x:self.x,z:self.z+dz,walk:.5,heading:1.57}))
+  await delay(66)
+ }
+ await delay(200)
+ assert.equal(seen.size,capacity-1)
+ for(const g of guests){
+  assert.equal(g.socket.readyState,WebSocket.OPEN)
+  assert(g.seen.size>=capacity-2)
+  assert(g.moves>60*(capacity-2))
+ }
+ console.log('Crowd passed:',capacity,'players,',seen.size,'moving guests. Minimum updates received per guest:',Math.min(...guests.map(g=>g.moves)))
+ guests[0].socket.send(JSON.stringify({type:'chat',text:'Go Bulls!'}))
+ await wait(()=>document.querySelector('#log').textContent.includes('Go Bulls!'))
+ await step()
+ const checkLabels=async()=>{
+  const {overlap,chat}=await p.evaluate(()=>{
+   const visible=[...document.querySelectorAll('.playerLabel')].filter(n=>!n.hidden&&getComputedStyle(n).visibility==='visible')
+   const rects=visible.map(n=>n.getBoundingClientRect())
+   const overlap=rects.some((a,i)=>rects.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top))
+   return {overlap,chat:visible.some(n=>n.innerText.includes('Go Bulls!'))}
+  })
+  assert(!overlap,'Names overlap')
+  assert(chat,'Speech bubble hidden behind a name')
+ }
+ await checkLabels()
+ await p.screenshot({path:'/tmp/goose-crowd-chat.jpg',quality:91})
+ await p.setViewportSize({width:390,height:844})
+ await p.evaluate(()=>window.dispatchEvent(new Event('resize')))
+ await step()
+ await checkLabels()
+ await p.screenshot({path:'/tmp/goose-crowd-mobile.jpg',quality:90})
+ assert.deepEqual(errors,[])
+}finally{
+ for(const socket of sockets)socket.terminate()
+ await browser.close()
+ await server.close()
+}

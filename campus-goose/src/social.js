@@ -13,7 +13,7 @@ function button(label,action){
 }
 
 export function social({ui,send,peers,pos}){
- let muted=new Set(),blocks=new Map(),page='',target,me,online=false
+ let muted=new Set(),blocks=new Map(),page='',target,me,limit,online=false
  const log=$('log'),field=$('message'),panel=$('social')
  for(const [id,key] of Object.entries({exitSocial:'x',send:'send',playersButton:'people',talk:'chat'})){
   $(id).insertAdjacentHTML('afterbegin',icon(key))
@@ -44,6 +44,7 @@ export function social({ui,send,peers,pos}){
  }
  function list(){
   const people=$('people')
+  if(limit)$('socialTitle').textContent='On campus · '+(peers.size+1)+'/'+limit
   people.replaceChildren(el('div',me.name+' · You','mine'))
   const sorted=[...peers.values()].sort((a,b)=>a.root.position.distanceTo(pos)-b.root.position.distanceTo(pos))
   for(const q of sorted){
@@ -119,7 +120,8 @@ export function social({ui,send,peers,pos}){
   get typing(){return !!page},
   openChat,update,
   frame(){if(page==='chat')updateRange()},
-  begin(self){
+  begin(self,capacity){
+   limit=window.localPlaytest?2:capacity
    me=self;online=true
    $('multiplayer').hidden=false;$('offlineHint').hidden=true;$('quick').hidden=false
    update()

@@ -9,8 +9,9 @@ export const stops=[
 
 export function arrival(index,slot=0){
  const [,x,z,angle]=stops[index]
- // Spread new arrivals out in rows at a shared landmark.
- const across=[0,1,-1,2,-2,3,-3,4][slot%8]*1.36
+ // Lake LaSalle has an obstruction on the right edge of the fifth row.
+ const outer=index===6?-4:4
+ const across=[0,1,-1,2,-2,3,-3,outer][slot%8]*1.36
  const forward=Math.floor(slot/8)*1.9
  return {
   x:x+Math.cos(angle)*across-Math.sin(angle)*forward,

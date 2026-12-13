@@ -12,7 +12,8 @@
     "test:all": "npm run portable && npm run test:portable && npm run test:room && npm run test:multiplayer && npm test",
     "portable": "npm run build && node portable/build.mjs",
     "test:portable": "node test/portable.mjs",
-    "release": "npm run portable && node deployment/export.mjs"
+    "release": "npm run portable && node deployment/export.mjs",
+    "test:crowd": "node test/crowd.mjs"
   },
   "type": "module",
   "dependencies": {

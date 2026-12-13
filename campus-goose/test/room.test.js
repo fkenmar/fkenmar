@@ -109,9 +109,12 @@ test('full room over real WebSockets, motion fan-out and player limit',{timeout:
  }
  try{
   const users=await Promise.all(Array.from({length:capacity},(_,i)=>connect(i)))
-  assert.equal(room.players.size,24)
+  assert.equal(room.players.size,50)
+  assert(users.every(u=>u.events[0].type==='welcome'&&u.events[0].capacity===50))
   assert.equal(new Set(users.map(p=>JSON.stringify([p.events[0].self.x,p.events[0].self.z]))).size,capacity)
-  assert.equal((await connect(42)).events[0].type,'rejected')
+  const overflow=await connect(capacity)
+  assert.equal(overflow.events[0].type,'rejected')
+  assert.match(overflow.events[0].text,/campus is full/i)
   for(const {socket,events} of users){
    const p=events[0].self
    socket.send(JSON.stringify({...move(p),z:p.z-.2}))

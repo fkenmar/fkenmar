@@ -31,6 +31,7 @@ function nameplate(profile,own=false){
  let expiry
  const clear=()=>{bubble.hidden=true;clearTimeout(expiry)}
  return {node,clear,
+  get speaking(){return !bubble.hidden},
   bubble(text){
    clear()
    bubble.textContent=text;bubble.hidden=false
@@ -82,7 +83,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
     if(rejoining){correct(me);ui.toast('Back on campus')}
     else enter(profile,me)
     ui.cooldown(msg.cooldown)
-    panel.begin(me);panel.preferences(msg)
+    panel.begin(me,msg.capacity);panel.preferences(msg)
     break
    }
    case 'duplicateTab':
@@ -171,9 +172,9 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   enter(profile,{x:pos.x,z:pos.z,heading:1.84+.74})
  }
  // Labels live in screen space, anchored above animated heads. Cull them
- // outside the view and behind walls. Spread overlapping names vertically.
+ // outside the view and behind walls before measuring their screen bounds.
  const projection=new T.Vector3()
- function project(p,xyz,height,occupied){
+ function project(p,xyz,height,labels){
   const node=p.label.node
   const dx=xyz.x-camera.position.x,dz=xyz.z-camera.position.z,d=Math.hypot(dx,dz)
   projection.copy(xyz);projection.y+=height
@@ -190,14 +191,38 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
     }
    }
   }
-  node.hidden=false
-  const half=node.offsetWidth/2
-  const x=clamp((projection.x+1)*innerWidth*.5,half+5,innerWidth-half-5)
-  let y=(1-projection.y)*innerHeight*.5
-  for(const rect of occupied)if(Math.abs(x-rect.x)<half+rect.half+3&&y>rect.top&&y-node.offsetHeight<rect.bottom)y=rect.top
-  y=Math.max(node.offsetHeight+6,y)
-  occupied.push({x,half,top:y-node.offsetHeight-4,bottom:y})
-  node.style.transform='translate('+Math.round(x-half)+'px,'+Math.round(y-node.offsetHeight)+'px)'
+  if(node.hidden)node.hidden=false
+  labels.push({node,d,speaking:p.label.speaking,x:(projection.x+1)*innerWidth*.5,y:(1-projection.y)*innerHeight*.5})
+ }
+ function placeLabels(labels){
+  // Prioritize the local goose, speakers and nearby geese. Leave extra names
+  // in the player list rather than stacking them across the whole sky.
+  const occupied=[]
+  const own=me.label.node
+  const priority=a=>a.node===own?0:a.speaking?1:2
+  labels.sort((a,b)=>priority(a)-priority(b)||a.d-b.d)
+  for(const item of labels){
+   item.half=item.node.offsetWidth/2
+   item.height=item.node.offsetHeight
+  }
+  for(const {node,x:anchor,y:base,half,height,speaking} of labels){
+   const x=clamp(anchor,half+5,innerWidth-half-5)
+   let y=Math.max(height+6,base)
+   // Check again after each upward move, since a previous row may now overlap.
+   for(;;){
+    const hit=occupied.find(r=>Math.abs(x-r.x)<half+r.half+5&&y>r.top&&y-height<r.bottom)
+    if(!hit)break
+    y=hit.top
+   }
+   const show=node===own||(
+    y-height>=6&&base-y<=(speaking?110:38)&&
+    (speaking||y-height>Math.min(115,innerHeight*.2))
+   )
+   node.style.visibility=show?'':'hidden'
+   if(!show)continue
+   occupied.push({x,half,top:y-height-5,bottom:y})
+   node.style.transform='translate('+Math.round(x-half)+'px,'+Math.round(y-height)+'px)'
+  }
  }
  function frame(t,dt,heading,walk){
   if(!me)return
@@ -209,8 +234,8 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
    }
    lastSent=now
   }
-  const occupied=[]
-  project(me,pos,2.12-(pos.y<-.16?.3:0),occupied)
+  const labels=[]
+  project(me,pos,2.12-(pos.y<-.16?.3:0),labels)
   const blend=1-Math.exp(-dt*18)
   for(const p of peers.values()){
    const root=p.root,xyz=root.position
@@ -223,8 +248,9 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
    root.rotation.y+=angle(p.heading-root.rotation.y)*blend
    p.speed+=(p.walk-p.speed)*blend
    p.pose(t,p.speed,water,Math.min(1,p.call*4),dt)
-   project(p,xyz,2.15-water*.3,occupied)
+   project(p,xyz,2.15-water*.3,labels)
   }
+  placeLabels(labels)
   panel.frame()
  }
  return {

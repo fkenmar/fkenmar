@@ -55,7 +55,7 @@ export class CampusRoom {
    visible.push(describe(q,p,now))
   }
   this.players.set(id,p)
-  socket.send({type:'welcome',self:describe(p,p,now),cooldown:waitForPoop(p,now),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
+  socket.send({type:'welcome',capacity,self:describe(p,p,now),cooldown:waitForPoop(p,now),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
   return p
  }
  leave(p,now=Date.now()){
