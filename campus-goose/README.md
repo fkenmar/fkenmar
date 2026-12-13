@@ -2,13 +2,27 @@
 
 A private development build for exploring UB North Campus with other geese. This branch runs one shared room with up to 24 guests. No microphone, external accounts, analytics or hosted database are required.
 
+# Campus Goose
+
+[Play Campus Goose](https://www.kenmar.dev/campus-goose/) on the University at Buffalo’s North Campus. Name and dress your goose, join a room with up to 24 guests or play solo, and look for 12 golden feathers around campus. No account or microphone required.
+
+## Production and player counts
+
+The portfolio serves the game at `/campus-goose/`. Vercel Fluid compute runs a Node.js WebSocket function at `/api/flock`. Each instance has an independent room. Vercel can start another room under load or during a deployment. Connections last up to 300 seconds and the game reconnects automatically. A new instance may put you back at the Student Union. The in-game player list counts visible players in your room, including you.
+
+In the portfolio project, open **Observability → Vercel Functions** and select `/api/goose-player`. Successful POSTs (HTTP 204) estimate daily players. The first successful online or solo start per browser each UTC day sends one empty request. Opening the wardrobe alone, rejected joins and automatic reconnects do not trigger the count. Only the date is stored for counting, with no tracking ID. Multiple devices, disabled storage, blocked requests or cleared browser data can affect the estimate. Adding daily totals gives player-days. The metric cannot identify returning people across days.
+
+The production client also includes Vercel Web Analytics for page visitors. Enable Web Analytics for the portfolio project and redeploy if prompted. Filter Pages to `/campus-goose/`. Visitors include people who leave before playing. Neither count sends game names, messages, positions or outfits. Offline builds and preview hosts skip both measurements.
+
+To build the deployable files, run `npm ci`, then `npm run release` from this folder. The resulting `release/` contains the static game, the two functions and their dependencies under `lib/`. Run `node deployment/export.mjs /path/to/portfolio` after building to copy just those files into the portfolio checkout. The portfolio pins `ws` and configures Fluid compute and the socket timeout in `vercel.json`.
+
 ## Play on one computer
 
 Open **Campus-Goose-Playtest.html** in a desktop browser with WebGL 2 enabled. If you downloaded a ZIP, extract it first. Choose a name and outfit and press **Join campus**. Click **+ Add player** to create a second goose. Click either view to give it keyboard control. Both geese share the same campus, chat, honks and droppings.
 
 This version runs entirely on your device. It needs no server or sign-in. Other computers cannot join, and reporting is unavailable. Reloading ends the room. To rebuild the file after installing dependencies, run `npm run portable`. Run `npm run test:portable` to test the generated page with the browser offline.
 
-## Run the networked playtest
+## Run the game locally
 
 Use Node.js 22.12 or newer. From the folder containing this README, run the following commands.
 
@@ -29,13 +43,13 @@ Open the printed local URL in two separate tabs. Enter different names, pick out
 
 ## How the room works
 
-Vite attaches a Node.js WebSocket server at `/flock` in both development and preview mode. To test the bundled version run `npm run build` followed by `npm run preview`. The browser derives the socket URL from its own origin. A private reverse proxy must forward WebSocket upgrades and the Host header. If it rewrites Host, set `PLAYTEST_ORIGIN` to the exact browser origin and allow the preview hostname in Vite. No production changes are required.
+Vite attaches a Node.js WebSocket server at `/api/flock` in both development and preview mode. To test the bundled version run `npm run build` followed by `npm run preview`. The browser derives the socket URL from its own origin. A private reverse proxy must forward WebSocket upgrades and the Host header. If it rewrites Host, set `PLAYTEST_ORIGIN` to the exact browser origin and allow the preview hostname in Vite.
 
 Players move immediately on their own screen. The server checks map bounds, movement speed, named travel destinations and room membership. It batches changes 15 times a second. Other browsers smoothly interpolate position and heading and animate swimming from the shared shoreline geometry. Pink dots on the map mark other players. The server restricts both chat and honks by distance, mute and block settings. It places droppings using each goose’s last accepted position and heading, enforces the cooldown and includes unexpired droppings for late arrivals.
 
-**Privacy and limits.** This is a trusted playtest with guest identities. A random tab key supports reconnecting for up to ten minutes after disconnection. Identities are temporary. A new browser session can bypass a guest block. The server rate-limits messages, validates names and outfits, and keeps the latest 30 delivered messages per player in memory for reporting. Only a confirmed report writes to disk. It includes the chosen reason, pseudonymous IDs, the reported name and up to five messages from that player delivered to the reporter in the preceding 90 seconds. Reports are written outside the site to a private temporary directory printed by the server on the first report. Review and remove them manually. There is no automated moderation service.
+**Privacy and limits.** A random tab key supports reconnecting for up to ten minutes on the same running instance. Guest identities are temporary. A new browser session can bypass a guest block. The server rate-limits messages and keeps the latest 30 received messages per player in memory for reporting. Confirming a report saves the chosen reason, pseudonymous IDs, the reported name and up to five messages from that player delivered to the reporter in the preceding 90 seconds. Production sends confirmed reports to private Vercel function logs under `goose_report`, subject to the project’s log retention. Local development writes them to a private temporary directory printed by the server. There is no automated moderation service.
 
-The game still checks detailed building collisions on the client. Persistent identities, stronger moderation, server-side collision simulation and multi-server scaling are outside this playtest. A static HTML host alone cannot run the room.
+The game checks detailed building collisions on the client. A static HTML host alone cannot run the networked room.
 
 ## Verification
 
@@ -99,4 +113,4 @@ Use Node.js 22.12 or newer. Install with `npm ci`, run `npm run dev` for develop
 
 Run `node geometry.mjs` for the geometry and access checks alone. This test checks all multiplayer arrival positions, checks the location and orientation of each photographed entrance, checks the shared Capen–Norton perimeter and plaza, compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops and feathers on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
 
-Three.js is MIT licensed. Fredoka and Nunito are provided under the SIL Open Font License. Notices are embedded in the standalone build.
+Three.js and Vercel Analytics are MIT licensed. Fredoka and Nunito are provided under the SIL Open Font License. Notices are embedded in the standalone build.

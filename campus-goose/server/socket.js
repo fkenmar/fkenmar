@@ -4,21 +4,21 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {Room} from './room.js'
 
-export function attach(server){
+export function attach(server,{dedicated=false,report}={}){
  let reports
- const room=new Room(entry=>{
+ const room=new Room(report??(entry=>{
   if(!reports){
    reports=join(mkdtempSync(join(tmpdir(),'goose-lab-')),'reports.jsonl')
    console.info('Private playtest reports:',reports)
   }
   appendFileSync(reports,JSON.stringify(entry)+'\n',{mode:0o600})
- })
+ }))
  const sockets=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false})
  function upgrade(req,socket,head){
-  if(req.url!=='/flock')return
+  if(!dedicated&&req.url!=='/api/flock')return
   // Do not let unrelated pages connect to a local playtest.
-  const sameOrigin=['http://','https://'].some(scheme=>req.headers.origin===scheme+req.headers.host)
-  const proxyOrigin=process.env.PLAYTEST_ORIGIN
+  const sameOrigin=(dedicated?['https://']:['http://','https://']).some(scheme=>req.headers.origin===scheme+req.headers.host)
+  const proxyOrigin=!dedicated&&process.env.PLAYTEST_ORIGIN
   if((!sameOrigin&&(!proxyOrigin||req.headers.origin!==proxyOrigin))||sockets.clients.size>=48){
    socket.destroy();return
   }
@@ -37,7 +37,10 @@ export function attach(server){
   ws.on('pong',()=>ws.alive=true)
   ws.on('error',()=>ws.terminate())
   ws.on('close',()=>{clearTimeout(timer);if(p)room.leave(p)})
+  let messages=0,since=Date.now()
   ws.on('message',(data,binary)=>{
+   if(Date.now()-since>=1000){messages=0;since=Date.now()}
+   if(++messages>120){ws.close(1008,'Too many messages');return}
    let msg
    try{msg=JSON.parse(data.toString())}catch{ws.close(1007);return}
    if(binary||typeof msg?.type!=='string'){ws.close(1008);return}
@@ -59,6 +62,7 @@ export function attach(server){
   }
  },15000)
  const broadcast=setInterval(()=>room.flush(),1000/15)
+ heartbeat.unref();broadcast.unref()
  function stop(){
   clearInterval(heartbeat);clearInterval(broadcast)
   server.off('upgrade',upgrade)

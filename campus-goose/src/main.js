@@ -9,6 +9,10 @@ import {garden} from './garden'
 import {goose} from './goose'
 import {createDroppings} from './droppings'
 import {setupUI} from './ui'
+import {measureVisits,createPlayCounter} from './analytics'
+
+measureVisits()
+const countStart=createPlayCounter(window)
 
 const $=id=>document.getElementById(id)
 const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'})
@@ -100,6 +104,7 @@ if(browserGame){
  network=createFlock({scene,camera,pos,ui,droppings,drop,
   enter(profile,start){
    studio.close()
+   countStart()
    player.dispose();player=goose(scene,profile.look)
    yaw=stops[0][3];pitch=.081;dist=4.65;walk=water=call=0
    pos.set(start.x,0,start.z);heading=start.heading

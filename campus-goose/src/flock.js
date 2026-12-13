@@ -138,7 +138,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
  }
  function openSocket(){
   if(window.localPlaytest)return window.localPlaytest.open()
-  const url=new URL('/flock',location.href)
+  const url=new URL('/api/flock',location.href)
   url.protocol=location.protocol==='https:'?'wss:':'ws:'
   return new WebSocket(url)
  }

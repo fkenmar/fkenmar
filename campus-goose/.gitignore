@@ -2,3 +2,4 @@ node_modules
 dist
 *.zip
 __pycache__
+release/

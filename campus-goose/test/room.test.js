@@ -99,7 +99,7 @@ test('full room over real WebSockets, motion fan-out and player limit',{timeout:
  const {room,stop}=attach(server)
  const origin='http://127.0.0.1:'+server.address().port
  async function connect(i){
-  const socket=new WebSocket(origin.replace('http:','ws:')+'/flock',{origin})
+  const socket=new WebSocket(origin.replace('http:','ws:')+'/api/flock',{origin})
   const events=[]
   socket.on('message',data=>events.push(JSON.parse(data)))
   await once(socket,'open')

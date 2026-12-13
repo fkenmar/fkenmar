@@ -9,5 +9,5 @@ let html=file('index.html')
     return '<style>'+css+'</style>'
   })
   .replace(/<script type="module" crossorigin src="\/(.*?)"><\/script>/,(_,path)=>'<script type="module">'+file(path).replaceAll('</script','<\\/script')+'</script>')
-const licenses=['three','@fontsource/fredoka','@fontsource-variable/nunito'].map(name=>read('node_modules/'+name+'/LICENSE','utf8')).join('\n')
+const licenses=['three','@vercel/analytics','@fontsource/fredoka','@fontsource-variable/nunito'].map(name=>read('node_modules/'+name+'/LICENSE','utf8')).join('\n')
 write('Campus-Goose.html',html+'\n<!--\n'+licenses.replaceAll('--','—')+'\n-->\n')
