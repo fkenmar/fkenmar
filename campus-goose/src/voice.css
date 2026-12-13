@@ -1,0 +1,23 @@
+#quick #voiceButton[data-mode=mic]{background:#9f2548;border-color:white;box-shadow:0 0 0 2px white}
+#quick #voiceButton[data-mode=listen]{background:#096455}
+.playerLabel.speaking span{background:#07604b;box-shadow:0 0 0 3px #50ffb8}
+.playerLabel.speaking span:before{background:#74ffc3}
+#voiceDialog h2{font-size:27px}
+#voiceDialog small{display:block;font-size:13px;color:#496581;line-height:1.4;margin-top:13px}
+#voiceStatus{background:#e8f1fa;padding:10px 12px;border-radius:14px;font:850 14px 'Nunito Variable'}
+#voiceDialog button:not(.dismiss){margin-top:10px;color:#173550;background:#deedff}
+#voiceDialog #useMic{background:#ffda52}
+#voiceDialog #leaveVoice{background:#ffe3e4;color:#992b49}
+.onField #quick{top:calc(var(--edge) + 76px)}
+@media(max-width:410px){
+ #quick #voiceButton{position:fixed;right:var(--edge);top:calc(var(--edge) + var(--size) + 57px);height:40px}
+ .onField #quick #voiceButton{position:static}
+ body:has(#multiplayer:not([hidden])):not(.onField) #toast{top:calc(var(--edge) + var(--size) + 104px)}
+}
+@media(max-width:700px){
+ #quick button{padding:8px 9px;gap:5px}
+ #quick{gap:6px}
+}
+@media(max-width:366px){
+ #quick #voiceButton{padding:7px 9px;font-size:13px;gap:4px}
+}

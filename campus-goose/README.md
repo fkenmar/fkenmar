@@ -18,6 +18,16 @@ Play right on the campus map. Walk up to a floating controller and choose **Play
 
 The map refreshes while open. Pink markers with white rims indicate other players. A number shows how many geese are grouped there. Tap a pink marker on the full map to read the names. The blue arrow marks your position.
 
+## Nearby voice
+
+In multiplayer, tap **Voice** next to **Chat**. Choose **Listen only** to hear nearby geese without granting microphone access, or **Join with microphone** to talk. Both people must join voice. A green outline marks a speaking goose.
+
+Tap **Mic on** or press **V** to mute immediately and keep listening. Tap **Listening** to turn the mic back on or leave voice. Opening the map, pause menu, games directory, chat or player list mutes the microphone. Switching tabs or disconnecting turns voice off. It stays off on rejoin. Voice is unavailable in solo play and offline copies.
+
+The server sends speech only to other opted-in guests within 20 meters of your goose in the same room. Your position on campus determines the range even in the spectator camera. Volume fades with distance. Buildings do not block sound. The four closest active speakers take priority. The **Players** menu lets you mute or block an individual. The game does not record audio or include it in reports. Other players can still record what they hear.
+
+Microphone use requires HTTPS or localhost and browser support for Web Audio and AudioWorklet. The room relays 40 ms frames of 16 kHz mono audio over the multiplayer WebSocket. The server can read the audio. Active speech uses roughly 16 KB per second per speaker before network overhead. After building, run `npm run test:voice` to exercise the room rules and two Chromium clients with a synthetic microphone.
+
 ## Production and player counts
 
 The portfolio serves the game at `/campus-goose/`. Vercel Fluid compute runs a Node.js WebSocket function at `/api/flock`. Each instance has an independent room. Vercel can start another room under load or during a deployment. Connections last up to 300 seconds and the game reconnects automatically. A new instance may put you back at the Student Union. The in-game player list counts visible players in your room, including you.
@@ -49,7 +59,7 @@ Open the printed local URL in two separate tabs. Enter different names, pick out
 
 - **Poop** with P or tap Poop next to Honk. Your goose squats and leaves a dropping behind it. The countdown lasts four seconds. Droppings on land disappear after 30 seconds or when their owner leaves. In Lake LaSalle they splash and sink. They never block a path.
 - **Nearby chat** opens with Enter or the Chat button. Press Enter or tap the send icon to speak. Other players within 20 meters at send time see a bubble above the goose and a message in the chat panel. Distance is measured across the ground. Buildings do not block chat. Names use up to 16 characters and messages up to 140.
-- **Players** shows the other guests and their distance. Mute hides their messages, honks and droppings. Block hides both players from each other, including their positions. The same panel can undo both actions. Report opens a reason selector and requires confirmation before saving anything.
+- **Players** shows the other guests and their distance. Mute silences their voice and hides their messages, honks and droppings. Block hides both players from each other, including their positions. The same panel can undo both actions. Report opens a reason selector and requires confirmation before saving anything.
 - **Change outfits** by opening Pause and choosing Leave & change goose. This disconnects the player until they rejoin. The last successful name and outfit are stored in this browser. Feather progress is individual to the current page.
 - **Quick test** Send a message at the Student Union, then open the map and travel to Ellicott. A goose at the Student Union should no longer receive chat or honks. Travel to the same landmark on both clients to meet again.
 

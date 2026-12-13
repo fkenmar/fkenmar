@@ -68,7 +68,7 @@ export function social({ui,send,peers,pos}){
    row.append(el('strong',name),button('Unblock',()=>send({type:'block',id,on:false})))
    people.append(row)
   }
-  people.append(el('p','Mute hides chat, honks and droppings. Block also hides both geese from each other.'))
+  people.append(el('p','Mute turns off this player’s voice, chat, honks and droppings. Block also hides both geese from each other.'))
  }
  function updateRange(){
   let count=0

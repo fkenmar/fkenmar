@@ -3,7 +3,7 @@ import {mkdtempSync,appendFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {Room} from './room.js'
-import {capacity} from '../src/rules.js'
+import {capacity,voiceSamples,speakerIdBytes} from '../src/rules.js'
 
 // Leave space for pending handshakes so a full room can reply to new guests.
 const connectionLimit=capacity+24
@@ -35,6 +35,15 @@ export function attach(server,{dedicated=false,report}={}){
    if(ws.readyState!==WebSocket.OPEN)return
    if(ws.bufferedAmount>262144)return ws.terminate()
    ws.send(JSON.stringify(event))
+  },audio(id,volume,frame){
+   // Each listener gets the server's sender ID and distance gain. Drop
+   // late audio instead of letting it back up gameplay messages.
+   if(ws.readyState!==WebSocket.OPEN||ws.bufferedAmount>16384)return
+   const packet=Buffer.alloc(speakerIdBytes+1+voiceSamples)
+   packet.write(id,0,speakerIdBytes,'ascii')
+   packet[speakerIdBytes]=Math.round(255*volume)
+   frame.copy(packet,speakerIdBytes+1)
+   ws.send(packet)
   }}
   const timer=setTimeout(()=>ws.close(1008,'Join timeout'),10000)
   ws.alive=true
@@ -45,9 +54,13 @@ export function attach(server,{dedicated=false,report}={}){
   ws.on('message',(data,binary)=>{
    if(Date.now()-since>=1000){messages=0;since=Date.now()}
    if(++messages>120){ws.close(1008,'Too many messages');return}
+   if(binary){
+    if(!p||data.length!==voiceSamples)return ws.close(1008)
+    return room.audio(p,data)
+   }
    let msg
    try{msg=JSON.parse(data.toString())}catch{ws.close(1007);return}
-   if(binary||typeof msg?.type!=='string'){ws.close(1008);return}
+   if(typeof msg?.type!=='string'){ws.close(1008);return}
    if(p)return room.receive(p,msg)
    if(msg.type!=='join'){ws.close(1008);return}
    const result=room.join(socket,msg)

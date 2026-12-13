@@ -1,4 +1,4 @@
-import {poopCooldownMs,droppingLifetimeMs,appearance,capacity,chatLimit,cleanText,playerName,radius,reasons} from '../src/rules.js'
+import {voiceSamples,poopCooldownMs,droppingLifetimeMs,appearance,capacity,chatLimit,cleanText,playerName,radius,reasons} from '../src/rules.js'
 import {Matches} from './matches.js'
 import {limits,stops,arrival} from '../src/spots.js'
 
@@ -46,7 +46,7 @@ export class CampusRoom {
   for(const q of this.players.values())if(q.name.toLowerCase()===name.toLowerCase())return 'That name is taken. Try another.'
   const session=this.sessions.get(id)
   const saved=session?.until>now?session:null
-  const p={socket,id,name,look,piles:[],rates:saved?.rates??{},blocks:saved?.blocks??new Map(),muted:saved?.muted??new Set(),inbox:[]}
+  const p={socket,id,name,look,voice:'off',piles:[],rates:saved?.rates??{},blocks:saved?.blocks??new Map(),muted:saved?.muted??new Set(),inbox:[]}
   if(saved&&msg.resume){
    Object.assign(p,saved.last,{walk:0,lastMove:now,credit:2})
   }else this.land(p,0,now)
@@ -82,6 +82,24 @@ export class CampusRoom {
   }
   this.dirty.clear()
  }
+ // Voice is opt-in on both ends. Retain timing only, never audio.
+ audio(p,frame,now=Date.now()){
+  if(this.players.get(p.id)!==p||p.voice!=='mic'||frame.length!==voiceSamples||limited(p,'voice',30,1000,now))return
+  p.spokeAt=now
+  for(const q of this.players.values()){
+   if(p===q||q.voice==='off'||q.muted.has(p.id)||!related(p,q))continue
+   const distance=Math.hypot(p.x-q.x,p.z-q.z)
+   if(distance>=radius)continue
+   // Bound listener bandwidth to the four closest active voices.
+   let closer=0
+   for(const r of this.players.values()){
+    if(r===q||r===p||r.voice!=='mic'||!(now-r.spokeAt<200)||q.muted.has(r.id)||!related(q,r))continue
+    const d=Math.hypot(r.x-q.x,r.z-q.z)
+    if((d<distance||d===distance&&r.id<p.id)&&++closer>=4)break
+   }
+   if(closer<4)q.socket.audio?.(p.id,Math.min(1,(radius-distance)/(radius-2)),frame)
+  }
+ }
  receive(p,msg,now=Date.now()){
   if(this.players.get(p.id)!==p)return
   const say=text=>p.socket.send({type:'notice',text})
@@ -96,6 +114,12 @@ export class CampusRoom {
    else if(msg.type==='move'&&p.match&&now<p.match.start)return correct()
   }
   switch(msg.type){
+   case 'voice':
+    if(['off','listen','mic'].includes(msg.mode)){
+     p.voice=msg.mode
+     if(p.voice!=='mic')delete p.spokeAt
+    }
+    return
    case 'move':{
     const {x,z,walk,heading}=msg
     if(![x,z,walk,heading].every(Number.isFinite)||walk<0||walk>1.5||Math.abs(heading)>Math.PI+.01)return

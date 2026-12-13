@@ -144,7 +144,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers}){
    plopTimer=setTimeout(()=>$('plop').hidden=true,1160)
   },
   chime(win){enableAudio();tone(win?725:310,win?1100:175,.12,.057)},
-  get paused(){return !!page||$('arcade').open},
+  get paused(){return !!page||$('arcade').open||$('voiceDialog').open},
   control(){
    if(locked()){release();return {x:0,z:0,lookX:0,lookY:0,turn:0}}
    const input={x:x+down('KeyD')-down('KeyA'),z:z+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),turn:down('ArrowLeft','KeyQ')-down('ArrowRight','KeyE'),sprint:down('ShiftLeft','ShiftRight')||hypot(x,z)>.91,lookX,lookY}

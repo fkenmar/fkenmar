@@ -3,6 +3,7 @@ import {T,clamp} from './kit'
 import {goose} from './goose'
 import {shore,blocked} from './land'
 import {palettes} from './rules'
+import {createVoice} from './voice'
 import {social} from './social'
 
 const $=id=>document.getElementById(id)
@@ -44,6 +45,9 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
  const peers=new Map()
  let token=sessionKey()
  let ws,me,profile,landings=0,attempts=0,retry,lastSent=0,lastState='',running=false
+ const voice=createVoice({ui,peers,pos,send,transmit:frame=>{
+  if(ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<16384)ws.send(frame)
+ }})
  const panel=social({ui,send,peers,pos})
  function send(event){
   if(ws?.readyState!==WebSocket.OPEN||ws.bufferedAmount>65536)return false
@@ -51,10 +55,12 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   return true
  }
  function remove(p){
+  voice.cut(p.id)
   droppings.clear(p.id)
   p.label.dispose();p.dispose();peers.delete(p.id)
  }
  function clear(){
+  voice.stop()
   droppings.clear()
   for(const p of peers.values())remove(p)
   me?.label.dispose();me=null;landings=0
@@ -85,6 +91,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
     else enter(profile,me)
     ui.cooldown(msg.cooldown)
     panel.begin(me,msg.capacity);panel.preferences(msg)
+    voice.preferences(msg.muted)
     break
    }
    case 'arcade':
@@ -135,6 +142,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
     break
    }
    case 'muted':
+    voice.preferences(msg.muted)
     for(const id of msg.muted)droppings.clear(id)
     panel.preferences(msg);break
    case 'blocks':panel.preferences(msg);break
@@ -149,10 +157,12 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
  }
  function connect(){
   const socket=ws=openSocket()
+  if(!window.localPlaytest)socket.binaryType='arraybuffer'
   const timeout=setTimeout(()=>{if(ws===socket&&!me)socket.close()},8000)
   socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,token,resume:running})}
   socket.onmessage=e=>{
    if(ws!==socket)return
+   if(e.data instanceof ArrayBuffer)return voice.hear(e.data)
    const msg=JSON.parse(e.data)
    clearTimeout(timeout);event(msg)
   }
@@ -256,6 +266,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
    p.pose(t,p.speed,water,Math.min(1,p.call*4),dt)
    project(p,xyz,2.15-water*.3,labels)
   }
+  voice.checkRange()
   placeLabels(labels)
   panel.frame()
  }

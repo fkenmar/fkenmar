@@ -80,7 +80,7 @@ for(const [x,z] of [...feathers,...stops.map(s=>s.slice(1))])if(blocked(x,z))con
 const droppings=createDroppings(scene)
 const stations=courts()
 let studio,network,games
-const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing||$('arcade').open,
+const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing||$('arcade').open||$('voiceDialog').open,
  openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){

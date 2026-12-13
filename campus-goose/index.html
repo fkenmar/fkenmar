@@ -37,6 +37,16 @@
  <path d="M7 21q11 3 21 0M11 13l9 1" stroke="#63351f" stroke-width="2.8" stroke-linecap="round" fill="none"/>
 </svg><span>Poop</span></button><button class="dark" id="beep">Honk</button></div>
 <button id="playHere" hidden></button>
+<dialog id="voiceDialog" class="paper" aria-labelledby="voiceTitle">
+ <button class="dismiss" id="exitVoice" aria-label="Close voice controls"></button>
+ <h2 id="voiceTitle">Nearby voice</h2>
+ <p>Voices get louder as you approach. Anyone in voice within 20 m can hear you when your mic is on. Tap <b>Mic on</b> or press <b>V</b> to mute.</p>
+ <div id="voiceStatus" role="status"></div>
+ <button id="useMic">Join with microphone</button>
+ <button id="listen">Listen only</button>
+ <button id="leaveVoice" hidden>Leave voice</button>
+ <small>The game relays audio without recording it. Use Players to mute or block someone.</small>
+</dialog>
 <dialog id="arcade" class="paper" aria-labelledby="arcadeTitle">
  <button class="dismiss" id="exitArcade" aria-label="Close games"></button>
  <div id="arcadeContent"></div>
@@ -60,6 +70,7 @@
 <div id="toast" class="dark" role="status"></div>
 <div id="multiplayer" hidden>
  <div id="quick">
+  <button class="dark" id="voiceButton" aria-controls="voiceDialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3" fill="currentColor" stroke="none"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span>Voice</span></button>
   <button class="dark" id="playersButton" title="Players on campus" aria-label="Players on campus"><span id="population"></span></button>
   <button class="dark" id="talk" title="Nearby chat (Enter)" aria-label="Nearby chat">Chat <kbd>Enter</kbd></button>
  </div>
@@ -79,7 +90,7 @@
    <strong id="subject"></strong>
    <label for="reason">Reason</label>
    <select id="reason" required></select>
-   <p>This saves the player’s name and up to five of their recent messages for review in private server logs.</p>
+   <p>This saves the player’s name and up to five recent text messages in private server logs. Reports contain no audio.</p>
    <button type="submit" class="action">Send report</button>
   </form>
  </section>

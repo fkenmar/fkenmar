@@ -5,7 +5,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {chromium} from 'playwright-core'
 import {preview} from 'vite'
 import WebSocket from 'ws'
-import {capacity,classic} from '../src/rules.js'
+import {capacity,classic,voiceSamples,speakerIdBytes} from '../src/rules.js'
 
 const server=await preview({preview:{port:0,open:false}})
 const origin='http://127.0.0.1:'+server.httpServer.address().port
@@ -16,8 +16,13 @@ async function guest(i){
  const socket=new WebSocket(origin.replace('http:','ws:')+'/api/flock',{origin,handshakeTimeout:5000})
  sockets.push(socket)
  const seen=new Set()
- let moves=0
- socket.on('message',raw=>{
+ let moves=0,packets=0
+ socket.on('message',(raw,binary)=>{
+  if(binary){
+   assert.equal(raw.length,speakerIdBytes+1+voiceSamples)
+   packets++
+   return
+  }
   const event=JSON.parse(raw)
   if(event.type==='tick')for(const p of event.changes){
    seen.add(p.id);moves++
@@ -28,7 +33,7 @@ async function guest(i){
   look:{...classic,hat:i%4,scarf:i%6,feathers:Math.floor(i/4)%6,shades:i%7===0}}))
  const first=JSON.parse((await once(socket,'message'))[0])
  assert.equal(first.type,'welcome')
- return {socket,seen,self:first.self,get moves(){return moves}}
+ return {socket,seen,self:first.self,get moves(){return moves},get packets(){return packets}}
 }
 try{
  const p=await browser.newPage({viewport:{width:1280,height:780}})
@@ -109,6 +114,21 @@ try{
  await wait(()=>document.getElementById('mapReadout').textContent.split(' · ').length===48)
  await click('close')
  console.log('Crowd marker lists the whole group and updates as players travel.')
+ // In the same full room, use synthetic voice frames for all 49 socket
+ // clients. One is now far away and the browser never opted in.
+ for(const g of guests)g.socket.send(JSON.stringify({type:'voice',mode:'mic'}))
+ const sample=Buffer.alloc(voiceSamples,137)
+ for(let n=0;n<45;n++){
+  for(const g of guests)g.socket.send(sample)
+  await delay(40)
+ }
+ await delay(200)
+ assert.equal(guests.at(-1).packets,0)
+ for(const g of guests.slice(0,-1)){
+  assert.equal(g.socket.readyState,WebSocket.OPEN)
+  assert(g.packets>=80&&g.packets<300,'Unexpected voice volume '+g.packets)
+ }
+ console.log('Simultaneous synthetic audio stayed local in a full room.')
  assert.deepEqual(errors,[])
 }finally{
  for(const socket of sockets)socket.terminate()
