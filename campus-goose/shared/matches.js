@@ -1,75 +1,91 @@
-import {venues,atVenue,advance,play,freshBoard,readyMs,roundMs} from './arcade.js'
+import {venues,atVenue,landing,advance,honkAt,freshGame,readyMs,distanceTo} from './arcade.js'
+import {capacity} from '../src/rules.js'
 
 const send=(p,event)=>p.socket.send({type:'arcade',...event})
+const ended=(p,reason)=>send(p,{action:'ended',reason})
 export class Matches {
- constructor(players,related){
-  this.players=players;this.related=related
-  this.waiting=new Map()
-  this.active=new Set()
-  this.next=0
+ constructor(players,related,dirty){
+  this.players=players;this.related=related;this.dirty=dirty
+  this.waiting=new Map();this.active=new Map();this.next=0
  }
- // Announce available games without exposing blocked players or account IDs.
- openings(viewer){
-  const games=new Set()
-  for(const [p,seat] of this.waiting)if(viewer!==p&&this.related(p,viewer))games.add(seat.game)
-  return [...games]
+ visible(p,m){return m.players.every(q=>this.related(p,q))}
+ openings(p){
+  return venues.map((_,i)=>{
+   const m=this.active.get(i)
+   if(m)return this.visible(p,m)?'live':'busy'
+   for(const [q,w] of this.waiting)if(w.game===i&&p!==q)return this.related(p,q)?'open':'busy'
+   return 'free'
+  })
  }
  announce(){
-  for(const p of this.players.values())send(p,{action:'openings',games:this.openings(p)})
+  for(const p of this.players.values())send(p,{action:'fields',games:this.openings(p)})
+ }
+ place(p,game,seat,now){
+  let spot=landing(game,seat)
+  if(seat<0){
+   const others=[...this.players.values()].filter(q=>q!==p)
+   for(let slot=1;slot<capacity&&others.some(q=>distanceTo(q,spot)<1.3);slot++)spot=landing(game,seat,slot)
+  }
+  Object.assign(p,spot,{lastMove:now,credit:2})
+  this.dirty.add(p)
+  send(p,{action:'arrive',game,seat,x:p.x,z:p.z,heading:p.heading})
+ }
+ finish(m,reason){
+  this.active.delete(m.game)
+  for(const q of m.players)q.match=null
+  for(const p of this.players.values())if(this.visible(p,m)){
+   send(p,{action:'finish',game:m.game,id:m.id,reason,scores:m.state.scores})
+  }
+  this.announce()
  }
  leave(p){
-  if(this.waiting.delete(p))this.announce()
-  const match=p.match
-  if(!match)return
-  this.active.delete(match)
-  for(const q of match.players){
-   q.match=null
-   if(p!==q)send(q,{action:'ended',reason:'Your opponent left the game.'})
-  }
+  if(this.waiting.delete(p)){ended(p,'Search closed');this.announce()}
+  if(p.match)this.finish(p.match,'Round closed')
+ }
+ honk(p){
+  const m=p.match
+  if(m)honkAt(m.state,m.players.indexOf(p),p)
  }
  receive(p,msg,now){
   if(msg.action==='leave'){this.leave(p);return}
-  if(msg.action==='input'){
-   const m=p.match
-   if(!m||m.id!==msg.match)return
-   const idx=m.players.indexOf(p)
-   play(m.game,m.seed,m.boards[idx],now-m.start,msg.cell,msg.turn)
-   m.changed=true
-   return
-  }
-  if(msg.action!=='queue'||p.match||this.waiting.has(p))return
   const game=msg.game
-  if(!Number.isInteger(game)||game<0||game>=venues.length||!atVenue(p,game)){
-   send(p,{action:'ended',reason:'Travel to the game first.'});return
+  if(!Number.isInteger(game)||game<0||game>=venues.length||p.match||this.waiting.has(p))return
+  if(msg.action==='visit'){this.place(p,game,-1,now);return}
+  if(!['solo','queue'].includes(msg.action))return
+  if(!atVenue(p,game))return ended(p,'Visit the field first.')
+  if(this.active.has(game))return ended(p,'A round is already running here.')
+  const seat=[...this.waiting].find(([,w])=>w.game===game)?.[0]
+  if(seat&&(!this.related(p,seat)||msg.action==='solo'))return ended(p,'This spot is taken.')
+  if(!seat&&msg.action==='queue'){
+   this.waiting.set(p,{game,until:now+90000})
+   send(p,{action:'waiting',game})
+   this.announce();return
   }
-  for(const [other,seat] of this.waiting){
-   if(seat.game!==game||!this.related(p,other)||!atVenue(other,game))continue
-   this.waiting.delete(other)
-   const m={players:[p,other],boards:[freshBoard(),freshBoard()],game,id:++this.next,
-    start:now+readyMs,seed:Math.floor(Math.random()*0xffffffff),sent:now}
-   p.match=other.match=m;this.active.add(m)
-   for(const q of m.players)send(q,{action:'start',game,match:m.id,seed:m.seed,opponent:(q===other?p:other).name,delay:readyMs})
-   this.announce()
-   return
+  if(seat)this.waiting.delete(seat)
+  const players=seat?[seat,p]:[p]
+  const m={players,game,id:++this.next,state:freshGame(game,players.length),start:now+readyMs,sent:0}
+  this.active.set(game,m)
+  players.forEach((q,i)=>{q.match=m;this.place(q,game,i,now)})
+  this.announce();this.publish(m,now)
+ }
+ publish(m,now){
+  const {game,id,players,state}=m
+  const roster=players.map(({id,name})=>({id,name}))
+  for(const q of this.players.values()){
+   if(distanceTo(q,venues[game])>95||!this.visible(q,m))continue
+   send(q,{action:'state',game,id,roster,seat:players.indexOf(q),state})
   }
-  this.waiting.set(p,{game,until:now+90000})
-  send(p,{action:'waiting',game})
-  this.announce()
+  m.sent=now
  }
  tick(now){
-  for(const [p,seat] of this.waiting)if(now>=seat.until){
-   this.leave(p);send(p,{action:'ended',reason:'No match yet. You can try again or play solo.'})
-  }
-  for(const m of this.active){
-   const elapsed=now-m.start,end=elapsed>=roundMs
-   if(!end&&!m.changed&&now-m.sent<180)continue
-   for(const board of m.boards)advance(m.game,m.seed,board,elapsed)
-   m.players.forEach((p,i)=>{
-    send(p,{action:end?'result':'score',match:m.id,elapsed,board:m.boards[i],other:m.boards[1-i].score})
-    if(end)p.match=null
-   })
-   if(end)this.active.delete(m)
-   m.sent=now;m.changed=false
+  for(const [p,w] of this.waiting)if(now>=w.until||!atVenue(p,w.game))this.leave(p)
+  for(const m of this.active.values()){
+   if(m.players.some(p=>!atVenue(p,m.game))){this.finish(m,'Left the playing area');continue}
+   const before=m.state.event
+   advance(m.state,m.players,now-m.start)
+   if(m.state.kind==='reset'&&m.state.event!==before)m.players.forEach((q,i)=>this.place(q,m.game,i,now))
+   if(m.state.done||now-m.sent>=95||before!==m.state.event)this.publish(m,now)
+   if(m.state.done)this.finish(m)
   }
  }
 }

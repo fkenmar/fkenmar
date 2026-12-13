@@ -1,17 +1,9 @@
-// Illustrated arcade pieces scale with the board, including on small phones.
+// Icons in the field directory.
 const shapes={
+ soccer:'<circle cx="50" cy="50" r="42" fill="#ffffea"/><path d="m49 31 17 12-6 20H39l-6-20Z M18 24l9-7 15-7 9 9-2 2-17 2-9 11Z M86 30l5 17-6 14-8-9-4-18Z M10 45l15 12 2 15-9 5-9-17Z M42 89l-1-9 18-9 12 8-7 10Z" fill="#183958"/><path d="m34 44-10-17m26 4 1-12m15 24 12-5m-38 25L27 68m33-5 2 12" stroke-width="3"/>',
  pad:'<path d="M19 28C8 29 3 77 9 79c10 5 19-14 27-14h28c7 0 17 19 27 14 6-2 0-50-11-51-10-4-19 2-30 2s-21-6-31-2Z" fill="#eefaff"/><path d="M20 47h19M29.5 38v18" stroke-width="7"/><circle cx="64" cy="51" r="5" fill="#28bbae"/><circle cx="77" cy="42" r="5" fill="#ff7756"/>',
- bagel:'<ellipse cx="50" cy="56" rx="41" ry="34" fill="#d16d27"/><ellipse cx="50" cy="47" rx="41" ry="33" fill="#f7ae48"/><ellipse cx="50" cy="48" rx="14" ry="11" fill="#9c4b2b"/><path d="M39 52q11-10 22 0-10 10-22 0" fill="#fff5cf" stroke="none"/><path d="M20 49q3-16 20-22" stroke="#ffdc86" stroke-width="8"/><path d="m33 35 2 3m20-12 4-1m13 12 2 3M29 60l4 2m25 5 3-3m10-12 4 2m-32 8 2 2" stroke="#fff6ce" stroke-width="5"/>',
- pepper:'<path d="M11 82c36 0 39-59 58-53 39 10 6 73-58 53Z" fill="#ee4252"/><path d="M60 31c3-12 15-9 18-10L86 9l6 6-9 13q6 7 2 18l-8-9-9 5 1-10Z" fill="#49b978"/><path d="M62 46q-6 16-20 21" stroke="#ff9984" stroke-width="6"/>',
  ring:'<circle cx="50" cy="50" r="40" fill="#ff694d"/><path d="m35 14 10 23h10l10-23M14 35l23 10v10L14 65m72 0L63 55V45l23-10M35 86l10-23h10l10 23" fill="white" stroke="none"/><circle cx="50" cy="50" r="19" fill="#53ccd6"/>',
- buoy:'<path d="M50 15v26"/><path d="M50 8 83 22 50 28Z" fill="#ff5361"/><path d="M21 74 37 33h26l16 41" fill="#f54451"/><path d="M33 46h34l5 13H28Z" fill="#ffeed8" stroke="none"/><rect x="11" y="70" width="78" height="17" rx="8" fill="#d53347"/><path d="M12 89q10-8 19 0t19 0 19 0 19 0" stroke="white"/>',
- book:'<path d="M12 70q-3 10 7 13l53 6 18-18-2-45-53-9-22 17Z" fill="#fff"/><path d="m14 32 20-20 55 8-20 21Z" fill="#ae93ff"/><path d="m12 32 58 8v49l-58-8Z" fill="#7352d4"/><path d="m70 40 19-20v51L70 89Z" fill="#c6adee"/><path d="m25 48 29 4m-29 9 16 2" stroke="#ffecb2" stroke-width="6"/><path d="m50 32 7-7 11 2-8 7v22l-6-5-5 4Z" fill="#ff7970" stroke-width="2"/>',
- cap:'<path d="M24 47v23q26 21 52 0V47" fill="#3265b3"/><path d="m4 42 46-23 46 23-46 22Z" fill="#558fed"/><path d="M83 50v24" stroke="#ee9e1c"/><circle cx="83" cy="76" r="6" fill="#ffcd44"/>',
- leaf:'<path d="M46 88 7 59l15-3-7-28 24 14L50 8l12 34 23-15-6 29 14 3-40 29Z" fill="#ed7452"/><path d="M50 92V46m0 22 16-12m-16 10L34 57" stroke="#ffbf52"/>',
- star:'<path d="m50 8 13 26 30 4-22 21 5 30-26-14-26 14 5-30L7 38l30-4Z" fill="#ffda42"/><path d="M43 41 48 32" stroke="#fff8bd" stroke-width="8"/>',
  goose:'<path d="M9 64q18 27 54 22 27-3 23-34L57 43q-6 18-48 21Z" fill="#fff"/><path d="M61 55q-4-15-3-23c-1-23 31-28 33-6q0 7-9 12l4 17Z" fill="#243851"/><circle cx="79" cy="24" r="3.6" fill="white" stroke="none"/><path d="m90 25 8 7h-9Z" fill="#ffbf42" stroke-width="3"/><path d="M38 68q34 5 25-13-4-9-30 1L12 50q10 16 26 18Z" fill="#bd9772"/>',
- trophy:'<path d="M27 23H9q0 30 26 29m38-29h18q0 30-26 29M50 53v24" stroke-width="8"/><path d="M23 12h54q-1 54-27 54T23 12Z" fill="#ffca37"/><path d="M20 12h60M31 81h38" stroke="#ffad28" stroke-width="10"/><path d="m50 21 5 11 11 1-8 9 2 11-10-6-10 6 2-11-8-9 11-1Z" fill="#fffad6" stroke="none"/><rect x="24" y="81" width="52" height="10" rx="4" fill="#da8931"/>'
 }
 export const art=id=>'<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#173653" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round">'+shapes[id]+'</svg>'
-export const badges=['bagel','ring','book']
-export const cards=['bagel','leaf','cap','ring','goose','star']
+export const badges=['soccer','ring','goose']

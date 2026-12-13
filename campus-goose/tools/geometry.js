@@ -1,10 +1,10 @@
 // Browser-side regression checks against the same data, Three.js meshes and
 // collision code used by the game. No test hooks in the shipped game.
 import {T,scene,world,batch} from '../src/kit'
-import {data,structures,places,terrain,inside,edgeDist,limits,walls,blocked,stops,feathers} from '../src/land'
+import {data,structures,places,terrain,shore,inside,edgeDist,limits,walls,blocked,stops,feathers} from '../src/land'
 import {cap,sides,edge} from '../src/structure'
 import {campus} from '../src/buildings'
-import {venues,atVenue} from '../shared/arcade'
+import {venues,atVenue,landing,hoops,nest,hatchlings} from '../shared/arcade'
 import {arrival} from '../src/spots'
 import {capacity,droppingLifetimeMs} from '../src/rules'
 import {createDroppings} from '../src/droppings'
@@ -85,7 +85,21 @@ function reachability(){
  check(!badSlots.length,'Inaccessible spawn slots '+JSON.stringify(badSlots))
  for(const [game,v] of venues.entries()){
   check(!blocked(v.x,v.z,0,1.45),'Obstructed arcade sign '+v.name)
-  for(let i=0;i<capacity;i++)check(atVenue(arrival(v.spot,i),game),'Arrival out of range '+v.name)
+  for(const seat of [-1,0,1]){
+   const p=landing(game,seat)
+   check(atVenue(p,game)&&!blocked(p.x,p.z),'Invalid arrival '+v.name)
+  }
+  const checkSite=(x,z)=>{
+   const a=v.x+x,b=v.z+z
+   check((shore(a,b)<0)===(game===1)&&!blocked(a,b),'Obstructed field '+v.name+' '+a+','+b)
+  }
+  for(let slot=0;slot<capacity;slot++){
+   const p=landing(game,-1,slot)
+   check(atVenue(p,game)&&!blocked(p.x,p.z)&&(shore(p.x,p.z)<0)===(game===1),'Invalid sideline '+v.name+' '+slot)
+  }
+  if(game===0)for(let x=-9;x<=9;x++)for(let z=-14;z<=14;z++)checkSite(x,z)
+  if(game===1)for(const gate of hoops)for(let dx=-3;dx<=3;dx++)checkSite(gate.x+dx,gate.z)
+  if(game===2)for(const [x,z] of hatchlings)for(let n=0;n<=10;n++)checkSite(x+(nest.x-x)*n/10,z+(nest.z-z)*n/10)
  }
  for(const [x,z] of [...stops.map(s=>s.slice(1)),...feathers,...venues.map(v=>[v.x,v.z])]){
   check(!blocked(x,z)&&pixels[indexOfPoint(x,z)*4]===1,'Unreachable '+[x,z])
@@ -171,6 +185,6 @@ function verify(){
  }
  reachability()
  checkDroppings()
- return 'Verified '+data.structures.length+' mapped outlines, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, arcade signs, feathers and '+(capacity*stops.length)+' arrival slots.'
+ return 'Verified '+data.structures.length+' mapped outlines, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, fields, hoops, gosling routes, feathers and '+(capacity*stops.length)+' arrival slots.'
 }
 window.validate=verify

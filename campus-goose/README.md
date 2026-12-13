@@ -2,17 +2,19 @@
 
 [Play Campus Goose](https://www.kenmar.dev/campus-goose/) on the University at Buffalo’s North Campus. Name and dress your goose, join a room with up to 50 guests or play solo, and look for 12 golden feathers around campus. No account or microphone required.
 
-## Campus Arcade
+## Campus games
 
-Look for a floating controller, walk up and select **Play** or press **R**. To get there from anywhere, choose **Games** or press **G**, then select a game. Tapping a blue gamepad on the campus map also takes you there. There are also 12 golden feathers to discover across campus.
+Play right on the campus map. Walk up to a floating controller and choose **Play** or press **R**. To go straight there, open **Games** with **G** or select a gamepad on the map. Use the usual movement controls, **Shift** to sprint and **Space** to honk. On a phone, push the stick to its edge to sprint and tap **Honk** to call.
 
 | Game | Where to go | How to score |
 |---|---|---|
-| Bagel Blitz | Student Union | Tap bagels for 5 points each. Peppers cost 5. |
-| LaSalle Dash | Lake LaSalle | Tap one of three lanes or use the arrow keys. Catch rings for 10 points and avoid buoys that cost 5. |
-| Capen Pairs | Capen Hall | Flip matching cards for 10 points a pair. Clearing all six adds a 15-point bonus and deals a fresh deck. |
+| Gooseball | Special Events Field | Run into the ball to dribble. Honk close to it to shoot toward the opposite goal. First to three goals wins. |
+| LaSalle Splash | Lake LaSalle | Swim through all seven hoops in order. The next hoop glows gold. |
+| Gosling Roundup | Baird Point | Honk near goslings, then lead them back to the straw nest. Bring home all seven in solo play or four in a race. |
 
-Each round lasts 24 seconds. **Play solo** works offline. In a multiplayer room, **Find opponent** opens a spot for another player. A green dot appears on **Games** for other players who can join. Select the same game and **Join opponent** to play head-to-head. Searches time out after 90 seconds. The room gives both players the same sequence and scores their moves on its own clock. Leaving or disconnecting closes the match. Best scores last for the current page visit.
+**Play solo** works offline. In a room, even solo rounds are visible to other guests. Each location can host one round at a time, for up to a minute. The highest score wins if time runs out in a two-player game. To compete, choose **Find opponent**. A friend in the same room can open **Games**, select your game and choose **Join opponent** within 90 seconds. Leaving the area or disconnecting closes the round.
+
+**Watch a friend** by walking up to the game, choosing **Watch** near the field, selecting **Live · Watch now** under **Games**, or tapping a red gamepad on the map. The sideline camera follows the action. Press **×** to return to your goose without interrupting the round. Spectators can cheer with a honk. Only the competitors can move the ball, score or lead goslings.
 
 The map refreshes while open. Pink markers with white rims indicate other players. A number shows how many geese are grouped there. Tap a pink marker on the full map to read the names. The blue arrow marks your position.
 
@@ -28,11 +30,11 @@ To build the deployable files, run `npm ci`, then `npm run release` from this fo
 
 ## Play on one computer
 
-Open **Campus-Goose-Playtest.html** in a desktop browser with WebGL 2 enabled. If you downloaded a ZIP, extract it first. Choose a name and outfit and press **Join campus**. Click **+ Add player** to create a second goose. Click either view to give it keyboard control. Both geese share the same campus, chat, honks and droppings.
+Open **Campus-Goose-Playtest.html** in a desktop browser with WebGL 2 enabled. If you downloaded a ZIP, extract it first. Choose a name and outfit and press **Join campus**. Click **+ Add player** to create a second goose. Click either view to give it keyboard control. To test spectating, start a solo game on one side. On the other side, open **Games** and choose the live round.
 
 This version runs entirely on your device. It needs no server or sign-in. Other computers cannot join, and reporting is unavailable. Reloading ends the room. To rebuild the file after installing dependencies, run `npm run portable`. Run `npm run test:portable` to test the generated page with the browser offline.
 
-Run `npm run test:arcade` after building to check guest matchmaking, scoring, mobile taps and the map in two Chromium sessions. The crowd test also checks map clusters as geese travel.
+Run `npm run test:arcade` after building to check guest matchmaking, scoring, spectating, mobile taps and the map in two Chromium sessions. The crowd test also checks map clusters as geese travel.
 
 ## Run the game locally
 
@@ -123,6 +125,6 @@ These photographs informed the original geometry and material designs. They are 
 
 Use Node.js 22.12 or newer. Install with `npm ci`, run `npm run dev` for development, and `npm run build` to generate both the static site in dist and the standalone HTML. Run `npm test` with Chromium at /usr/bin/chromium after building. To inspect individual destinations, `node check.mjs 0 1 2` captures views of Student Union, Baird Point and the Center for the Arts under /tmp.
 
-Run `node geometry.mjs` for the geometry and access checks alone. This test checks all multiplayer arrival positions, checks the location and orientation of each photographed entrance, checks the shared Capen–Norton perimeter and plaza, compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops and feathers on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
+Run `node geometry.mjs` for the geometry and access checks alone. This test checks the play areas, swim gates, all multiplayer arrival positions, checks the location and orientation of each photographed entrance, checks the shared Capen–Norton perimeter and plaza, compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops and feathers on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
 
 Three.js and Vercel Analytics are MIT licensed. Fredoka and Nunito are provided under the SIL Open Font License. Notices are embedded in the standalone build.

@@ -31,52 +31,6 @@
 #arcade .gameList em{font:900 13px 'Nunito Variable';color:#1362b6}
 #arcade .gameList button.available em{color:#00754c}
 #arcade button:focus-visible{outline:3px solid #1464c5;outline-offset:3px}
-#arcade .gameMedal{width:94px;height:94px;border-radius:28px;margin:0 auto 12px}
-#arcade .rulesLine,#arcade .searching,#arcade .finalScores{background:#e4f1fc;color:#173d63;font-size:15px;font-weight:850;padding:11px;border-radius:15px;margin:13px 0}
-#arcade .finalScores{display:grid;grid-template-columns:1fr 1fr;overflow-wrap:anywhere}
-#arcade .finalScores strong{display:block;font:600 39px Fredoka}
-#arcade .finalScores div+div{border-left:1px solid #b3cde0}
-#arcade #arcadeContent button:is(.primary,.secondary,.plain){padding:11px;font:600 21px Fredoka;margin:6px 0}
-#arcade .primary,#arcade .secondary{color:#132c4a;background:#ffda4d;box-shadow:0 3px #17334e;border:2px solid #17334e}
-#arcade .secondary{background:#e0eeff}
-#arcade #arcadeContent button.plain{color:#375473;font:900 15px 'Nunito Variable';margin-bottom:0}
-#matchHint,.gameHelp{font:800 13px/1.35 'Nunito Variable';color:#48627c;margin-top:10px}
-#arcade[data-mode=round]{width:min(464px,84dvh);min-width:min(340px,94vw);padding:18px 21px}
-#arcade .roundTitle h2{font-size:25px}
-.scorebar{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center;gap:6px;font:900 14px 'Nunito Variable';margin-top:15px}
-.scorebar div{display:flex;gap:8px;align-items:center;color:#1555a7}
-.scorebar b{font:600 22px Fredoka}
-.scorebar div:last-child{flex-direction:row-reverse;color:#a54026}
-.scorebar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.scorebar time{font-variant-numeric:tabular-nums;background:#163858;color:white;padding:5px;border-radius:18px}
-.clockRail{background:#dce5eb;border-radius:10px;overflow:hidden;margin:8px 0 12px}
-#timeLeft{display:block;background:var(--game);height:7px;transform-origin:left}
-#boardWrap{position:relative}
-#gameBoard{border-radius:22px;overflow:hidden;isolation:isolate;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;border:3px solid #173653;position:relative}
-#gameBoard,#gameBoard *{touch-action:none}
-#arcade #gameBoard button{display:grid;place-items:center;height:100%;min-height:0;border-radius:13px;transition:transform .1s;position:relative}
-#gameBoard button:focus-visible{outline:3px solid white;outline-offset:1px}
-#arcade #gameBoard svg{width:90%;height:90%;pointer-events:none;position:absolute;inset:5%}
-#gameBoard.bagel{background:repeating-linear-gradient(0deg,#d98248 0,#d98248 15%,#c8753e 15%,#c8753e 16%);grid-template-rows:repeat(3,minmax(0,1fr))}
-#gameBoard.bagel button{background:#ffedc8;box-shadow:inset 0 5px #97402245;border-radius:50%}
-#gameBoard.bagel button.empty{background:#99492566;box-shadow:inset 0 5px #75331761}
-#gameBoard.bagel svg{animation:pop .16s ease-out}
-@keyframes pop{0%{transform:scale(.63)}100%{transform:scale(1)}}
-#gameBoard.pairs{background:#6d4cb3;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
-#gameBoard.pairs button{background:#fffee9;color:white;box-shadow:0 4px #35276f;border:2px solid #f6eaff}
-#gameBoard.pairs button.back{background:repeating-linear-gradient(45deg,#8569c9 0 9px,#8f75d6 9px 18px);font:600 36px Fredoka}
-#gameBoard.pairs button.found{background:#b5fbda;border-color:#6edbad;box-shadow:none;opacity:.82}
-#gameBoard.lake{gap:0;padding:0;background:repeating-linear-gradient(160deg,#49cbd6 0 32px,#5fd4db 32px 48px,#49cbd6 48px 92px)}
-#gameBoard.lake button{border-radius:0;border-right:2px dashed #ffffff7f}
-#gameBoard.lake button:last-of-type{border:0}
-#gameBoard.lake button:hover{transform:none}
-#gameBoard.lake .current{background:#ffffff32}
-#gameBoard.lake i,#swimmer{position:absolute;pointer-events:none;translate:-50% -50%;width:18%;aspect-ratio:1}
-#swimmer{top:80%;width:25%;transition:left .095s ease-out;filter:drop-shadow(0 5px #14578750)}
-#swimmer svg{transform:rotate(-14deg)}
-#gameBoard.lake:after{position:absolute;inset:80% 0 auto;border-bottom:3px dashed white;content:'';z-index:-1}
-#countIn{position:absolute;inset:0;display:grid;place-items:center;background:#102d51a8;color:white;font:600 56px Fredoka;border-radius:22px}
-#pointFlash{position:absolute;top:24%;left:50%;translate:-50% 0;color:white;font:600 24px Fredoka;padding:4px 12px;border-radius:32px;pointer-events:none;opacity:0}
 @media(max-width:930px),(pointer:coarse){
  #gamesButton kbd,#playHere kbd{display:none}
  #gamesButton,#playHere{font-size:16px;padding:0 11px;gap:6px}
@@ -94,7 +48,6 @@
  #gamesButton{left:calc(var(--edge) + 118px);top:calc(var(--edge) + var(--size) + 24px)}
  #radar{top:76px;--mini:76px}
 }
-@media(pointer:coarse){#playHere{bottom:calc(6vh + 151px)}}
 @media(max-width:490px),(max-height:600px){
  #arcade{padding:20px 14px;max-height:95dvh}
  #arcade .gameList button{gap:9px;grid-template-columns:60px 1fr 21px}
@@ -103,15 +56,88 @@
  #arcade .gameList strong{font-size:21px}
  #arcade .gameList small,#arcade small{font-size:10px}
  #arcade .arcadeHeading svg{width:46px;height:46px}
- #arcade[data-mode=round]{padding:13px}
- .scorebar{margin-top:7px}
 }
-@media(max-height:540px) and (orientation:landscape){
- #arcade[data-mode=round]{width:92vw;max-width:760px}
- #arcade[data-mode=round] #arcadeContent{display:grid;grid-template-columns:minmax(0,1fr) min(48vw,81dvh);gap:5px 14px;align-content:center}
- #boardWrap{grid-area:1/2/6/3}
- #arcade[data-mode=round] .dismiss{left:10px;top:9px}
- #arcade .roundTitle{margin-top:34px}
- #playHere{bottom:12%}
+
+#fieldStart,#fieldWaiting,#fieldBar,#goalHint{
+ position:fixed;left:50%;transform:translateX(-50%);border:2px solid white;
+ background:#102b49f5;box-shadow:0 3px #102b49,0 7px 20px #061d3b3b;
+ border-radius:25px;font:850 15px/1.25 'Nunito Variable';color:white
 }
-@media(prefers-reduced-motion:reduce){#gameBoard svg{animation:none!important}#swimmer{transition:none}}
+#fieldStart{display:grid;grid-template-columns:63px 1fr;align-items:center;gap:12px 15px;bottom:15%;width:min(455px,92vw);padding:16px 19px 17px}
+#fieldIcon{display:grid;place-items:center;border-radius:17px;aspect-ratio:1;box-shadow:inset 0 -4px #102b492b}
+#fieldIcon svg{width:87%}
+#fieldName{font:600 25px/1.1 Fredoka;margin:0 24px 4px 0;overflow-wrap:anywhere}
+#fieldIntro{font-size:14px;color:#e1f2ff;margin:0;font-weight:750}
+#fieldStart .options{grid-column:1/-1;display:flex;gap:10px;margin:0}
+#fieldStart .options button,#stopQueue,#watchHere{
+ background:#ffda54;color:#142d49;border-radius:16px;flex:1;
+ padding:11px 7px;font:600 18px Fredoka;box-shadow:inset 0 -3px #ac651442
+}
+#fieldStart #duel{background:#f4faff;box-shadow:inset 0 -3px #1765aa2a}
+#fieldWaiting{display:flex;bottom:17%;padding:8px 8px 8px 16px;gap:16px;align-items:center;max-width:90vw}
+#stopQueue,#watchHere{padding:8px 13px;flex:none;font-size:15px}
+#stopPlay,#closeStart{border-radius:50%;width:34px;height:34px;display:grid;place-items:center;background:#ffffff25;position:absolute;right:10px;top:10px}
+#stopPlay svg,#closeStart svg{width:20px;height:20px}
+#fieldScore{pointer-events:none}
+#fieldBar{width:min(390px,94vw);padding:8px 48px 10px 14px;top:var(--edge);text-align:center}
+#fieldScore button{pointer-events:auto}
+#fieldTitle{color:#ffe58e;font:900 12px 'Nunito Variable';letter-spacing:.095em;text-transform:uppercase}
+.tally{display:grid;grid-template-columns:1fr auto 55px auto 1fr;gap:7px;align-items:center;margin-top:3px}
+.tally span{font-weight:1000;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:right}
+.tally span:last-child{text-align:left}
+.tally b{display:grid;place-items:center;padding:0 6px;height:28px;min-width:30px;border-radius:10px;font:600 22px Fredoka;background:#1263d7}
+#score1{background:#db3053}
+.tally time{font-size:16px;font-weight:1000;font-variant-numeric:tabular-nums}
+#fieldScore[data-mode=nearby] #fieldBar{padding-right:86px}
+#watchHere{position:absolute;right:10px;top:50%;translate:0 -50%}
+#stopPlay{top:50%;translate:0 -50%}
+#fieldCount{position:fixed;left:50%;top:25%;transform:translate(-50%,-50%);font:600 68px Fredoka;color:#ffe363;paint-order:stroke fill;-webkit-text-stroke:9px #112b49;text-shadow:0 6px #112b49}
+#goalHint{display:flex;gap:10px;align-items:center;bottom:6%;width:max-content;max-width:80vw;padding:10px 18px;border:0;background:#102b49ed;text-align:center;font-size:16px}
+#direction{display:grid;place-items:center;flex:none;background:#ffdc52;color:#132e4c;border-radius:50%;font:1000 23px/1 'Nunito Variable';width:29px;height:29px}
+body:has(#fieldScore:not([hidden])) .playerLabel.own span,.onField #gamesButton,.onField #keys,.onField #feathers,.onField #poopTouch,.spectating #touch,.spectating #radar{display:none}
+body:has(#veil:not([hidden])) :is(#fieldScore,#fieldStart,#fieldWaiting),
+.socialOpen :is(#fieldStart,#fieldWaiting,#goalHint){display:none}
+body:has(#fieldStart:not([hidden])) #keys{visibility:hidden}
+body:has(#fieldWaiting:not([hidden])) #gamesButton{visibility:hidden}
+@media(max-width:1280px){
+ #fieldScore[data-mode=nearby] #fieldBar{top:calc(var(--edge) + var(--size) + 66px)}
+}
+@media(max-width:950px){
+ .onField #brand{display:none}
+ .onField header{justify-content:flex-end}
+ #fieldBar{left:var(--edge);transform:none;width:min(55vw,390px)}
+ #fieldScore[data-mode=nearby] #fieldBar{width:min(70vw,390px);left:50%;transform:translateX(-50%)}
+ #goalHint{bottom:14%;font-size:14px}
+}
+@media(pointer:coarse){
+ #fieldStart,#playHere,#fieldWaiting{bottom:calc(6vh + 142px)}
+ #goalHint{bottom:calc(6vh + 126px)}
+}
+@media(max-width:700px){
+ .onField #mapButton,.onField #radar{display:none}
+ #fieldBar{width:calc(100vw - 3*var(--edge) - var(--size));border-radius:20px;padding:6px 43px 8px 9px}
+ .tally{gap:4px;grid-template-columns:minmax(0,1fr) auto 47px auto minmax(0,1fr)}
+ .tally span{font-size:13px}
+ .tally b{height:25px;min-width:25px;padding:0 4px;font-size:19px}
+ .tally time{font-size:14px}
+ #fieldTitle{font-size:10px}
+ #fieldStart{gap:10px;grid-template-columns:46px 1fr;padding:13px}
+ #fieldName{font-size:21px}
+ #fieldIntro{font-size:13px}
+ #fieldStart .options button{font-size:16px}
+ .onField #quick{top:calc(var(--edge) + 70px)}
+ #fieldScore[data-mode=nearby] #fieldBar{top:auto;bottom:calc(6vh + 139px);width:94vw}
+ .spectating #goalHint{bottom:6%}
+ #goalHint{font-size:13px;padding:8px 11px;max-width:90vw}
+ #fieldWaiting{width:90vw;font-size:14px}
+}
+@media(max-height:490px){
+ #fieldStart{bottom:7%;max-width:58vw;padding:10px 15px;grid-template-columns:42px 1fr;gap:8px}
+ #fieldName{font-size:20px}
+ #fieldIntro{font-size:12px}
+ #fieldStart .options button{padding:8px}
+ #playHere,#fieldWaiting{bottom:12%}
+ #goalHint{bottom:9%;max-width:52vw}
+ #fieldCount{top:40%;font-size:48px}
+ #fieldScore[data-mode=nearby] #fieldBar{top:auto;bottom:8%;width:49vw}
+}

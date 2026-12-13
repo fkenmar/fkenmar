@@ -36,10 +36,10 @@ function feather(c,x,z,s){
 export function setupMap(){
  let targets=[],selected
  const readout=document.getElementById('mapReadout')
- const hint='Tap a player marker or a game.'
+ const hint=()=>map.dataset.live?'Tap a red gamepad to watch a live round.':'Tap a player marker or a game.'
  function select(group){
   selected=group?.geese[0].id
-  const names=group?group.geese.map(p=>p.name).join(' · '):hint
+  const names=group?group.geese.map(p=>p.name).join(' · '):hint()
   if(readout.textContent!==names)readout.textContent=names
  }
 
@@ -126,16 +126,17 @@ export function setupMap(){
    const point=project(v),r=mini?7:11
    if(!within(point,r))return
    const {x,y}=marker(point,r)
-   disc(c,x,y,r-1.7,'#1250b5')
+   const color=map.dataset.live?.includes(String(game))?'#c62244':'#1250b5'
+   disc(c,x,y,r-1.7,color)
    c.save();c.translate(x,y);c.scale(r/11,r/11);c.fillStyle='white'
    c.beginPath();c.roundRect(-7,-4.5,14,9,3.2);c.fill()
-   c.fillStyle='#1250b5';c.fillRect(-5,-.7,4,1.4);c.fillRect(-3.7,-2,1.4,4)
-   disc(c,2,1,1.2,'#1250b5');disc(c,4.5,-1,1.2,'#1250b5');c.restore()
+   c.fillStyle=color;c.fillRect(-5,-.7,4,1.4);c.fillRect(-3.7,-2,1.4,4)
+   disc(c,2,1,1.2,color);disc(c,4.5,-1,1.2,color);c.restore()
    pins.push({x,y,game})
   })
   if(!mini){
    targets=pins
-   if(!readout.textContent)select(null)
+   if(!selected)select(null)
    if(selected)select(groups.find(g=>g.geese.some(p=>p.id===selected)))
    const label=players.length+(players.length===1?' other goose':' other geese')
    const count=document.getElementById('mapPopulation')

@@ -1,3 +1,4 @@
+import {atVenue} from '../shared/arcade.js'
 import {clamp,hypot} from './kit'
 import {places,shore,feathers,stops} from './land'
 import {poopCooldownMs} from './rules'
@@ -168,6 +169,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers}){
    if(p.x>-263&&p.x<-110&&Math.abs(p.z+83)<6)where='The Spine'
    if(p.x>-22&&p.x<116&&p.z>-157&&p.z<-78)where='Special Events Field'
    if(p.x>94&&p.x<221&&p.z<-173&&p.z>-219)where='Lake LaSalle'
+   if(atVenue(p,2))where='Baird Point'
    if(p.x>-16&&p.x<18&&p.z>-267&&p.z<-205)where='The Commons'
    if(p.x>-226&&p.x<-197&&p.z<-166&&p.z>-224)where='Furnas Hall'
    if(p.x>-404&&p.x<-334&&p.z<-14&&p.z>-45)where='Capen Hall'

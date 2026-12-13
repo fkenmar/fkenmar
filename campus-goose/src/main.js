@@ -84,6 +84,7 @@ const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing||$(
  openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){
+ games?.travel()
  network?.travel(index)
  const [,x,z,a]=stops[index]
  pos.set(x,0,z);yaw=a;pitch=[.081,.037,.001,.12,-.208,-.11,.185,-.143,-.112,-.082,.077,.14][index];heading=a+.74;walk=0;water=0;dist=4.65
@@ -127,7 +128,11 @@ if(browserGame){
  $('editGoose').onclick=()=>outfit()
  outfit()
 }
-games=createArcade({ui,network,reset,pos})
+games=createArcade({ui,network,pos,stations,place(p,seat){
+ pos.set(p.x,0,p.z);heading=yaw=p.heading
+ pitch=seat<0?.3:.53;walk=water=0;dist=seat<0?6:7.8
+ ui.release();refresh=true
+}})
 function drop(event,peer){
  const bird=peer||player
  bird.squat()
@@ -141,7 +146,7 @@ function poop(){
 }
 function honk(){
  if(call>.23)return
- call=.64;ui.speak();network?.honk()
+ call=.64;ui.speak();network?.honk();games.honk()
  for(const g of flock)if(pos.distanceTo(g.root.position)<13)g.response=rand(.9,1.32)
 }
 function move(dx,dz){
@@ -152,6 +157,7 @@ function move(dx,dz){
 function update(dt){
  t+=dt;time.value=t
  const input=ui.control()
+ if(games.frozen)input.x=input.z=input.turn=input.lookX=input.lookY=0
  const moving=!!(input.x||input.z||input.lookX||input.lookY||input.turn)
  if(software&&moving!==lowRes){lowRes=moving;resize()}
  yaw+=input.lookX+input.turn*dt*1.99;pitch=clamp(pitch+input.lookY,-.228,1.13)
@@ -195,21 +201,23 @@ function update(dt){
  }
  falling(t,pos)
  for(const o of details)o.visible=o.geometry.boundingSphere.center.distanceToSquared(pos)<(lowRes?520:1040)
- const focus=new T.Vector3(pos.x,pos.y+1.29-water*.32,pos.z)
+ const lead=games.playing?2:0
+ const focus=new T.Vector3(pos.x-sin(yaw)*lead,pos.y+1.29-water*.32,pos.z-cos(yaw)*lead)
  const dir=new T.Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
- let safe=4.65
- for(let d=.12;d<4.79;d+=.16){
+ let safe=games.playing?8.6:4.65
+ for(let d=.12;d<safe;d+=.16){
   if(blocked(focus.x+dir.x*d,focus.z+dir.z*d,focus.y+dir.y*d,.29)){safe=d-.17;break}
  }
  dist=safe<dist?safe:Math.min(safe,dist+dt*7)
  camera.position.copy(focus).addScaledVector(dir,Math.max(.035,dist))
  camera.lookAt(focus)
+ games.cameraView(camera,dt)
  player.root.visible=dist>.81
  sky.position.copy(camera.position)
  clouds.position.set(pos.x+sin(t*.016)*5,0,pos.z)
  camera.updateMatrixWorld()
  network?.frame(t,dt,heading,walk)
- stations.frame(t,pos,camera);games.frame()
+ games.frame(t,dt,walk,yaw,camera)
  droppings.frame(pos)
  ui.frame(pos,yaw,t)
 }

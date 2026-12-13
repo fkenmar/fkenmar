@@ -26,7 +26,7 @@ export class CampusRoom {
  players=new Map()
  dirty=new Set()
  sessions=new Map()
- matches=new Matches(this.players,related)
+ matches=new Matches(this.players,related,this.dirty)
  constructor(report,identify){this.report=report;this.identify=identify}
  land(p,index,now){
   const others=[...this.players.values()].filter(q=>q!==p)
@@ -88,13 +88,12 @@ export class CampusRoom {
   const correct=()=>p.socket.send({type:'correct',state:state(p)})
   if(limited(p,'all',75,1000,now))return
   if(msg.type==='arcade'){
-   if(msg.action==='queue'&&limited(p,'queue',5,5000,now))return p.socket.send({type:'arcade',action:'ended',reason:'Wait a few seconds before joining again.'})
-   if(msg.action==='input'&&limited(p,'arcade',22,1000,now))return
+   if(msg.action!=='leave'&&limited(p,'queue',10,5000,now))return p.socket.send({type:'arcade',action:'ended',reason:'Wait a few seconds before joining again.'})
    return this.matches.receive(p,msg,now)
   }
   if(p.match||this.matches.waiting.has(p)){
    if(msg.type==='travel')this.matches.leave(p)
-   else if(msg.type==='move'||msg.type==='poop')return
+   else if(msg.type==='move'&&p.match&&now<p.match.start)return correct()
   }
   switch(msg.type){
    case 'move':{
@@ -137,6 +136,7 @@ export class CampusRoom {
      if(chat)say('Slow down a little. Try again soon.')
      return
     }
+    if(!chat)this.matches.honk(p)
     for(const q of this.players.values()){
      if(!related(p,q)||q.muted.has(p.id)||!closeBy(p,q))continue
      if(!chat){if(q!==p)q.socket.send({type:'honk',id:p.id});continue}
@@ -161,7 +161,7 @@ export class CampusRoom {
    if(!msg.on&&q&&related(p,q)){
     p.socket.send({type:'here',peer:describe(q,p,now)});q.socket.send({type:'here',peer:describe(p,q,now)})
    }
-   if(this.matches.waiting.size)this.matches.announce()
+   if(this.matches.waiting.size||this.matches.active.size)this.matches.announce()
    return p.socket.send({type:'blocks',blocks:[...p.blocks]})
   }
   if(!q||!related(p,q))return

@@ -1,225 +1,265 @@
-import {venues,atVenue,distanceTo,readyMs,roundMs,lanes,ringTime,tray,deal,freshBoard,advance,play} from '../shared/arcade.js'
-import {art,badges,cards} from './arcade-art'
+import {venues,local,atVenue,distanceTo,landing,readyMs,roundMs,hoops,nest,advance,honkAt,freshGame,target} from '../shared/arcade.js'
+import {art,badges} from './arcade-art'
 import {icon} from './icons'
 import './arcade.css'
 
 const $=id=>document.getElementById(id)
-const hints=['Tap bagels +5  ·  Avoid peppers −5','Tap a lane or use ← →  ·  Ring +10  ·  Buoy −5','Match two cards +10  ·  Clear the board for a bonus']
-const best=[0,0,0]
-const stamp=()=>performance.now()
-const button=(id,label,style='')=>'<button id="'+id+'" class="'+style+'">'+label+'</button>'
-const heading=(game,title)=>'<div class="gameMedal">'+art(badges[game])+'</div><small>'+venues[game].place+'</small><h2 id="arcadeTitle">'+title+'</h2>'
-export function createArcade({ui,network={},reset,pos}){
+const set=(id,value)=>{if($(id).textContent!==String(value))$(id).textContent=value}
+const clock=()=>performance.now()
+const short=['Dribble the ball. Honk to shoot!','Swim through the gold hoops in order.','Honk to gather goslings. Lead them to the nest.']
+export function createArcade({ui,network={},pos,place,stations}){
  const dialog=$('arcade'),content=$('arcadeContent'),near=$('playHere'),launcher=$('gamesButton')
- let game=0,mode='',openings=[],closest=-1,board,seed,match,start,other,opponent,interval,painted,feedback
+ const fields=[],score=$('fieldScore'),start=$('fieldStart')
+ let statuses=[],lobby=-1,waiting=-1,playing=-1,watching=-1,closest=-1,localRound,view=-1,pending=-1
+ let lastScore='',lastEvent=0,celebration,celebrateUntil=0,track
  launcher.insertAdjacentHTML('afterbegin',art('pad'))
  $('exitArcade').innerHTML=icon('x')
- function send(data){return network.arcade(data)}
+ $('closeStart').innerHTML=icon('x')
+ $('stopPlay').innerHTML=icon('x')
  function offers(){
-  launcher.classList.toggle('available',openings.length>0)
-  if(mode==='directory')venues.forEach((v,i)=>{
-   const el=$('venue'+i)
-   el.querySelector('em').textContent=openings.includes(i)?'Opponent waiting':atVenue(pos,i)?'Play here':'Travel & play'
-   el.classList.toggle('available',openings.includes(i))
+  launcher.classList.toggle('available',statuses.some(s=>s==='open'||s==='live'))
+  $('map').dataset.live=venues.map((_,i)=>statuses[i]==='live'?i:'').join('')
+  if(dialog.open)venues.forEach((v,i)=>{
+   const el=$('venue'+i),status=statuses[i]
+   el.querySelector('em').textContent=status==='live'?'● Live · Watch now':status==='open'?'Opponent waiting':status==='busy'?'In use':'Visit & play'
+   el.classList.toggle('available',status==='live'||status==='open')
   })
-  if(mode==='lobby'&&$('duel')){
-   $('duel').disabled=!network.publicRoom
-   $('duel').textContent=openings.includes(game)?'Join opponent':'Find opponent'
-   $('matchHint').textContent=network.publicRoom?'Match with someone in this room.':'Join a multiplayer room to play head-to-head.'
-  }
+  if(lobby<0)return
+  const state=statuses[lobby],busy=state==='busy',open=state==='open',live=state==='live'
+  $('practice').hidden=open||live||busy
+  $('duel').hidden=!network.publicRoom||live||busy
+  set('duel',open?'Join opponent':'Find opponent')
+  $('watch').hidden=!live
+  set('fieldIntro',busy?'There’s a round here already. Try another field.':live?'A round is in progress. Watch from the sideline or walk around.':venues[lobby].goal)
  }
- function show(next,html){
-  clearInterval(interval)
-  mode=next;dialog.dataset.mode=mode
-  dialog.style.setProperty('--game',venues[game].color)
-  ui.dismiss();near.hidden=true
-  content.innerHTML=html
-  if(!dialog.open)dialog.showModal()
-  dialog.scrollTop=0
-  $('exitArcade').setAttribute('aria-label',next==='round'?'Leave round':'Close games')
-  dialog.focus({preventScroll:true})
+ function closeLobby(){
+  start.hidden=true;lobby=-1
  }
- function dismiss(){
-  if(match||mode==='waiting')send({action:'leave'})
-  match=null;mode='';clearInterval(interval);ui.release();dialog.close()
+ function leave(){
+  if((playing>=0&&!localRound)||waiting>=0||pending>=0)network.arcade?.({action:'leave'})
+  if(playing>=0)fields[playing]=null
+  playing=waiting=watching=pending=-1;localRound=null
+  $('fieldWaiting').hidden=true
+  closeLobby();ui.release()
  }
+ function dismiss(){dialog.close();ui.release()}
  $('exitArcade').onclick=dismiss
  dialog.oncancel=e=>{e.preventDefault();dismiss()}
  function directory(){
-  show('directory','<div class="arcadeHeading">'+art('pad')+'<div><small>UB North Campus</small><h2 id="arcadeTitle">Campus Arcade</h2></div></div>'+
-   '<p>Pick a spot to play solo or race another goose.</p><div class="gameList">'+venues.map((v,i)=>
-    '<button id="venue'+i+'" style="--game:'+v.color+'"><span>'+art(badges[i])+'</span><div><small>'+v.place+'</small><strong>'+v.name+'</strong><em></em></div>'+icon('right')+'</button>').join('')+'</div>')
+  if(playing>=0||waiting>=0||pending>=0)return
+  watching=-1;closeLobby();ui.dismiss();near.hidden=true
+  content.innerHTML='<div class="arcadeHeading">'+art('pad')+'<div><small>UB North Campus</small><h2 id="arcadeTitle">Campus games</h2></div></div>'+
+   '<p>Play as your goose or watch a live round.</p><div class="gameList">'+venues.map((v,i)=>
+    '<button id="venue'+i+'" style="--game:'+v.color+'"><span>'+art(badges[i])+'</span><div><small>'+v.place+'</small><strong>'+v.name+'</strong><em></em></div>'+icon('right')+'</button>').join('')+'</div>'
   venues.forEach((v,i)=>$('venue'+i).onclick=()=>visit(i))
-  offers()
+  dialog.showModal();offers()
  }
- function visit(i){
+ function showStart(i){
+  near.hidden=true;lobby=i
+  set('fieldName',venues[i].name)
+  $('fieldIcon').innerHTML=art(badges[i]);$('fieldIcon').style.background=venues[i].color
+  start.hidden=false;offers()
+ }
+ function visit(i,walked=false){
   if(!venues[i])return
-  game=i
-  if(!atVenue(pos,game))reset(venues[game].spot)
-  lobby()
- }
- function lobby(){
-  const v=venues[game]
-  match=null
-  show('lobby',heading(game,v.name)+'<p>'+v.goal+'</p><div class="rulesLine">24 seconds · Best this visit <b>'+best[game]+'</b></div>'+
-   button('practice','Play solo','primary')+button('duel','Find opponent','secondary')+
-   '<div id="matchHint"></div>'+button('allGames','All games','plain'))
-  $('practice').onclick=()=>begin({seed:Math.floor(Math.random()*0xffffffff),delay:readyMs})
-  $('duel').onclick=queue
-  $('allGames').onclick=directory
-  offers()
- }
- function queue(){
-  if(!network.publicRoom||!send({action:'queue',game})){ended('Reconnect to find another player.');return}
-  show('waiting',heading(game,venues[game].name)+'<div class="searching">Finding an opponent…</div><p>Another player can join from Games anywhere in this room.</p>'+button('stopQueue','Cancel search','secondary'))
-  $('stopQueue').onclick=()=>{send({action:'leave'});lobby()}
- }
- function ended(reason){
-  match=null
-  show('ended',heading(game,'Round closed')+'<p id="reasonText"></p>'+button('again','Back to game','primary')+button('allGames','All games','plain'))
-  $('reasonText').textContent=reason
-  $('again').onclick=lobby;$('allGames').onclick=directory
- }
- function begin(event){
-  match=event.match;seed=event.seed;opponent=event.opponent;other=0
-  start=stamp()+event.delay;board=freshBoard();painted='';feedback=-1
-  show('round','<div class="roundTitle"><h2 id="arcadeTitle">'+venues[game].name+'</h2></div>'+
-   '<div class="scorebar"><div>You <b id="myScore">0</b></div><time id="gameTime">24s</time><div><span id="opponent"></span><b id="otherScore">0</b></div></div>'+
-   '<div class="clockRail"><i id="timeLeft"></i></div><div id="boardWrap"><div id="gameBoard" class="'+venues[game].kind+'"></div><div id="countIn"></div><span id="pointFlash"></span></div>'+
-   '<div class="gameHelp">'+hints[game]+'</div>')
-  $('opponent').textContent=match?opponent:'Best'
-  $('otherScore').textContent=match?0:best[game]
-  const boardEl=$('gameBoard')
-  for(let i=0;i<[9,3,12][game];i++){
-   const b=document.createElement('button')
-   b.setAttribute('aria-label','Slot '+(i+1))
-   b.onclick=()=>input(i)
-   boardEl.append(b)
-  }
-  if(game===1){
-   for(let i=0;i<6;i++){
-    const token=document.createElement('i')
-    token.innerHTML=art(i%2?'buoy':'ring')
-    boardEl.append(token)
+  if(playing>=0||waiting>=0||pending>=0)leave()
+  dismiss();ui.dismiss();closeLobby();watching=-1
+  if(!walked){
+   if(network.publicRoom){
+    if(!network.arcade({action:'visit',game:i}))ui.toast('Waiting for campus to reconnect')
+    return
    }
-   boardEl.insertAdjacentHTML('beforeend','<div id="swimmer">'+art('goose')+'</div>')
-   ;['Left','Center','Right'].forEach((name,i)=>boardEl.children[i].setAttribute('aria-label',name+' lane'))
+   place(landing(i),-1)
   }
-  interval=setInterval(tick,33)
-  tick()
+  if(statuses[i]==='live')watching=i
+  else showStart(i)
  }
- function input(cell){
-  const ms=stamp()-start
-  if(mode!=='round'||ms<0||ms>=roundMs)return
-  if(match)send({action:'input',match,cell,turn:board.turn})
-  play(game,seed,board,ms,cell,board.turn)
-  tick()
+ function play(action){
+  const game=lobby
+  if(game<0)return
+  closeLobby();ui.release()
+  if(network.publicRoom){
+   if(network.arcade({action,game}))pending=game
+   else ui.toast('Waiting for campus to reconnect')
+  }else if(!network.multiplayer&&action==='solo'){
+   playing=game
+   place(landing(game,0),0)
+   localRound={game,id:clock(),seat:0,state:freshGame(game,1),roster:[{name:'You'}],start:clock()+readyMs}
+   fields[game]=localRound
+  }else ui.toast('Waiting for campus to reconnect')
  }
- function tick(){
-  const elapsed=stamp()-start,ms=Math.max(0,elapsed)
-  if(ms>=roundMs&&!match){advance(game,seed,board,roundMs);finish();return}
-  if(ms>roundMs+5000){send({action:'leave'});ended('The room did not respond. Try again.');return}
-  advance(game,seed,board,ms)
-  const cover=$('countIn')
-  cover.hidden=elapsed>=0&&elapsed<roundMs
-  if(!cover.hidden)cover.textContent=elapsed<0?Math.ceil(-elapsed/1000):'Scoring…'
-  $('gameTime').textContent=Math.max(0,Math.ceil((roundMs-ms)/1000))+'s'
-  $('timeLeft').style.transform='scaleX('+Math.max(0,1-ms/roundMs)+')'
-  $('myScore').textContent=board.score
-  if(match)$('otherScore').textContent=other
-  // A predicted move and its server confirmation should chime only once.
-  const action=[board.score,board.hit,board.delta,board.found].join('/')
-  if(board.at>=0&&action!==feedback){
-   feedback=action
-   if(board.delta){
-    const flash=$('pointFlash')
-    flash.textContent=(board.delta>0?'+':'')+board.delta
-    flash.style.background=board.delta>0?'#087858':'#bd3546'
-    flash.animate?.([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-25px)'}],550)
-    ui.chime(board.delta>0)
-   }
-  }
-  const tiles=$('gameBoard').children
-  if(game===1){
-   $('swimmer').style.left=(board.lane+.5)*100/3+'%'
-   for(let i=0;i<3;i++){
-    const row=i+board.turn,path=lanes(seed,row)
-    tiles[i].classList.toggle('current',i===board.lane)
-    for(let j=0;j<2;j++){
-     const obj=tiles[3+i*2+j]
-     obj.style.left=(path[j]+.5)*100/3+'%'
-     obj.style.top=(80-(ringTime(row)-ms)*.048)+'%'
+ function finish(m,reason,scores){
+  const winner=scores[1]===scores[0]?'Tie game':scores.length===2?m.roster[scores[0]>scores[1]?0:1].name+' wins!':
+   scores[0]===target(m.game,1)?'Challenge complete!':'Time’s up!'
+  const title=reason||winner+'  ·  '+scores.join(' – ')
+  const mine=m.seat>=0
+  if(mine||watching===m.game){
+   playing=watching=-1;localRound=null;ui.release()
+   showStart(m.game);set('fieldName',title)
+   if(!reason)ui.chime(true)
+  }else if(view===m.game)ui.toast(title)
+  fields[m.game]=null
+ }
+ function message(e){
+  const i=e.game
+  if(e.action==='fields'){
+   statuses=e.games
+   statuses.forEach((s,j)=>{
+    if(s!=='live'){
+     fields[j]=null
+     if(watching===j)watching=-1
     }
+   })
+   offers();return
+  }
+  if(e.action==='offline'){
+   statuses=[];fields.length=0;leave();offers();return
+  }
+  if(e.action==='ended'){
+   waiting=pending=-1;$('fieldWaiting').hidden=true;ui.toast(e.reason);return
+  }
+  if(e.action==='arrive'){
+   place(e,e.seat)
+   if(e.seat<0){
+    if(statuses[i]==='live')watching=i
+    else showStart(i)
    }
    return
   }
-  const state=[board.turn,board.first,board.second,board.found].join('/')
-  if(state===painted)return
-  painted=state
-  const layout=game===0?tray(seed,board.turn):deal(seed,board.turn)
-  for(let i=0;i<tiles.length;i++){
-   const tile=tiles[i],found=board.found&(1<<i)
-   if(game===0){
-    const index=layout.indexOf(i),food=index<2?'bagel':'pepper'
-    tile.className=found||index>2?'empty':food
-    tile.innerHTML=tile.className==='empty'?'':art(food)
-    tile.setAttribute('aria-label',tile.className)
-   }else{
-    const face=found||i===board.first||i===board.second
-    tile.className=found?'found':face?'face':'back'
-    tile.innerHTML=face?art(cards[layout[i]]):'<span>?</span>'
-    tile.setAttribute('aria-label',face?cards[layout[i]]:'Card '+(i+1))
+  if(e.action==='waiting'){
+   waiting=i;pending=-1
+   set('searchText','Looking for a '+venues[i].name+' opponent…')
+   $('fieldWaiting').hidden=false;return
+  }
+  if(e.action==='state'){
+   if(e.seat>=0&&playing!==i&&waiting!==i&&pending!==i)return
+   fields[i]=e
+   if(e.seat>=0&&playing!==i){
+    dismiss();ui.dismiss();closeLobby();$('fieldWaiting').hidden=true
+    pending=waiting=watching=-1;playing=i
+   }
+   return
+  }
+  const m=fields[i]
+  if(e.action==='finish'&&m?.id===e.id)finish(m,e.reason,e.scores)
+ }
+ function actor(m,j){
+  if(m.seat===j)return pos
+  return network.peer?.(m.roster[j].id)?.root.position
+ }
+ function objective(m){
+  const s=m.state,i=m.game,seat=m.seat,p=local(pos,i)
+  if(i===0)return {dest:s.ball,hint:distanceTo(p,s.ball)<=3.4?'Honk now to shoot!':'Chase the ball · Honk to shoot'}
+  if(i===1)return {dest:hoops[s.scores[seat]],hint:'Swim through hoop '+Math.min(7,s.scores[seat]+1)+' of 7'}
+  const count=s.birds.filter(b=>b.owner===seat&&!b.home).length
+  const nearest=s.birds.filter(b=>b.owner<0).sort((a,b)=>distanceTo(a,p)-distanceTo(b,p))[0]
+  if(count)return {dest:nest,hint:count+' following · Lead them to the nest'}
+  return {dest:nearest,hint:!nearest?'Waiting for the flock':distanceTo(p,nearest)<=5.6?'Honk now to call the goslings!':'Move closer and honk'}
+ }
+ function hud(m,yaw){
+  const {state:s,roster,seat,game:i}=m,mine=seat>=0,watch=watching===i
+  const key=[m.id,seat,watch,...s.scores].join('/')
+  if(key!==lastScore){
+   lastScore=key
+   score.dataset.mode=mine?'playing':watch?'watching':'nearby'
+   set('fieldTitle',(mine?'':watch?'WATCHING · ':'LIVE · ')+venues[i].name)
+   for(const j of [0,1]){
+    set('player'+j,roster[j]?seat===j?'You':roster[j].name:'Target')
+    set('score'+j,s.scores[j]??target(i,roster.length))
+   }
+   $('stopPlay').hidden=!mine&&!watch
+   $('stopPlay').setAttribute('aria-label',mine?'Leave game':'Stop watching')
+   $('watchHere').hidden=mine||watch
+  }
+  const pre=s.elapsed<0
+  set('timeLeft',pre?'Ready':Math.max(0,Math.ceil((roundMs-s.elapsed)/1000))+'s')
+  const count=$('fieldCount')
+  count.hidden=!pre&&s.elapsed>=710
+  if(!count.hidden)set('fieldCount',pre?Math.ceil(-s.elapsed/1000):'GO!')
+  if(s.event!==lastEvent){
+   lastEvent=s.event
+   const msg={goal:'GOAL!',miss:'Own goal!',home:'Home safe!',follow:'Follow me!',gate:'Through!'}[s.kind]
+   if(msg&&s.elapsed-s.at<500){
+    celebrateUntil=clock()+920;celebration=msg
+    ui.chime(s.kind!=='miss')
    }
   }
- }
- function finish(){
-  const score=board.score,duel=!!match
-  const title=duel?(other===score?'A tie!':score>other?'You win!':'Good game!'):score>best[game]?'New best!':'Time’s up!'
-  best[game]=Math.max(best[game],score)
-  match=null
-  show('result','<div class="gameMedal">'+art('trophy')+'</div><small>'+venues[game].name+'</small><h2 id="arcadeTitle">'+title+'</h2>'+
-   '<div class="finalScores"><div>You <strong>'+score+'</strong></div><div><span id="finalOther"></span><strong>'+(duel?other:best[game])+'</strong></div></div>'+
-   button('again',duel?'Find another match':'Play again','primary')+button('allGames','All games','secondary')+button('backCampus','Back to campus','plain'))
-  $('finalOther').textContent=duel?opponent:'Best this visit'
-  $('again').onclick=duel?queue:()=>begin({seed:Math.floor(Math.random()*0xffffffff),delay:readyMs})
-  $('allGames').onclick=directory;$('backCampus').onclick=dismiss
- }
- function message(event){
-  if(event.action==='offline'){openings=[];offers();return}
-  if(event.action==='openings'){openings=event.games;offers();return}
-  if(event.action==='ended'&&(match||mode==='waiting')){ended(event.reason);return}
-  if(mode==='waiting'&&event.action==='start'&&event.game===game){begin(event);return}
-  if(!match||mode!=='round'||match!==event.match)return
-  if(event.action==='score'||event.action==='result'){
-   board=event.board;other=event.other
-   if(event.action==='result')finish()
-   else tick()
+  const cue=$('goalHint'),arrow=$('direction')
+  cue.hidden=!mine&&!watch
+  if(cue.hidden)return
+  const {hint,dest}=mine?objective(m):{}
+  const feedback=clock()<celebrateUntil
+  set('objective',feedback?celebration:watch?'Sideline view · Tap × to return':pre?short[i]:hint)
+  arrow.hidden=!dest||feedback||pre
+  if(!arrow.hidden){
+   const d=local(pos,i)
+   const a=Math.atan2(dest.x-d.x,d.z-dest.z)+yaw
+   arrow.style.transform='rotate('+a+'rad)'
   }
  }
+ function frame(t,dt,walk,yaw,camera){
+  const solo=localRound
+  if(solo){
+   const prev=solo.state.event
+   advance(solo.state,[{x:pos.x,z:pos.z,walk}],clock()-solo.start)
+   if(solo.state.kind==='reset'&&prev!==solo.state.event)place(landing(solo.game,0),0)
+   if(solo.state.done||!atVenue(pos,solo.game))finish(solo,solo.state.done?'':'Left the playing area',solo.state.scores)
+  }
+  stations.frame(t,dt,pos,camera,fields,actor)
+  if(lobby>=0&&!atVenue(pos,lobby))closeLobby()
+  const next=playing>=0?playing:watching>=0?watching:fields.findIndex((m,i)=>m&&atVenue(pos,i))
+  if(next!==view){view=next;lastScore='';lastEvent=0;celebrateUntil=0}
+  const m=fields[view]
+  document.body.classList.toggle('onField',playing>=0||watching>=0)
+  document.body.classList.toggle('spectating',watching>=0)
+  score.hidden=!m||lobby>=0
+  if(!score.hidden)hud(m,yaw)
+  closest=venues.findIndex((v,i)=>atVenue(pos,i)&&(!i||i===2||distanceTo(v,pos)<17))
+  near.hidden=closest<0||!!m||lobby>=0||waiting>=0||pending>=0||network.typing
+  if(!near.hidden&&near.dataset.game!==String(closest)){
+   near.dataset.game=closest
+   near.innerHTML=art(badges[closest])+'Play '+venues[closest].name+' <kbd>R</kbd>'
+  }
+ }
+ function cameraView(camera,dt){
+  const m=fields[watching]
+  if(!m){track=null;return false}
+  const v=venues[watching],p=actor(m,0),q=m.roster[1]?actor(m,1):p
+  if(!p||!q)return false
+  const b=m.state.ball,bx=b?v.x+b.x:p.x,bz=b?v.z+b.z:p.z
+  const x=(Math.min(p.x,q.x,bx)+Math.max(p.x,q.x,bx))/2
+  const z=(Math.min(p.z,q.z,bz)+Math.max(p.z,q.z,bz))/2
+  const span=Math.max(distanceTo(p,q),Math.hypot(p.x-bx,p.z-bz),Math.hypot(q.x-bx,q.z-bz))
+  const width=Math.min(1,camera.aspect)*Math.tan(camera.fov*Math.PI/360)
+  const k=Math.max(1,Math.min(1.65,1/camera.aspect),(span*.6+2.2)/(12*width))
+  if(track?.id!==m.id)track={id:m.id,x,z,k}
+  const ease=1-Math.exp(-dt*9)
+  track.x+=(x-track.x)*ease;track.z+=(z-track.z)*ease
+  track.k+=(k-track.k)*ease
+  camera.position.set(track.x+10*track.k,7*track.k,track.z+5*track.k)
+  camera.lookAt(track.x,.65,track.z)
+  return true
+ }
+ $('closeStart').onclick=closeLobby
+ $('practice').onclick=()=>play('solo')
+ $('duel').onclick=()=>play('queue')
+ $('watch').onclick=()=>{watching=lobby;closeLobby()}
+ $('watchHere').onclick=()=>{watching=view;ui.release()}
+ $('stopPlay').onclick=$('stopQueue').onclick=leave
  launcher.onclick=directory
- near.onclick=()=>{if(closest!==-1)visit(closest)}
+ near.onclick=()=>{if(closest>=0)visit(closest,true)}
  $('map').addEventListener('venue',e=>visit(e.detail))
  window.addEventListener('keydown',e=>{
-  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
-  if(dialog.open){
-   if(mode!=='round')return
-   if(game===1&&['ArrowLeft','KeyA','KeyD','ArrowRight'].includes(e.code)){
-    e.preventDefault()
-    input(Math.min(2,Math.max(0,board.lane+(['KeyA','ArrowLeft'].includes(e.code)?-1:1))))
-   }else if(e.code.startsWith('Digit'))input(Number(e.code.slice(-1))-1)
-   return
-  }
-  if(ui.paused||network.typing||document.body.classList.contains('dressing')||document.querySelector('dialog[open]'))return
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||ui.paused||network.typing||document.body.classList.contains('dressing'))return
   if(e.code==='KeyG')directory()
-  if(e.code==='KeyR'&&closest!==-1)visit(closest)
+  if(e.code==='KeyR'&&!near.hidden)near.click()
  })
- function frame(){
-  const i=venues.findIndex(v=>distanceTo(pos,v)<=7)
-  if(i!==closest){
-   closest=i
-   if(i!==-1)near.innerHTML=art(badges[i])+'Play '+venues[i].name+' <kbd>R</kbd>'
-  }
-  near.hidden=i===-1||network.typing
+ return {frame,message,cameraView,
+  get playing(){return playing>=0},
+  get watching(){return watching>=0},
+  get frozen(){return pending>=0||watching>=0||fields[playing]?.state.elapsed<0},
+  honk(){if(localRound)honkAt(localRound.state,0,pos)},
+  travel(){if(playing>=0||waiting>=0||watching>=0||pending>=0)leave();closeLobby()},
+  close(){leave();dismiss();near.hidden=true;statuses=[];fields.length=0;stations.hide()}
  }
- return {frame,message,close(){if(dialog.open)dismiss();near.hidden=true;openings=[];offers()}}
 }

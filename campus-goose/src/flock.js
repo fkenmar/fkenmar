@@ -80,14 +80,16 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
     clear()
     me={...msg.self,label:nameplate(msg.self,true)}
     for(const peer of msg.peers)here(peer)
-    arcadeMessage({action:'openings',games:msg.games??[]})
+    arcadeMessage({action:'fields',games:msg.games??[]})
     if(rejoining){correct(me);ui.toast('Back on campus')}
     else enter(profile,me)
     ui.cooldown(msg.cooldown)
     panel.begin(me,msg.capacity);panel.preferences(msg)
     break
    }
-   case 'arcade':arcadeMessage(msg);break
+   case 'arcade':
+    if(msg.action==='arrive'){landings=0;lastState=''}
+    arcadeMessage(msg);break
    case 'duplicateTab':
     // A duplicated browser tab inherits a copy of the original sessionStorage.
     // Give the second tab its own guest key without disconnecting the first.
@@ -267,6 +269,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   get multiplayer(){return running},
   poop(){return !!me&&send({type:'poop'})},
   honk(){if(me)send({type:'honk'})},
+  peer:id=>peers.get(id),
   markers:()=>[...peers.values()]
  }
 }
