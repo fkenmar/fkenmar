@@ -1,3 +1,4 @@
+import {venues} from '../shared/arcade.js'
 import {TAU,sin,cos} from './kit'
 import {data,structures,stops,feathers,places} from './land'
 function disc(c,x,z,r,color){
@@ -33,11 +34,29 @@ function feather(c,x,z,s){
  c.strokeStyle='#ffffc6';c.lineWidth=.135;c.beginPath();c.moveTo(0,1.29);c.lineTo(0,-.67);c.stroke();c.restore()
 }
 export function setupMap(){
+ let targets=[],selected
+ const readout=document.getElementById('mapReadout')
+ const hint='Tap a player marker or a game.'
+ function select(group){
+  selected=group?.geese[0].id
+  const names=group?group.geese.map(p=>p.name).join(' · '):hint
+  if(readout.textContent!==names)readout.textContent=names
+ }
+
+ const map=document.getElementById('map')
+ map.onclick=e=>{
+  const r=map.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top
+  const hit=targets.map(p=>({...p,d:Math.hypot(x-p.x,y-p.y)})).sort((a,b)=>a.d-b.d)[0]
+  if(!hit||hit.d>19)return
+  if(hit.game!=null)map.dispatchEvent(new CustomEvent('venue',{detail:hit.game}))
+  else select(hit)
+ }
  const bg=document.createElement('canvas');bg.width=4000;bg.height=3500
  const ctx=bg.getContext('2d');ctx.translate(2000,2450);ctx.scale(2,2);landscape(ctx)
  return function draw(id,pos,yaw,got,players=[]){
   const mini=id==='mini',canvas=document.getElementById(id),c=canvas.getContext('2d')
   const scale=mini?3.25:.773
+  c.textBaseline='alphabetic'
   c.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2)
   c.translate(mini?-pos.x:19,mini?-pos.z:440)
   c.fillStyle='#95b970';c.fillRect(-1300,-1550,2550,2400)
@@ -58,13 +77,73 @@ export function setupMap(){
    c.fillStyle='#214262';c.font='900 33px "Nunito Variable"';c.fillText('N',732,-1080)
   }
   feathers.forEach(([x,z],i)=>{if(!got.has(i))feather(c,x,z,mini?6.1:18)})
-  for(const {x,z} of players){
-   disc(c,x,z,mini?2.1:9,'#fff')
-   disc(c,x,z,mini?1.45:6,'#d02d72')
+  // Draw in CSS pixels. The same pin stays legible at every canvas size.
+  const width=canvas.clientWidth||canvas.width,height=width*canvas.height/canvas.width
+  const ratio=canvas.width/width,k=scale/ratio
+  c.setTransform(ratio,0,0,ratio,0,0)
+  const project=({x,z})=>({x:width/2+(x+(mini?-pos.x:19))*k,y:height/2+(z+(mini?-pos.z:440))*k})
+  const me=project(pos)
+  const within=({x,y},r)=>mini?Math.hypot(x-me.x,y-me.y)<width/2-r:x>=r&&x<width-r&&y>=r&&y<height-r
+  const occupied=[{...me,r:mini?6:9}]
+  const pins=[]
+  function marker(point,r){
+   let {x,y}=point
+   const clear=(a,b)=>within({x:a,y:b},r)&&occupied.every(o=>Math.hypot(o.x-a,o.y-b)>=o.r+r+2)
+   if(!clear(x,y)){
+    outer:for(const d of [r*2+4,r*3+6,r*4+8])for(let i=0;i<16;i++){
+     const a=point.x+d*cos(i*TAU/16),b=point.y+d*sin(i*TAU/16)
+     if(clear(a,b)){x=a;y=b;break outer}
+    }
+    c.strokeStyle='#172941';c.lineWidth=2;c.beginPath();c.moveTo(point.x,point.y);c.lineTo(x,y);c.stroke()
+   }
+   occupied.push({x,y,r})
+   disc(c,x,y,r+1,'#142843');disc(c,x,y,r-.4,'#fff')
+   return {x,y}
   }
-  c.translate(pos.x,pos.z);c.rotate(-yaw)
-  c.scale(mini?3.35:9,mini?3.35:9)
-  c.fillStyle='#006bf0';c.strokeStyle='#fff';c.lineJoin='round';c.lineWidth=.72;c.shadowBlur=6;c.shadowColor='#0d224e'
-  c.beginPath();c.moveTo(0,-3.25);c.lineTo(2.18,2.27);c.lineTo(0,1.35);c.lineTo(-2.18,2.27);c.closePath();c.stroke();c.shadowBlur=0;c.fill()
+  const groups=[]
+  for(const p of players){
+   let {x,y}=project(p)
+   if(mini){
+    const d=Math.hypot(x-me.x,y-me.y)
+    if(d>width/2)continue
+    if(d>width/2-8){x=me.x+(x-me.x)*(width/2-8)/d;y=me.y+(y-me.y)*(width/2-8)/d}
+   }
+   const near=groups.find(g=>Math.hypot(x-g.x,y-g.y)<(mini?13:20))
+   if(near)near.geese.push(p)
+   else groups.push({x,y,geese:[p]})
+  }
+  for(const group of groups){
+   const n=group.geese.length,r=n>1?(mini?9:11):(mini?6:8)
+   const {x,y}=marker(group,r)
+   disc(c,x,y,r-2,n>1?'#bb1753':'#f82175')
+   if(n>1){
+    c.textAlign='center';c.textBaseline='middle';c.font='1000 '+(mini?9:12)+'px "Nunito Variable"'
+    c.fillStyle='white';c.fillText(String(n),x,y+.5,2*r-5)
+   }
+   pins.push({x,y,geese:group.geese})
+  }
+  venues.forEach((v,game)=>{
+   const point=project(v),r=mini?7:11
+   if(!within(point,r))return
+   const {x,y}=marker(point,r)
+   disc(c,x,y,r-1.7,'#1250b5')
+   c.save();c.translate(x,y);c.scale(r/11,r/11);c.fillStyle='white'
+   c.beginPath();c.roundRect(-7,-4.5,14,9,3.2);c.fill()
+   c.fillStyle='#1250b5';c.fillRect(-5,-.7,4,1.4);c.fillRect(-3.7,-2,1.4,4)
+   disc(c,2,1,1.2,'#1250b5');disc(c,4.5,-1,1.2,'#1250b5');c.restore()
+   pins.push({x,y,game})
+  })
+  if(!mini){
+   targets=pins
+   if(!readout.textContent)select(null)
+   if(selected)select(groups.find(g=>g.geese.some(p=>p.id===selected)))
+   const label=players.length+(players.length===1?' other goose':' other geese')
+   const count=document.getElementById('mapPopulation')
+   if(count.textContent!==label)count.textContent=label
+  }
+  c.save();c.translate(me.x,me.y);c.rotate(-yaw)
+  c.scale(mini?2.2:3,mini?2.2:3)
+  c.fillStyle='#006bf0';c.strokeStyle='#fff';c.lineJoin='round';c.lineWidth=.72;c.shadowBlur=4;c.shadowColor='#0d224e'
+  c.beginPath();c.moveTo(0,-3.25);c.lineTo(2.18,2.27);c.lineTo(0,1.35);c.lineTo(-2.18,2.27);c.closePath();c.stroke();c.fill();c.restore()
  }
 }

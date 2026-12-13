@@ -1,0 +1,117 @@
+.paper{color:#143351;background:#fffdf4;max-width:calc(100vw - 24px);width:395px;text-align:center;border-radius:30px;box-shadow:0 6px 0 #142d49,0 14px 32px #03142540;padding:26px 25px 19px;border:3px solid #163754;max-height:93dvh;overflow:auto}
+.paper,.paper *{touch-action:pan-y}
+.paper::backdrop{background:#081d3a8f;backdrop-filter:blur(5px)}
+.paper .dismiss{display:grid;place-items:center;width:33px;height:33px;position:absolute;top:14px;right:14px;background:#e0eaf2;border-radius:50%}
+.paper svg{width:20px;height:20px}
+.paper h2{font:600 31px/1.05 Fredoka;margin:8px 0}
+.paper p{color:#52677d;font:750 15px/1.4 'Nunito Variable';margin:10px 0 17px}
+.paper button:not(.dismiss){border-radius:16px;padding:12px;font-size:16px;width:100%;font-weight:900}
+.paper button:disabled{opacity:.5}
+#gamesButton,#playHere{display:flex;gap:8px;align-items:center;justify-content:center;height:var(--size);background:#1464c5;color:white;border:2px solid #fff;border-radius:32px;box-shadow:0 3px #142e4b,0 6px 12px #071c3930,inset 0 3px #ffffff33;font:600 clamp(17px,1.4vw,22px) Fredoka;padding:0 13px}
+#gamesButton svg,#playHere svg{width:30px}
+#gamesButton kbd,#playHere kbd{font-size:13px;margin:0 0 2px}
+#gamesButton.available:after{content:'';width:11px;height:11px;background:#74ffac;border:2px solid white;border-radius:50%;position:absolute;right:0;top:-6px}
+#gamesButton{position:relative}
+#playHere{position:fixed;left:50%;translate:-50% 0;bottom:17%;white-space:nowrap;padding:0 18px;background:#102f52}
+.socialOpen #playHere,body:has(#veil:not([hidden])) #playHere{display:none}
+#arcade{width:435px;padding:26px;scrollbar-width:thin}
+#arcade:focus{outline:none}
+#arcade .dismiss{z-index:2}
+#arcade #arcadeContent button{padding:0}
+#arcade small{display:block;color:#3a6180;font:1000 12px 'Nunito Variable';letter-spacing:.09em;text-transform:uppercase}
+#arcadeTitle{margin:3px 0;font-size:32px}
+.arcadeHeading{display:flex;align-items:center;gap:11px;text-align:left}
+#arcade .arcadeHeading svg{background:#cbe9ff;border-radius:22px;padding:4px;width:60px;height:60px}
+#arcade .gameList{display:grid;gap:12px}
+#arcade .gameList button{display:grid;grid-template-columns:70px 1fr 25px;align-items:center;text-align:left;gap:12px;border:2px solid #142e4b;background:white;padding:10px!important;border-radius:21px;box-shadow:0 3px #142e4b}
+#arcade .gameList button:hover{filter:none;background:#fff5cf}
+#arcade .gameList button>span,.gameMedal{display:grid;place-items:center;background:var(--game);border-radius:17px;width:70px;height:70px;box-shadow:inset 0 -5px #11294524}
+#arcade .gameList span svg,#arcade .gameMedal svg{width:86%;height:86%;filter:drop-shadow(0 3px 0 #17365329)}
+#arcade .gameList strong{display:block;font:600 23px/1.25 Fredoka}
+#arcade .gameList em{font:900 13px 'Nunito Variable';color:#1362b6}
+#arcade .gameList button.available em{color:#00754c}
+#arcade button:focus-visible{outline:3px solid #1464c5;outline-offset:3px}
+#arcade .gameMedal{width:94px;height:94px;border-radius:28px;margin:0 auto 12px}
+#arcade .rulesLine,#arcade .searching,#arcade .finalScores{background:#e4f1fc;color:#173d63;font-size:15px;font-weight:850;padding:11px;border-radius:15px;margin:13px 0}
+#arcade .finalScores{display:grid;grid-template-columns:1fr 1fr;overflow-wrap:anywhere}
+#arcade .finalScores strong{display:block;font:600 39px Fredoka}
+#arcade .finalScores div+div{border-left:1px solid #b3cde0}
+#arcade #arcadeContent button:is(.primary,.secondary,.plain){padding:11px;font:600 21px Fredoka;margin:6px 0}
+#arcade .primary,#arcade .secondary{color:#132c4a;background:#ffda4d;box-shadow:0 3px #17334e;border:2px solid #17334e}
+#arcade .secondary{background:#e0eeff}
+#arcade #arcadeContent button.plain{color:#375473;font:900 15px 'Nunito Variable';margin-bottom:0}
+#matchHint,.gameHelp{font:800 13px/1.35 'Nunito Variable';color:#48627c;margin-top:10px}
+#arcade[data-mode=round]{width:min(464px,84dvh);min-width:min(340px,94vw);padding:18px 21px}
+#arcade .roundTitle h2{font-size:25px}
+.scorebar{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);align-items:center;gap:6px;font:900 14px 'Nunito Variable';margin-top:15px}
+.scorebar div{display:flex;gap:8px;align-items:center;color:#1555a7}
+.scorebar b{font:600 22px Fredoka}
+.scorebar div:last-child{flex-direction:row-reverse;color:#a54026}
+.scorebar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scorebar time{font-variant-numeric:tabular-nums;background:#163858;color:white;padding:5px;border-radius:18px}
+.clockRail{background:#dce5eb;border-radius:10px;overflow:hidden;margin:8px 0 12px}
+#timeLeft{display:block;background:var(--game);height:7px;transform-origin:left}
+#boardWrap{position:relative}
+#gameBoard{border-radius:22px;overflow:hidden;isolation:isolate;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;border:3px solid #173653;position:relative}
+#gameBoard,#gameBoard *{touch-action:none}
+#arcade #gameBoard button{display:grid;place-items:center;height:100%;min-height:0;border-radius:13px;transition:transform .1s;position:relative}
+#gameBoard button:focus-visible{outline:3px solid white;outline-offset:1px}
+#arcade #gameBoard svg{width:90%;height:90%;pointer-events:none;position:absolute;inset:5%}
+#gameBoard.bagel{background:repeating-linear-gradient(0deg,#d98248 0,#d98248 15%,#c8753e 15%,#c8753e 16%);grid-template-rows:repeat(3,minmax(0,1fr))}
+#gameBoard.bagel button{background:#ffedc8;box-shadow:inset 0 5px #97402245;border-radius:50%}
+#gameBoard.bagel button.empty{background:#99492566;box-shadow:inset 0 5px #75331761}
+#gameBoard.bagel svg{animation:pop .16s ease-out}
+@keyframes pop{0%{transform:scale(.63)}100%{transform:scale(1)}}
+#gameBoard.pairs{background:#6d4cb3;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+#gameBoard.pairs button{background:#fffee9;color:white;box-shadow:0 4px #35276f;border:2px solid #f6eaff}
+#gameBoard.pairs button.back{background:repeating-linear-gradient(45deg,#8569c9 0 9px,#8f75d6 9px 18px);font:600 36px Fredoka}
+#gameBoard.pairs button.found{background:#b5fbda;border-color:#6edbad;box-shadow:none;opacity:.82}
+#gameBoard.lake{gap:0;padding:0;background:repeating-linear-gradient(160deg,#49cbd6 0 32px,#5fd4db 32px 48px,#49cbd6 48px 92px)}
+#gameBoard.lake button{border-radius:0;border-right:2px dashed #ffffff7f}
+#gameBoard.lake button:last-of-type{border:0}
+#gameBoard.lake button:hover{transform:none}
+#gameBoard.lake .current{background:#ffffff32}
+#gameBoard.lake i,#swimmer{position:absolute;pointer-events:none;translate:-50% -50%;width:18%;aspect-ratio:1}
+#swimmer{top:80%;width:25%;transition:left .095s ease-out;filter:drop-shadow(0 5px #14578750)}
+#swimmer svg{transform:rotate(-14deg)}
+#gameBoard.lake:after{position:absolute;inset:80% 0 auto;border-bottom:3px dashed white;content:'';z-index:-1}
+#countIn{position:absolute;inset:0;display:grid;place-items:center;background:#102d51a8;color:white;font:600 56px Fredoka;border-radius:22px}
+#pointFlash{position:absolute;top:24%;left:50%;translate:-50% 0;color:white;font:600 24px Fredoka;padding:4px 12px;border-radius:32px;pointer-events:none;opacity:0}
+@media(max-width:930px),(pointer:coarse){
+ #gamesButton kbd,#playHere kbd{display:none}
+ #gamesButton,#playHere{font-size:16px;padding:0 11px;gap:6px}
+ #gamesButton svg,#playHere svg{width:25px}
+}
+@media(max-width:640px){
+ #gamesButton{position:fixed;left:var(--edge);top:calc(var(--edge) + var(--size) + 14px);height:41px}
+ #toast{top:calc(var(--edge) + var(--size) + 70px);left:auto;right:var(--edge);max-width:calc(100vw - 144px);transform:translateY(10px);padding:9px 13px}
+ #toast.show{transform:none}
+}
+@media(max-width:640px) and (pointer:coarse){
+ #radar{top:calc(var(--edge) + var(--size) + 81px);--mini:clamp(76px,12vh,104px)}
+}
+@media(max-height:460px) and (min-width:490px) and (max-width:640px){
+ #gamesButton{left:calc(var(--edge) + 118px);top:calc(var(--edge) + var(--size) + 24px)}
+ #radar{top:76px;--mini:76px}
+}
+@media(pointer:coarse){#playHere{bottom:calc(6vh + 151px)}}
+@media(max-width:490px),(max-height:600px){
+ #arcade{padding:20px 14px;max-height:95dvh}
+ #arcade .gameList button{gap:9px;grid-template-columns:60px 1fr 21px}
+ #arcade .gameList button>span{width:60px;height:60px}
+ #arcadeTitle{font-size:26px}
+ #arcade .gameList strong{font-size:21px}
+ #arcade .gameList small,#arcade small{font-size:10px}
+ #arcade .arcadeHeading svg{width:46px;height:46px}
+ #arcade[data-mode=round]{padding:13px}
+ .scorebar{margin-top:7px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #arcade[data-mode=round]{width:92vw;max-width:760px}
+ #arcade[data-mode=round] #arcadeContent{display:grid;grid-template-columns:minmax(0,1fr) min(48vw,81dvh);gap:5px 14px;align-content:center}
+ #boardWrap{grid-area:1/2/6/3}
+ #arcade[data-mode=round] .dismiss{left:10px;top:9px}
+ #arcade .roundTitle{margin-top:34px}
+ #playHere{bottom:12%}
+}
+@media(prefers-reduced-motion:reduce){#gameBoard svg{animation:none!important}#swimmer{transition:none}}

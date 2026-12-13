@@ -1,5 +1,8 @@
 import './style.css'
 import './studio.css'
+import {guardTaps} from './touch'
+import {createArcade} from './arcade'
+import {courts} from './courts'
 import {createStudio} from './studio'
 import {createFlock} from './flock'
 import {T,scene,world,group,details,mesh,ball,tube,box,pole,batch,rand,sin,cos,TAU,clamp,hypot,abs} from './kit'
@@ -11,6 +14,7 @@ import {createDroppings} from './droppings'
 import {setupUI} from './ui'
 import {measureVisits,createPlayCounter} from './analytics'
 
+guardTaps()
 measureVisits()
 const countStart=createPlayCounter(window)
 
@@ -74,8 +78,9 @@ const flock=[[-24,-151],[-22,-154],[-48,-143],[-67,-175],[127,-188],[123,-192],[
 })
 for(const [x,z] of [...feathers,...stops.map(s=>s.slice(1))])if(blocked(x,z))console.error('Obstructed point',x,z)
 const droppings=createDroppings(scene)
-let studio,network
-const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing,
+const stations=courts()
+let studio,network,games
+const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing||$('arcade').open,
  openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){
@@ -87,6 +92,7 @@ function reset(index=0){
 reset()
 const browserGame=window.localPlaytest||['http:','https:'].includes(location.protocol)
 function outfit(message=''){
+ games?.close();stations.hide()
  network.leave()
  reset()
  falling(0,pos)
@@ -102,6 +108,7 @@ if(browserGame){
   network.join(profile,solo)
  }})
  network=createFlock({scene,camera,pos,ui,droppings,drop,
+  arcadeMessage:event=>games?.message(event),
   enter(profile,start){
    studio.close()
    countStart()
@@ -120,6 +127,7 @@ if(browserGame){
  $('editGoose').onclick=()=>outfit()
  outfit()
 }
+games=createArcade({ui,network,reset,pos})
 function drop(event,peer){
  const bird=peer||player
  bird.squat()
@@ -201,6 +209,7 @@ function update(dt){
  clouds.position.set(pos.x+sin(t*.016)*5,0,pos.z)
  camera.updateMatrixWorld()
  network?.frame(t,dt,heading,walk)
+ stations.frame(t,pos,camera);games.frame()
  droppings.frame(pos)
  ui.frame(pos,yaw,t)
 }

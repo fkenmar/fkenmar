@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#132941">
 <title>Campus Goose • University at Buffalo</title>
 <link rel="icon" href="/goose.svg">
@@ -13,6 +13,7 @@
 <header>
 <div id="brand" class="dark"><img src="/goose.svg" alt=""><div>Campus Goose<span><svg viewBox="0 0 24 24"><path fill="#ffd452" d="M12 23S3 14 3 9.5a9 9 0 1 1 18 0C21 14 12 23 12 23"/><circle cx="12" cy="9" r="3" fill="#192c45"/></svg><b id="location">North Campus</b></span></div></div>
 <div class="tools">
+<button id="gamesButton" title="Campus Arcade (G)" aria-keyshortcuts="G" aria-controls="arcade">Games <kbd aria-hidden="true">G</kbd></button>
 <button class="dark" id="feathers" aria-label="Golden feather collection" title="Golden feather collection">
 <svg viewBox="0 0 42 42"><path d="M7 33Q3 5 37 3Q38 12 33 20L26 21L31 23Q27 30 19 31L17 28L16 33L8 34" fill="#ffb018" stroke="#ffe77a" stroke-width="2" stroke-linejoin="round"/><path d="M7 32Q4 7 36 4L29 12L22 14L25 9L19 16Z" fill="#fff38b"/><path d="M3 39Q14 22 31 10" stroke="#fff9c4" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
 <span id="count">0</span><span class="total">/ 12</span></button>
@@ -35,6 +36,11 @@
  <path fill="#ffefd5" d="M13 11q-1-2 3-4l-2-5q11 1 12 9Z"/>
  <path d="M7 21q11 3 21 0M11 13l9 1" stroke="#63351f" stroke-width="2.8" stroke-linecap="round" fill="none"/>
 </svg><span>Poop</span></button><button class="dark" id="beep">Honk</button></div>
+<button id="playHere" hidden></button>
+<dialog id="arcade" class="paper" aria-labelledby="arcadeTitle">
+ <button class="dismiss" id="exitArcade" aria-label="Close games"></button>
+ <div id="arcadeContent"></div>
+</dialog>
 <div id="plop" role="status" hidden>PLOP!</div>
 <div id="call" hidden>HONK!</div>
 <div id="toast" class="dark" role="status"></div>
@@ -70,12 +76,13 @@
 <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
 <h1 id="heading">Paused</h1>
 <div id="mapPage" hidden>
-<canvas id="map" width="1280" height="1120"></canvas>
-<div class="legend"><b id="progress"></b> golden feathers found</div>
+<canvas id="map" width="1280" height="1120" aria-label="Campus map. Pink markers are other players. Blue gamepads open minigames."></canvas>
+<div class="legend"><span class="mapMe">You</span><span class="mapPeer" id="mapPopulation">Players</span><span class="mapGame">Games</span><b id="progress"></b></div>
+<div id="mapReadout" role="status">Tap a player marker or a game.</div>
 <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a><div id="travel"></div>
 </div>
 <div id="pausePage">
-<p>Explore UB’s North Campus and collect 12 golden feathers. Walk into the lake to swim, or open the map to fly to a landmark.</p>
+<p>Explore UB’s North Campus, collect 12 golden feathers or open Games to play solo or challenge another goose.</p>
 <dl id="guide"></dl>
 <button class="action" id="resume">Resume</button>
 <button type="button" id="editGoose" hidden>Leave &amp; change goose</button>

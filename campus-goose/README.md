@@ -2,6 +2,20 @@
 
 [Play Campus Goose](https://www.kenmar.dev/campus-goose/) on the University at Buffalo’s North Campus. Name and dress your goose, join a room with up to 50 guests or play solo, and look for 12 golden feathers around campus. No account or microphone required.
 
+## Campus Arcade
+
+Look for a floating controller, walk up and select **Play** or press **R**. To get there from anywhere, choose **Games** or press **G**, then select a game. Tapping a blue gamepad on the campus map also takes you there. There are also 12 golden feathers to discover across campus.
+
+| Game | Where to go | How to score |
+|---|---|---|
+| Bagel Blitz | Student Union | Tap bagels for 5 points each. Peppers cost 5. |
+| LaSalle Dash | Lake LaSalle | Tap one of three lanes or use the arrow keys. Catch rings for 10 points and avoid buoys that cost 5. |
+| Capen Pairs | Capen Hall | Flip matching cards for 10 points a pair. Clearing all six adds a 15-point bonus and deals a fresh deck. |
+
+Each round lasts 24 seconds. **Play solo** works offline. In a multiplayer room, **Find opponent** opens a spot for another player. A green dot appears on **Games** for other players who can join. Select the same game and **Join opponent** to play head-to-head. Searches time out after 90 seconds. The room gives both players the same sequence and scores their moves on its own clock. Leaving or disconnecting closes the match. Best scores last for the current page visit.
+
+The map refreshes while open. Pink markers with white rims indicate other players. A number shows how many geese are grouped there. Tap a pink marker on the full map to read the names. The blue arrow marks your position.
+
 ## Production and player counts
 
 The portfolio serves the game at `/campus-goose/`. Vercel Fluid compute runs a Node.js WebSocket function at `/api/flock`. Each instance has an independent room. Vercel can start another room under load or during a deployment. Connections last up to 300 seconds and the game reconnects automatically. A new instance may put you back at the Student Union. The in-game player list counts visible players in your room, including you.
@@ -17,6 +31,8 @@ To build the deployable files, run `npm ci`, then `npm run release` from this fo
 Open **Campus-Goose-Playtest.html** in a desktop browser with WebGL 2 enabled. If you downloaded a ZIP, extract it first. Choose a name and outfit and press **Join campus**. Click **+ Add player** to create a second goose. Click either view to give it keyboard control. Both geese share the same campus, chat, honks and droppings.
 
 This version runs entirely on your device. It needs no server or sign-in. Other computers cannot join, and reporting is unavailable. Reloading ends the room. To rebuild the file after installing dependencies, run `npm run portable`. Run `npm run test:portable` to test the generated page with the browser offline.
+
+Run `npm run test:arcade` after building to check guest matchmaking, scoring, mobile taps and the map in two Chromium sessions. The crowd test also checks map clusters as geese travel.
 
 ## Run the game locally
 

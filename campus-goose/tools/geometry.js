@@ -4,6 +4,7 @@ import {T,scene,world,batch} from '../src/kit'
 import {data,structures,places,terrain,inside,edgeDist,limits,walls,blocked,stops,feathers} from '../src/land'
 import {cap,sides,edge} from '../src/structure'
 import {campus} from '../src/buildings'
+import {venues,atVenue} from '../shared/arcade'
 import {arrival} from '../src/spots'
 import {capacity,droppingLifetimeMs} from '../src/rules'
 import {createDroppings} from '../src/droppings'
@@ -82,7 +83,11 @@ function reachability(){
   if(blocked(x,z)||pixels[4*indexOfPoint(x,z)]!==1)badSlots.push([stop[0],i])
  }
  check(!badSlots.length,'Inaccessible spawn slots '+JSON.stringify(badSlots))
- for(const [x,z] of [...stops.map(s=>s.slice(1)),...feathers]){
+ for(const [game,v] of venues.entries()){
+  check(!blocked(v.x,v.z,0,1.45),'Obstructed arcade sign '+v.name)
+  for(let i=0;i<capacity;i++)check(atVenue(arrival(v.spot,i),game),'Arrival out of range '+v.name)
+ }
+ for(const [x,z] of [...stops.map(s=>s.slice(1)),...feathers,...venues.map(v=>[v.x,v.z])]){
   check(!blocked(x,z)&&pixels[indexOfPoint(x,z)*4]===1,'Unreachable '+[x,z])
  }
 }
@@ -166,6 +171,6 @@ function verify(){
  }
  reachability()
  checkDroppings()
- return 'Verified '+data.structures.length+' mapped outlines, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, feathers and '+(capacity*stops.length)+' arrival slots.'
+ return 'Verified '+data.structures.length+' mapped outlines, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, arcade signs, feathers and '+(capacity*stops.length)+' arrival slots.'
 }
 window.validate=verify

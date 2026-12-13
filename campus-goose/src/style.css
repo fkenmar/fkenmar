@@ -86,7 +86,7 @@ dd{text-align:right;color:#cee3fa;margin:0}
  #location{max-width:85px}
 }
 #panel:has(#mapPage:not([hidden])){display:flex;flex-direction:column}
-#mapPage{display:grid;grid-template-columns:auto 174px;gap:6px 18px;align-items:center}
+#mapPage{display:grid;grid-template-columns:minmax(0,1fr) 174px;gap:6px 18px;align-items:center}
 #map{width:min(63vh,60vw);grid-area:1/1}
 #travel{grid-area:1/2/4;display:grid;gap:4px;align-content:center}
 #travel::before{content:"Fly to";color:var(--gold);font-weight:900;margin-bottom:5px}
@@ -120,3 +120,17 @@ dd{text-align:right;color:#cee3fa;margin:0}
 @media(min-width:951px) and (max-width:1150px){#keys{left:auto;right:var(--edge);transform:none}}
 @media(min-width:741px) and (max-width:830px){#keys{font-size:12px}#keys div+div{padding-left:8px;margin-left:8px}}
 @media(prefers-reduced-motion:reduce){#plop{animation:none}}
+
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{touch-action:manipulation}
+button,a{touch-action:manipulation}
+#world,#stick,#runway{touch-action:none}
+#map{cursor:pointer;max-width:100%}
+#travel{grid-row:1/5}
+.legend{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend span:before{content:'';width:10px;height:10px;border-radius:50%;background:#f82175;border:2px solid white}
+.legend .mapMe:before{border-radius:0;background:#4cbcff;clip-path:polygon(50% 0,100% 100%,50% 80%,0 100%)}
+.legend .mapGame:before{background:#1250b5;border-radius:4px}
+#mapReadout{max-width:min(80vw,63vh);font-size:14px;color:#ffdf78;font-weight:850;max-height:65px;overflow:auto;overflow-wrap:anywhere}
+@media(max-width:600px){.legend{gap:6px;font-size:12px}#mapReadout{font-size:12px}}

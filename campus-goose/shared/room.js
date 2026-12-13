@@ -1,4 +1,5 @@
 import {poopCooldownMs,droppingLifetimeMs,appearance,capacity,chatLimit,cleanText,playerName,radius,reasons} from '../src/rules.js'
+import {Matches} from './matches.js'
 import {limits,stops,arrival} from '../src/spots.js'
 
 const closeBy=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<=radius
@@ -25,6 +26,7 @@ export class CampusRoom {
  players=new Map()
  dirty=new Set()
  sessions=new Map()
+ matches=new Matches(this.players,related)
  constructor(report,identify){this.report=report;this.identify=identify}
  land(p,index,now){
   const others=[...this.players.values()].filter(q=>q!==p)
@@ -55,17 +57,19 @@ export class CampusRoom {
    visible.push(describe(q,p,now))
   }
   this.players.set(id,p)
-  socket.send({type:'welcome',capacity,self:describe(p,p,now),cooldown:waitForPoop(p,now),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
+  socket.send({type:'welcome',capacity,games:this.matches.openings(p),self:describe(p,p,now),cooldown:waitForPoop(p,now),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
   return p
  }
  leave(p,now=Date.now()){
   if(this.players.get(p.id)!==p)return
+  this.matches.leave(p)
   this.players.delete(p.id);this.dirty.delete(p)
   for(const q of this.players.values())if(related(p,q))q.socket.send({type:'left',id:p.id})
   this.sessions.set(p.id,{last:state(p),until:now+600000,rates:p.rates,blocks:p.blocks,muted:p.muted})
   for(const [id,s] of this.sessions)if(s.until<now||this.sessions.size>500)this.sessions.delete(id)
  }
  flush(now=Date.now()){
+  this.matches.tick(now)
   // A hidden tab may stop rendering midway through a stride.
   for(const p of this.players.values())if(p.walk&&now-p.lastMove>650){
    p.walk=0;this.dirty.add(p)
@@ -83,6 +87,15 @@ export class CampusRoom {
   const say=text=>p.socket.send({type:'notice',text})
   const correct=()=>p.socket.send({type:'correct',state:state(p)})
   if(limited(p,'all',75,1000,now))return
+  if(msg.type==='arcade'){
+   if(msg.action==='queue'&&limited(p,'queue',5,5000,now))return p.socket.send({type:'arcade',action:'ended',reason:'Wait a few seconds before joining again.'})
+   if(msg.action==='input'&&limited(p,'arcade',22,1000,now))return
+   return this.matches.receive(p,msg,now)
+  }
+  if(p.match||this.matches.waiting.has(p)){
+   if(msg.type==='travel')this.matches.leave(p)
+   else if(msg.type==='move'||msg.type==='poop')return
+  }
   switch(msg.type){
    case 'move':{
     const {x,z,walk,heading}=msg
@@ -141,12 +154,14 @@ export class CampusRoom {
   if(msg.type==='block'&&typeof msg.on==='boolean'){
    if(!msg.on&&!p.blocks.delete(msg.id))return
    if(msg.on&&q&&related(p,q)){
+    if(p.match?.players.includes(q))this.matches.leave(p)
     p.blocks.set(q.id,q.name)
     p.socket.send({type:'left',id:q.id});q.socket.send({type:'left',id:p.id})
    }
    if(!msg.on&&q&&related(p,q)){
     p.socket.send({type:'here',peer:describe(q,p,now)});q.socket.send({type:'here',peer:describe(p,q,now)})
    }
+   if(this.matches.waiting.size)this.matches.announce()
    return p.socket.send({type:'blocks',blocks:[...p.blocks]})
   }
   if(!q||!related(p,q))return

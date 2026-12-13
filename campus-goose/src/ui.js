@@ -31,7 +31,7 @@ function call(vol=1,note=285){
 export function setupUI({reset,honk,poop,locked,openChat,markers}){
  const map=setupMap(),keys=new Set(),pressed=new Set(),got=new Set()
  let x=0,z=0,lookX=0,lookY=0,drag,stick,page='',pos,yaw=0,notifyTimer,honkTimer,lastMini=-1
- const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Call geese','Tap Honk'],['Poop','Tap Poop']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Honk','Space'],['Poop','P'],['Campus map','M'],['Pause','Esc']]
+ const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Call geese','Tap Honk'],['Poop','Tap Poop'],['Campus games','Tap Games']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Honk','Space'],['Poop','P'],['Campus games','G'],['Play nearby','R'],['Campus map','M'],['Pause','Esc']]
  $('guide').innerHTML=guides.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')
  function toast(msg){
   $('toast').textContent=msg;$('toast').classList.add('show')
@@ -46,13 +46,18 @@ export function setupUI({reset,honk,poop,locked,openChat,markers}){
  function release(){
   keys.clear();pressed.clear();x=z=lookX=lookY=0;drag=stick=null;$('stick').firstChild.style.transform=''
  }
+ let mapTimer
  function show(which=''){
+  clearInterval(mapTimer)
   page=which;release()
   $('veil').hidden=!page
   $('heading').textContent=page==='map'?'North Campus':'Paused'
   $('mapPage').hidden=page!=='map';$('pausePage').hidden=page!=='pause'
   if(page==='map'){
-   map('map',pos||{x:-28,z:-158},yaw,got,markers());$('progress').textContent=got.size+' / 12'
+   $('mapReadout').textContent=''
+   const redraw=()=>map('map',pos||{x:-28,z:-158},yaw,got,markers())
+   redraw();mapTimer=setInterval(redraw,250)
+   $('progress').textContent=got.size+' / 12 feathers'
   }
   if(page)$('close').focus()
   else document.activeElement.blur()
@@ -137,7 +142,8 @@ export function setupUI({reset,honk,poop,locked,openChat,markers}){
    clearTimeout(plopTimer)
    plopTimer=setTimeout(()=>$('plop').hidden=true,1160)
   },
-  get paused(){return !!page},
+  chime(win){enableAudio();tone(win?725:310,win?1100:175,.12,.057)},
+  get paused(){return !!page||$('arcade').open},
   control(){
    if(locked()){release();return {x:0,z:0,lookX:0,lookY:0,turn:0}}
    const input={x:x+down('KeyD')-down('KeyA'),z:z+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),turn:down('ArrowLeft','KeyQ')-down('ArrowRight','KeyE'),sprint:down('ShiftLeft','ShiftRight')||hypot(x,z)>.91,lookX,lookY}

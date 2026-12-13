@@ -40,7 +40,7 @@ function nameplate(profile,own=false){
   dispose(){clear();node.remove()}
  }
 }
-export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,correct}){
+export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,correct,arcadeMessage}){
  const peers=new Map()
  let token=sessionKey()
  let ws,me,profile,landings=0,attempts=0,retry,lastSent=0,lastState='',running=false
@@ -80,12 +80,14 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
     clear()
     me={...msg.self,label:nameplate(msg.self,true)}
     for(const peer of msg.peers)here(peer)
+    arcadeMessage({action:'openings',games:msg.games??[]})
     if(rejoining){correct(me);ui.toast('Back on campus')}
     else enter(profile,me)
     ui.cooldown(msg.cooldown)
     panel.begin(me,msg.capacity);panel.preferences(msg)
     break
    }
+   case 'arcade':arcadeMessage(msg);break
    case 'duplicateTab':
     // A duplicated browser tab inherits a copy of the original sessionStorage.
     // Give the second tab its own guest key without disconnecting the first.
@@ -157,6 +159,8 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
    if(ws!==socket)return
    ws=null
    clear()
+   arcadeMessage({action:'offline'})
+   arcadeMessage({action:'ended',reason:'You disconnected. Rejoin to start a new match.'})
    if(running&&attempts<6){
     panel.offline()
     retry=setTimeout(connect,Math.min(8000,500*2**attempts++))
@@ -258,6 +262,8 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   openChat:panel.openChat,
   get typing(){return panel.typing},
   travel(index){if(me&&send({type:'travel',index}))landings++},
+  get publicRoom(){return !!me},
+  arcade(data){return !!me&&send({type:'arcade',...data})},
   get multiplayer(){return running},
   poop(){return !!me&&send({type:'poop'})},
   honk(){if(me)send({type:'honk'})},

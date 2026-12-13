@@ -71,26 +71,44 @@ try{
   assert(g.moves>60*(capacity-2))
  }
  console.log('Crowd passed:',capacity,'players,',seen.size,'moving guests. Minimum updates received per guest:',Math.min(...guests.map(g=>g.moves)))
- guests[0].socket.send(JSON.stringify({type:'chat',text:'Go Bulls!'}))
- await wait(()=>document.querySelector('#log').textContent.includes('Go Bulls!'))
- await step()
- const checkLabels=async()=>{
-  const {overlap,chat}=await p.evaluate(()=>{
+ // Render a fresh message for each viewport. A software screenshot can
+ // take longer than the bubble's lifetime.
+ const checkLabels=async text=>{
+  guests[0].socket.send(JSON.stringify({type:'chat',text}))
+  await wait(text=>document.querySelector('#log').textContent.includes(text),text)
+  await step()
+  const {overlap,chat}=await p.evaluate(text=>{
    const visible=[...document.querySelectorAll('.playerLabel')].filter(n=>!n.hidden&&getComputedStyle(n).visibility==='visible')
    const rects=visible.map(n=>n.getBoundingClientRect())
    const overlap=rects.some((a,i)=>rects.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top))
-   return {overlap,chat:visible.some(n=>n.innerText.includes('Go Bulls!'))}
-  })
+   return {overlap,chat:visible.some(n=>n.innerText.includes(text))}
+  },text)
   assert(!overlap,'Names overlap')
   assert(chat,'Speech bubble hidden behind a name')
  }
- await checkLabels()
+ await checkLabels('Go Bulls!')
  await p.screenshot({path:'/tmp/goose-crowd-chat.jpg',quality:91})
  await p.setViewportSize({width:390,height:844})
  await p.evaluate(()=>window.dispatchEvent(new Event('resize')))
- await step()
- await checkLabels()
+ await checkLabels('Hello UB!')
  await p.screenshot({path:'/tmp/goose-crowd-mobile.jpg',quality:90})
+ await click('mapButton')
+ await wait(()=>document.getElementById('mapPopulation').textContent==='49 other geese')
+ const marker=await p.evaluate(()=>{
+  const map=document.getElementById('map'),r=map.getBoundingClientRect()
+  const data=map.getContext('2d').getImageData(0,0,map.width,map.height).data
+  for(let i=0;i<data.length;i+=4)if(data[i]===187&&data[i+1]===23&&data[i+2]===83)
+   return [r.x+i/4%map.width*r.width/map.width,r.y+Math.floor(i/4/map.width)*r.height/map.height]
+ })
+ assert(marker,'Missing crowd marker')
+ await p.mouse.click(...marker)
+ const names=()=>document.getElementById('mapReadout').textContent.split(' · ').length
+ assert.equal(await p.evaluate(names),49)
+ await p.screenshot({path:'/tmp/guest-arcade-crowd.jpg',quality:92})
+ guests.at(-1).socket.send(JSON.stringify({type:'travel',index:9}))
+ await wait(()=>document.getElementById('mapReadout').textContent.split(' · ').length===48)
+ await click('close')
+ console.log('Crowd marker lists the whole group and updates as players travel.')
  assert.deepEqual(errors,[])
 }finally{
  for(const socket of sockets)socket.terminate()
