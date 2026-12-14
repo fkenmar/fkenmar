@@ -35,6 +35,7 @@ async function join(name,mobile=false){
  await p.locator('#nickname').fill(name)
  await click(p,'join')
  await wait(p,()=>!document.getElementById('multiplayer').hidden)
+ await click(p,'skipVoice')
  await step(p)
  return p
 }

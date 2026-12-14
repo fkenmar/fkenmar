@@ -40,6 +40,8 @@ async function join(p,name){
  await click(p,'#join')
  await wait(p,()=>!document.getElementById('multiplayer').hidden||document.getElementById('joinError').textContent)
  assert.equal(await p.textContent('#joinError'),'')
+ assert.equal(await p.locator('#voiceDialog').isVisible(),true)
+ await click(p,'#skipVoice')
  await step(p)
 }
 async function say(p,text){
@@ -138,6 +140,7 @@ try{
  await b.evaluate(()=>window.connection.close())
  await count(a,1);await count(a,2)
  assert.equal(b.events.filter(e=>e.type==='welcome').length,2)
+ assert.equal(await b.locator('#voiceDialog').isVisible(),false)
  // A new window with a same-origin opener inherits its tab key.
  const popup=a.waitForEvent('popup')
  await a.evaluate(()=>{window.open(location.href,'_blank')})
@@ -159,6 +162,7 @@ try{
  await click(b,'#solo')
  await step(b)
  assert.equal(await b.locator('#quick').isVisible(),false)
+ assert.equal(await b.locator('#voiceDialog').isVisible(),false)
  assert.equal(await b.locator('#studio').isVisible(),false)
  await click(b,'#pauseButton');await click(b,'#editGoose')
  assert(await b.locator('#studio').isVisible())

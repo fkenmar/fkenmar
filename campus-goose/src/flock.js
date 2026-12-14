@@ -92,6 +92,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
     ui.cooldown(msg.cooldown)
     panel.begin(me,msg.capacity);panel.preferences(msg)
     voice.preferences(msg.muted)
+    if(!rejoining)voice.welcome()
     break
    }
    case 'arcade':

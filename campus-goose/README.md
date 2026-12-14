@@ -20,7 +20,9 @@ The map refreshes while open. Pink markers with white rims indicate other player
 
 ## Nearby voice
 
-In multiplayer, tap **Voice** next to **Chat**. Choose **Listen only** to hear nearby geese without granting microphone access, or **Join with microphone** to talk. Both people must join voice. A green outline marks a speaking goose.
+After **Join campus**, the first multiplayer session on the page asks **Join voice chat?** before you move. Choose **Talk & listen** to let nearby players hear you, **Listen only** to hear them without microphone access, or **Play without voice** to skip. Both players have to join voice to hear each other. A green outline marks a speaking goose.
+
+If you skip, tap **Join voice** near **Chat** to join later. Only an explicit choice to talk requests microphone access. You can keep listening or play without voice if you decline permission. Reconnecting leaves voice off without repeating the prompt.
 
 Tap **Mic on** or press **V** to mute immediately and keep listening. Tap **Listening** to turn the mic back on or leave voice. Opening the map, pause menu, games directory, chat or player list mutes the microphone. Switching tabs or disconnecting turns voice off. It stays off on rejoin. Voice is unavailable in solo play and offline copies.
 

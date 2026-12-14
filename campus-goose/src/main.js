@@ -229,7 +229,7 @@ function loop(now){
    falling(now*.001,pos)
    studio.frame(now*.001,dt)
    sky.position.copy(camera.position);clouds.position.copy(pos)
-  }else if(!ui.paused)update(dt)
+  }else if(!ui.paused||$('voiceDialog').open)update(dt)
   refresh=false
   if(renderer.shadowMap.needsUpdate || sun.target.position.distanceToSquared(pos)>400){
    sun.target.position.copy(pos);sun.position.set(53,71,33).add(pos)

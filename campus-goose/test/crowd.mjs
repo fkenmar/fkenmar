@@ -53,6 +53,7 @@ try{
  await p.locator('#nickname').fill('Maple')
  await click('join')
  await wait(()=>document.querySelector('#population').textContent==='1')
+ await click('skipVoice')
  const guests=await Promise.all(Array.from({length:capacity-1},(_,i)=>guest(i+1)))
  await wait(n=>Number(document.querySelector('#population').textContent)===n,capacity)
  await step()

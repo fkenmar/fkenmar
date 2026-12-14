@@ -1,5 +1,7 @@
 // Original line icons shared by the wardrobe and the play HUD.
 const paths={
+ mic:'<rect x="9" y="2" width="6" height="13" rx="3" fill="currentColor" stroke="none"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>',
+ headphones:'<path d="M3 12a9 9 0 0 1 18 0v4M3 12v4"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/>',
  dice:'<rect x="3" y="3" width="18" height="18" rx="4" transform="rotate(-10 12 12)"/><path d="M7.5 9h.1m3.7 3h.1m4 3h.1m-7 1.4h.1M15.1 7.4h.1" stroke-width="3"/>',
  arrow:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
  left:'<path d="m14 5-7 7 7 7"/>',right:'<path d="m10 5 7 7-7 7"/>',

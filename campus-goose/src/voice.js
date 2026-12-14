@@ -13,17 +13,46 @@ export function createVoice({ui,peers,pos,send,transmit}){
  const dialog=$('voiceDialog'),button=$('voiceButton'),mic=$('useMic')
  const sources=new Map()
  let muted=new Set(),mode='off',ctx,stream,input,node,loaded,attempt=0,pending=false
+ const hint=$('voiceHint')
+ let offered=false,hintTimer
+ function hideHint(){
+  clearTimeout(hintTimer);hint.hidden=true
+ }
+ function showHint(){
+  hideHint()
+  if(document.hidden||button.hidden||$('multiplayer').hidden)return
+  const touch=matchMedia('(pointer:coarse)').matches
+  const action=touch?'Tap':'Click'
+  hint.textContent=action+(mode==='mic'?(touch?' to mute':' to mute or press V'):mode==='listen'?' to turn on your mic':' to listen or talk')
+  hint.hidden=false
+  hintTimer=setTimeout(hideHint,5500)
+ }
  function render(error){
   const live=mode==='mic',off=mode==='off'
   button.dataset.mode=mode
-  button.querySelector('span').textContent=live?'Mic on':off?'Voice':'Listening'
-  button.title=live?'Microphone on · Tap or press V to mute':off?'Nearby voice':'Listening · Microphone off'
-  button.setAttribute('aria-label',live?'Mic on, tap to mute':off?'Voice chat':'Listening, open voice controls')
-  mic.textContent=off?'Join with microphone':'Turn on microphone'
+  button.querySelector('span').textContent=live?'Mic on':off?'Join voice':'Listening'
+  button.querySelector('svg')?.remove()
+  button.insertAdjacentHTML('afterbegin',icon(mode==='listen'?'headphones':'mic'))
+  button.title=live?'Tap or press V to mute':off?'Join voice chat':'Turn on your mic or leave voice'
+  button.setAttribute('aria-label',live?'Mic on, tap to mute':off?'Join voice to listen or talk':'Listening, tap for microphone controls')
+  $('voiceTitle').textContent=off?'Join voice chat?':'You’re listening'
+  $('voiceIntro').textContent=off?'Voice is off. Join to hear other players within '+radius+' m.':'You can hear players within '+radius+' m. Your mic is off.'
+  mic.querySelector('strong').textContent=off?'Talk & listen':'Turn on microphone'
   mic.disabled=$('listen').disabled=pending
-  $('listen').hidden=!off
+  $('listen').hidden=$('skipVoice').hidden=!off
   $('leaveVoice').hidden=off
-  $('voiceStatus').textContent=error||(pending?'Connecting…':off?'Voice is off.':live?'Your microphone is on.':'Listening only · Your microphone is off.')
+  $('voiceReminder').innerHTML=off?'To join later, use '+icon('mic')+' <b>Join voice</b> near Chat.':'Tap <b>Mic on</b> or press <b>V</b> to mute.'
+  $('voiceStatus').textContent=error||(pending?'Connecting…':'')
+  $('voiceStatus').hidden=!error&&!pending
+ }
+ function open(){
+  if(button.hidden||dialog.open)return
+  hideHint();ui.release();render();dialog.showModal()
+ }
+ function welcome(){
+  if(offered||window.localPlaytest)return
+  offered=true
+  open()
  }
  function cut(id){
   const channel=sources.get(id)
@@ -67,6 +96,7 @@ export function createVoice({ui,peers,pos,send,transmit}){
   stream?.getTracks().forEach(t=>t.stop());stream=null
  }
  function stop(){
+  hideHint()
   attempt++;pending=false
   releaseMic()
   for(const id of sources.keys())cut(id)
@@ -76,6 +106,7 @@ export function createVoice({ui,peers,pos,send,transmit}){
   render()
  }
  function quiet(){
+  hideHint()
   if(mode!=='mic'&&!pending)return
   attempt++;pending=false
   releaseMic()
@@ -126,7 +157,7 @@ export function createVoice({ui,peers,pos,send,transmit}){
    }
    const next=talk?'mic':'listen'
    if(!send({type:'voice',mode:next}))throw Error('Disconnected')
-   pending=false;mode=next;render();dialog.close()
+   pending=false;mode=next;render();dialog.close();showHint()
   }catch(error){
    if(ticket!==attempt)return
    pending=false;releaseMic()
@@ -135,14 +166,20 @@ export function createVoice({ui,peers,pos,send,transmit}){
     talk?'Microphone unavailable. Check your device or listen only.':'Voice unavailable. Check your connection.')
   }
  }
+ for(const [id,symbol] of [['useMic','mic'],['listen','headphones']]){
+  $(id).insertAdjacentHTML('afterbegin',icon(symbol))
+  $(id).insertAdjacentHTML('beforeend',icon('right'))
+ }
  $('exitVoice').innerHTML=icon('x')
  button.hidden=!!window.localPlaytest
- button.onclick=()=>{
-  if(mode==='mic')return quiet()
-  ui.release();render();dialog.showModal()
+ button.onclick=()=>mode==='mic'?quiet():open()
+ function dismiss(){
+  if(pending)quiet()
+  dialog.close()
+  if(mode==='off')showHint()
  }
- $('exitVoice').onclick=()=>{if(pending)quiet();dialog.close()}
- dialog.oncancel=()=>{if(pending)quiet()}
+ $('exitVoice').onclick=$('skipVoice').onclick=dismiss
+ dialog.oncancel=e=>{e.preventDefault();dismiss()}
  dialog.onclose=()=>{if(!dialog.open&&pending)quiet();ui.release()}
  mic.onclick=()=>join(true)
  $('listen').onclick=()=>join(false)
@@ -151,7 +188,11 @@ export function createVoice({ui,peers,pos,send,transmit}){
   if(mode==='mic'&&e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.('input,textarea,[contenteditable]'))quiet()
  })
  window.addEventListener('pagehide',stop)
- document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)return
+  hideHint()
+  if(mode!=='off'||pending)stop()
+ })
  // Never keep transmitting behind a menu that obscures the mic indicator.
  const menus=new MutationObserver(()=>{
   if(!$('veil').hidden||document.body.matches('.dressing,.socialOpen')||document.querySelector('dialog[open]:not(#voiceDialog)'))quiet()
@@ -160,5 +201,5 @@ export function createVoice({ui,peers,pos,send,transmit}){
  menus.observe($('veil'),{attributes:true,attributeFilter:['hidden']})
  for(const d of document.querySelectorAll('dialog:not(#voiceDialog)'))menus.observe(d,{attributes:true,attributeFilter:['open']})
  render()
- return {hear,cut,checkRange,stop,preferences(ids){muted=new Set(ids);for(const id of muted)cut(id)}}
+ return {welcome,hear,cut,checkRange,stop,preferences(ids){muted=new Set(ids);for(const id of muted)cut(id)}}
 }
