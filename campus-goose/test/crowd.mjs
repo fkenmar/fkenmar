@@ -40,6 +40,7 @@ try{
  const errors=[],seen=new Set()
  p.on('pageerror',e=>errors.push(e))
  p.on('websocket',s=>s.on('framereceived',({payload})=>{
+  if(typeof payload!=='string')return
   const msg=JSON.parse(payload)
   if(msg.type==='tick')for(const q of msg.changes)seen.add(q.id)
  }))
@@ -130,6 +131,31 @@ try{
   assert(g.packets>=80&&g.packets<300,'Unexpected voice volume '+g.packets)
  }
  console.log('Simultaneous synthetic audio stayed local in a full room.')
+ // Now opt the phone into listening. All four audible geese should be
+ // identifiable once each, even when the crowd obscures some name tags.
+ await click('voiceButton');await click('listen')
+ await wait(()=>document.getElementById('voiceButton').dataset.mode==='listen')
+ const speech=Buffer.alloc(voiceSamples,190)
+ const feed=setInterval(()=>{for(const g of guests)g.socket.send(speech)},40)
+ try{
+  await wait(()=>document.querySelectorAll('.playerLabel.speaking').length>=4)
+  await delay(550)
+  // Let layout settle as hidden labels move into the voice controls.
+  for(let i=0;i<5;i++)await step()
+  const speakers=await p.evaluate(()=>{
+   const shown=n=>n.offsetWidth&&getComputedStyle(n).visibility==='visible'
+   const badges=[...document.querySelectorAll('.playerLabel.speaking span,.voiceChip')].filter(shown)
+   const rects=[...badges,document.getElementById('voiceHint'),document.getElementById('voiceButton')].filter(shown).map(n=>n.getBoundingClientRect())
+   const overlap=rects.some((a,i)=>rects.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top))
+   return {names:badges.map(n=>n.textContent),overlap}
+  })
+  await p.screenshot({path:'/tmp/goose-crowd-voice.jpg',quality:91})
+  assert.equal(speakers.names.length,4)
+  assert.equal(new Set(speakers.names).size,4)
+  assert(!speakers.overlap,'Voice indicators overlap')
+ }finally{clearInterval(feed)}
+ await wait(()=>!document.querySelector('.speaking,.voiceChip'))
+ console.log('The phone identified four simultaneous speakers and cleared them on silence.')
  assert.deepEqual(errors,[])
 }finally{
  for(const socket of sockets)socket.terminate()

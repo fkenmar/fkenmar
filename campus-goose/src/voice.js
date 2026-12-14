@@ -1,4 +1,5 @@
 import './voice.css'
+import {speechMeter} from './voice-meter'
 import {icon} from './icons'
 import {voiceRate,voiceSamples,speakerIdBytes,radius} from './rules'
 import processor from './mic-worklet.js?raw'
@@ -9,10 +10,10 @@ const decode=Float32Array.from({length:256},(_,b)=>{
  return Math.sign(x)*(256**Math.abs(x)-1)/255
 })
 
-export function createVoice({ui,peers,pos,send,transmit}){
+export function createVoice({ui,peers,pos,send,localLabel,transmit}){
  const dialog=$('voiceDialog'),button=$('voiceButton'),mic=$('useMic')
  const sources=new Map()
- let muted=new Set(),mode='off',ctx,stream,input,node,loaded,attempt=0,pending=false
+ let meter,muted=new Set(),mode='off',ctx,stream,input,node,loaded,attempt=0,pending=false
  const hint=$('voiceHint')
  let offered=false,hintTimer
  function hideHint(){
@@ -59,13 +60,14 @@ export function createVoice({ui,peers,pos,send,transmit}){
   if(!channel)return
   for(const src of channel.playing)src.stop()
   clearTimeout(channel.timer)
-  peers.get(id)?.label.node.classList.remove('speaking')
+  channel.meter.dispose()
   sources.delete(id)
  }
  function checkRange(){
-  for(const id of sources.keys()){
+  for(const [id,channel] of sources){
    const p=peers.get(id)
    if(!p||Math.hypot(pos.x-p.x,pos.z-p.z)>=radius)cut(id)
+   else channel.meter.position()
   }
  }
  function hear(data){
@@ -73,11 +75,16 @@ export function createVoice({ui,peers,pos,send,transmit}){
   const packet=new Uint8Array(data),id=String.fromCharCode(...packet.subarray(0,speakerIdBytes))
   const p=peers.get(id)
   if(!p||muted.has(id)||Math.hypot(p.x-pos.x,p.z-pos.z)>=radius)return
-  const now=ctx.currentTime,channel=sources.get(id)??{next:0,playing:new Set()}
+  const now=ctx.currentTime,channel=sources.get(id)??{next:0,playing:new Set(),meter:speechMeter(p.label.node)}
   if(channel.next>now+.18)return
   const sound=ctx.createBuffer(1,voiceSamples,voiceRate)
   const samples=sound.getChannelData(0),volume=packet[speakerIdBytes]/255
-  for(let i=0;i<voiceSamples;i++)samples[i]=decode[packet[i+speakerIdBytes+1]]*volume
+  let peak=0
+  for(let i=0;i<voiceSamples;i++){
+   const sample=decode[packet[i+speakerIdBytes+1]]
+   samples[i]=sample*volume
+   peak=Math.max(peak,Math.abs(sample))
+  }
   const src=ctx.createBufferSource()
   src.buffer=sound;src.connect(ctx.destination)
   // A short playout buffer evens out network jitter per speaker.
@@ -85,12 +92,13 @@ export function createVoice({ui,peers,pos,send,transmit}){
   src.start(start);channel.next=start+sound.duration
   channel.playing.add(src)
   src.onended=()=>{channel.playing.delete(src);src.disconnect()}
-  p.label.node.classList.add('speaking')
+  if(volume>0)channel.meter.sample(peak)
   clearTimeout(channel.timer)
   channel.timer=setTimeout(()=>cut(id),460)
   sources.set(id,channel)
  }
  function releaseMic(){
+  meter?.dispose();meter=null
   if(node){node.port.onmessage=null;node.disconnect();node=null}
   input?.disconnect();input=null
   stream?.getTracks().forEach(t=>t.stop());stream=null
@@ -150,8 +158,11 @@ export function createVoice({ui,peers,pos,send,transmit}){
     input=ctx.createMediaStreamSource(stream)
     node=new AudioWorkletNode(ctx,'campus-speech',{processorOptions:{rate:voiceRate,size:voiceSamples}})
     node.onprocessorerror=()=>{if(stream===media)quiet()}
+    meter=speechMeter(localLabel(),button)
     node.port.onmessage=({data})=>{
-     if(ticket===attempt&&mode==='mic'&&!document.hidden)transmit(data)
+     if(ticket!==attempt||mode!=='mic'||document.hidden)return
+     meter.sample(data.peak)
+     transmit(data.frame)
     }
     input.connect(node).connect(ctx.destination)
    }

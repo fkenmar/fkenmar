@@ -32,7 +32,7 @@ function nameplate(profile,own=false){
  let expiry
  const clear=()=>{bubble.hidden=true;clearTimeout(expiry)}
  return {node,clear,
-  get speaking(){return !bubble.hidden},
+  get speaking(){return !bubble.hidden||node.classList.contains('speaking')},
   bubble(text){
    clear()
    bubble.textContent=text;bubble.hidden=false
@@ -45,7 +45,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
  const peers=new Map()
  let token=sessionKey()
  let ws,me,profile,landings=0,attempts=0,retry,lastSent=0,lastState='',running=false
- const voice=createVoice({ui,peers,pos,send,transmit:frame=>{
+ const voice=createVoice({ui,peers,pos,send,localLabel:()=>me.label.node,transmit:frame=>{
   if(ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<16384)ws.send(frame)
  }})
  const panel=social({ui,send,peers,pos})
@@ -216,6 +216,15 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   // in the player list rather than stacking them across the whole sky.
   const occupied=[]
   const own=me.label.node
+  // The voice prompt and off-camera names can extend below the controls
+  // on phones. Keep the corner clear as the speaker list changes.
+  const hint=$('voiceHint'),speakers=$('voiceSpeakers')
+  if(!hint.hidden||speakers.childElementCount){
+   for(const el of [$('quick'),$('voiceButton'),hint,speakers]){
+    const {left,width,bottom,height}=el.getBoundingClientRect()
+    if(height)occupied.push({x:left+width/2,half:width/2,top:0,bottom:bottom+5})
+   }
+  }
   const priority=a=>a.node===own?0:a.speaking?1:2
   labels.sort((a,b)=>priority(a)-priority(b)||a.d-b.d)
   for(const item of labels){
@@ -227,7 +236,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
    let y=Math.max(height+6,base)
    // Check again after each upward move, since a previous row may now overlap.
    for(;;){
-    const hit=occupied.find(r=>Math.abs(x-r.x)<half+r.half+5&&y>r.top&&y-height<r.bottom)
+    const hit=node!==own&&occupied.find(r=>Math.abs(x-r.x)<half+r.half+5&&y>r.top&&y-height<r.bottom)
     if(!hit)break
     y=hit.top
    }
@@ -238,7 +247,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
    node.style.visibility=show?'':'hidden'
    if(!show)continue
    occupied.push({x,half,top:y-height-5,bottom:y})
-   node.style.transform='translate('+Math.round(x-half)+'px,'+Math.round(y-height)+'px)'
+   node.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-100%)'
   }
  }
  function frame(t,dt,heading,walk){
@@ -267,8 +276,8 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
    p.pose(t,p.speed,water,Math.min(1,p.call*4),dt)
    project(p,xyz,2.15-water*.3,labels)
   }
-  voice.checkRange()
   placeLabels(labels)
+  voice.checkRange()
   panel.frame()
  }
  return {

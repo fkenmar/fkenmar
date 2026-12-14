@@ -1,7 +1,33 @@
 #quick #voiceButton[data-mode=mic]{background:#9f2548;border-color:white;box-shadow:0 0 0 2px white}
 #quick #voiceButton[data-mode=listen]{background:#096455}
-.playerLabel.speaking span{background:#07604b;box-shadow:0 0 0 3px #50ffb8}
-.playerLabel.speaking span:before{background:#74ffc3}
+.playerLabel span>svg,.playerLabel .voiceBars{display:none}
+.playerLabel.speaking span,.voiceChip{
+ display:flex;align-items:center;gap:6px;background:#07483f;color:white;
+ border:2px solid #bcffe6;box-shadow:0 0 0 2px #0ba67d,0 3px 8px #102b494a
+}
+.playerLabel.speaking span:before{display:none}
+.playerLabel.speaking span>svg,#multiplayer .voiceChip svg{display:block;color:#76ffd2;width:16px;height:16px;flex:none}
+.voiceBars,.playerLabel.speaking .voiceBars{
+ display:flex;align-items:center;gap:2px;flex:none;color:#78ffcd;height:17px;pointer-events:none
+}
+.voiceBars i{height:100%;width:3px;border-radius:3px;background:currentColor;transform:scaleY(max(.15,var(--level)));transition:transform 55ms linear}
+.voiceBars i:nth-child(1){--level:var(--s0,0)}
+.voiceBars i:nth-child(2){--level:var(--s1,0)}
+.voiceBars i:nth-child(3){--level:var(--s2,0)}
+.voiceBars i:nth-child(4){--level:var(--s3,0)}
+.voiceBars i:nth-child(5){--level:var(--s4,0)}
+#voiceButton .voiceBars{height:19px;color:#ffdbde}
+#quick #voiceButton.speaking .voiceBars{color:#82ffdc}
+#quick #voiceButton.speaking{box-shadow:0 0 0 3px #6af3bc,0 3px 10px #13284680}
+#voiceSpeakers{position:absolute;right:0;top:calc(100% + 13px);display:grid;justify-items:end;gap:7px;pointer-events:none}
+#quick:has(#voiceHint:not([hidden])) #voiceSpeakers{margin-top:42px}
+.voiceChip{border-radius:30px;padding:5px 10px;font:900 14px 'Nunito Variable';white-space:nowrap}
+@media(max-width:434px){
+ body:not(.onField) #voiceSpeakers{margin-top:48px}
+ body:not(.onField) #quick:has(#voiceHint:not([hidden])) #voiceSpeakers{margin-top:91px}
+ .voiceChip{font-size:12px;padding:4px 7px}
+}
+@media(prefers-reduced-motion:reduce){.voiceBars i{transition:none}}
 #quick #voiceButton{position:relative;border-color:#fff;color:white;background:#125bc3;box-shadow:0 2px #142843,0 4px 9px #071c3933}
 #voiceHint{pointer-events:auto;position:absolute;top:calc(100% + 12px);left:50%;translate:-50%;white-space:nowrap;padding:9px 13px;background:#ffe176;color:#132e4c;border-radius:14px;box-shadow:0 3px 0 #142843;font:950 14px 'Nunito Variable'}
 #voiceHint:before{content:'';position:absolute;top:-6px;left:50%;translate:-50%;width:13px;height:13px;transform:rotate(45deg);background:inherit}

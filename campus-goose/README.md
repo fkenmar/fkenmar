@@ -20,7 +20,9 @@ The map refreshes while open. Pink markers with white rims indicate other player
 
 ## Nearby voice
 
-After **Join campus**, the first multiplayer session on the page asks **Join voice chat?** before you move. Choose **Talk & listen** to let nearby players hear you, **Listen only** to hear them without microphone access, or **Play without voice** to skip. Both players have to join voice to hear each other. A green outline marks a speaking goose.
+After **Join campus**, the first multiplayer session on the page asks **Join voice chat?** before you move. Choose **Talk & listen** to let nearby players hear you, **Listen only** to hear them without microphone access, or **Play without voice** to skip. Both players have to join voice to hear each other.
+
+The bars beside **Mic on** show how much sound your microphone picks up. A green mic and moving bars appear by each speaking goose’s name. If a nearby speaker is off camera, their name appears by the voice controls. Your own meter can't confirm whether someone else heard you.
 
 If you skip, tap **Join voice** near **Chat** to join later. Only an explicit choice to talk requests microphone access. You can keep listening or play without voice if you decline permission. Reconnecting leaves voice off without repeating the prompt.
 

@@ -21,7 +21,7 @@ class Speech extends AudioWorkletProcessor {
    if(this.i!==this.samples.length)continue
    // Keep a short tail after speech so quiet syllables aren't clipped.
    if(this.peak>.005)this.hold=7
-   if(this.hold>0){this.port.postMessage(this.samples);this.hold--}
+   if(this.hold>0){this.port.postMessage({frame:this.samples,peak:this.peak});this.hold--}
    this.i=this.peak=0
   }
   return true
