@@ -25,10 +25,11 @@ try{
  const click=(f,id)=>f.locator('#'+id).evaluate(b=>b.click())
  const count=(f,n)=>f.waitForFunction(n=>Number(document.querySelector('#population').textContent)===n,n,{polling:50})
  const join=async(f,name)=>{
+  assert.equal(await f.locator('#voiceNote').isVisible(),false)
   await f.locator('#nickname').fill(name)
   await click(f,'join')
   await f.waitForFunction(()=>!document.getElementById('multiplayer').hidden,null,{polling:50})
-  assert.equal(await f.locator('#voiceDialog').isVisible(),false)
+  assert.equal(await f.locator('#voiceButton').isVisible(),false)
   await step(f)
  }
  const one=await frame('player1')

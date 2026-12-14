@@ -20,15 +20,13 @@ The map refreshes while open. Pink markers with white rims indicate other player
 
 ## Nearby voice
 
-After **Join campus**, the first multiplayer session on the page asks **Join voice chat?** before you move. Choose **Talk & listen** to let nearby players hear you, **Listen only** to hear them without microphone access, or **Play without voice** to skip. Both players have to join voice to hear each other.
+Choose **Join campus** to hear nearby players automatically. Your microphone starts off every time. Tap **Mic off** to talk and grant microphone permission if your browser asks. Tap **Mic on** or press **V** to mute immediately and keep listening. If you deny microphone access, you can still hear other players.
 
 The bars beside **Mic on** show how much sound your microphone picks up. A green mic and moving bars appear by each speaking goose’s name. If a nearby speaker is off camera, their name appears by the voice controls. Your own meter can't confirm whether someone else heard you.
 
-If you skip, tap **Join voice** near **Chat** to join later. Only an explicit choice to talk requests microphone access. You can keep listening or play without voice if you decline permission. Reconnecting leaves voice off without repeating the prompt.
+Opening the map, pause menu, games directory, chat or player list mutes the microphone. Switching tabs or disconnecting stops voice. When you return, listening resumes with your mic off. To silence all game audio, including nearby voices, toggle **Sound** in the pause menu. Solo play and offline copies have no voice chat.
 
-Tap **Mic on** or press **V** to mute immediately and keep listening. Tap **Listening** to turn the mic back on or leave voice. Opening the map, pause menu, games directory, chat or player list mutes the microphone. Switching tabs or disconnecting turns voice off. It stays off on rejoin. Voice is unavailable in solo play and offline copies.
-
-The server sends speech only to other opted-in guests within 20 meters of your goose in the same room. Your position on campus determines the range even in the spectator camera. Volume fades with distance. Buildings do not block sound. The four closest active speakers take priority. The **Players** menu lets you mute or block an individual. The game does not record audio or include it in reports. Other players can still record what they hear.
+The server sends speech to listeners within 20 meters of your goose in the same room. Your position on campus determines the range even in the spectator camera. Volume fades with distance. Buildings do not block sound. The four closest active speakers take priority. The **Players** menu lets you mute or block an individual. The game does not record audio or include it in reports. Other players can still record what they hear.
 
 Microphone use requires HTTPS or localhost and browser support for Web Audio and AudioWorklet. The room relays 40 ms frames of 16 kHz mono audio over the multiplayer WebSocket. The server can read the audio. Active speech uses roughly 16 KB per second per speaker before network overhead. After building, run `npm run test:voice` to exercise the room rules and two Chromium clients with a synthetic microphone.
 

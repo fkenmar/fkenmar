@@ -37,24 +37,6 @@
  <path d="M7 21q11 3 21 0M11 13l9 1" stroke="#63351f" stroke-width="2.8" stroke-linecap="round" fill="none"/>
 </svg><span>Poop</span></button><button class="dark" id="beep">Honk</button></div>
 <button id="playHere" hidden></button>
-<dialog id="voiceDialog" class="paper" aria-labelledby="voiceTitle" aria-describedby="voiceIntro">
- <button class="dismiss" id="exitVoice" aria-label="Close voice controls"></button>
- <div class="voicePair" aria-hidden="true">
-  <img src="/goose.svg" alt="">
-  <svg viewBox="0 0 76 40" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><path d="M5 18v4m11-10v16m11-21v26m11-19v12m11-22v32m11-24v16m11-10v4"/></svg>
-  <img src="/goose.svg" alt="">
- </div>
- <h2 id="voiceTitle" tabindex="-1" autofocus>Join voice chat?</h2>
- <p id="voiceIntro"></p>
- <div id="voiceStatus" role="status" hidden></div>
- <div class="voiceChoices">
-  <button id="useMic"><span><strong>Talk &amp; listen</strong><small>Hear others and let them hear you.</small></span></button>
-  <button id="listen"><span><strong>Listen only</strong><small>Hear others with your mic off.</small></span></button>
- </div>
- <button id="skipVoice">Play without voice</button>
- <button id="leaveVoice" hidden>Leave voice</button>
- <footer><span id="voiceReminder"></span>Campus Goose doesn’t record voice.</footer>
-</dialog>
 <dialog id="arcade" class="paper" aria-labelledby="arcadeTitle">
  <button class="dismiss" id="exitArcade" aria-label="Close games"></button>
  <div id="arcadeContent"></div>
@@ -78,7 +60,7 @@
 <div id="toast" class="dark" role="status"></div>
 <div id="multiplayer" hidden>
  <div id="quick">
-  <button class="dark" id="voiceButton" aria-controls="voiceDialog" hidden><span></span><span id="voiceHint" aria-hidden="true" hidden></span></button>
+  <button class="dark" id="voiceButton" aria-pressed="false" hidden><span>Mic off</span></button>
   <div id="voiceSpeakers" aria-label="Nearby speakers"></div>
   <button class="dark" id="playersButton" title="Players on campus" aria-label="Players on campus"><span id="population"></span></button>
   <button class="dark" id="talk" title="Nearby chat (Enter)" aria-label="Nearby chat">Chat <kbd>Enter</kbd></button>
@@ -147,6 +129,7 @@
    <div id="gear" role="group" aria-label="Accessories"></div>
   </div>
   <div id="joinError" role="alert"></div>
+  <div id="voiceNote" hidden>Hear nearby players. Your mic starts off.</div>
   <button type="submit" id="join"><span>Join campus</span></button>
   <button type="button" id="solo">Play solo</button>
  </form>

@@ -71,6 +71,11 @@ export function createStudio({scene,camera,choose}){
   look.shades=Math.random()<.5;update()
  }
  for(const [id,svg] of Object.entries({shuffle:'dice',turnLeft:'left',turnRight:'right',nameIcon:'edit'}))$(id).innerHTML=icon(svg)
+ if(!window.localPlaytest&&window.AudioContext){
+  $('voiceNote').hidden=false
+  $('voiceNote').insertAdjacentHTML('afterbegin',icon('headphones'))
+  $('join').setAttribute('aria-describedby','voiceNote')
+ }
  $('join').insertAdjacentHTML('beforeend',icon('arrow'))
  const spin=d=>{turn+=d}
  $('turnLeft').onclick=()=>spin(-Math.PI/3)

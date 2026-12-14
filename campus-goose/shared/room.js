@@ -82,7 +82,7 @@ export class CampusRoom {
   }
   this.dirty.clear()
  }
- // Voice is opt-in on both ends. Retain timing only, never audio.
+ // The client subscribes on join and enables the mic separately. Retain timing only, never audio.
  audio(p,frame,now=Date.now()){
   if(this.players.get(p.id)!==p||p.voice!=='mic'||frame.length!==voiceSamples||limited(p,'voice',30,1000,now))return
   p.spokeAt=now

@@ -92,7 +92,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
     ui.cooldown(msg.cooldown)
     panel.begin(me,msg.capacity);panel.preferences(msg)
     voice.preferences(msg.muted)
-    if(!rejoining)voice.welcome()
+    voice.start()
     break
    }
    case 'arcade':
@@ -185,7 +185,11 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
  }
  function join(info,solo){
   profile=info
-  if(!solo){connect();return}
+  if(!solo){
+   // Unlock playback in the Join campus gesture, before waiting for the socket.
+   voice.prepare()
+   connect();return
+  }
   enter(profile,{x:pos.x,z:pos.z,heading:1.84+.74})
  }
  // Labels live in screen space, anchored above animated heads. Cull them
@@ -216,11 +220,11 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   // in the player list rather than stacking them across the whole sky.
   const occupied=[]
   const own=me.label.node
-  // The voice prompt and off-camera names can extend below the controls
+  // Off-camera names can extend below the controls
   // on phones. Keep the corner clear as the speaker list changes.
-  const hint=$('voiceHint'),speakers=$('voiceSpeakers')
-  if(!hint.hidden||speakers.childElementCount){
-   for(const el of [$('quick'),$('voiceButton'),hint,speakers]){
+  const speakers=$('voiceSpeakers')
+  if(speakers.childElementCount){
+   for(const el of [$('quick'),$('voiceButton'),speakers]){
     const {left,width,bottom,height}=el.getBoundingClientRect()
     if(height)occupied.push({x:left+width/2,half:width/2,top:0,bottom:bottom+5})
    }
@@ -281,7 +285,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   panel.frame()
  }
  return {
-  join,leave,frame,
+  join,leave,frame,soundChanged:voice.soundChanged,
   openChat:panel.openChat,
   get typing(){return panel.typing},
   travel(index){if(me&&send({type:'travel',index}))landings++},

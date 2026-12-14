@@ -12,7 +12,7 @@ function join(room,i){
  return {events,heard,p,tell,voice}
 }
 const frame=Buffer.alloc(voiceSamples)
-test('voice requires consent on both ends and attenuates to zero at the edge',()=>{
+test('voice requires a live sender and a subscribed listener and attenuates to zero at the edge',()=>{
  const room=new Room(),a=join(room,1),b=join(room,2)
  const speak=()=>room.audio(a.p,frame,5)
  a.voice('mic');speak();a.voice('listen');b.voice('listen');speak()

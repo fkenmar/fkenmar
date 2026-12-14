@@ -54,7 +54,7 @@ try{
  await p.locator('#nickname').fill('Maple')
  await click('join')
  await wait(()=>document.querySelector('#population').textContent==='1')
- await click('skipVoice')
+ assert.equal(await p.getAttribute('#voiceButton','data-mode'),'listen')
  const guests=await Promise.all(Array.from({length:capacity-1},(_,i)=>guest(i+1)))
  await wait(n=>Number(document.querySelector('#population').textContent)===n,capacity)
  await step()
@@ -117,7 +117,7 @@ try{
  await click('close')
  console.log('Crowd marker lists the whole group and updates as players travel.')
  // In the same full room, use synthetic voice frames for all 49 socket
- // clients. One is now far away and the browser never opted in.
+ // clients. One is now far away. The browser automatically listens.
  for(const g of guests)g.socket.send(JSON.stringify({type:'voice',mode:'mic'}))
  const sample=Buffer.alloc(voiceSamples,137)
  for(let n=0;n<45;n++){
@@ -131,9 +131,8 @@ try{
   assert(g.packets>=80&&g.packets<300,'Unexpected voice volume '+g.packets)
  }
  console.log('Simultaneous synthetic audio stayed local in a full room.')
- // Now opt the phone into listening. All four audible geese should be
+ // All four audible geese should be
  // identifiable once each, even when the crowd obscures some name tags.
- await click('voiceButton');await click('listen')
  await wait(()=>document.getElementById('voiceButton').dataset.mode==='listen')
  const speech=Buffer.alloc(voiceSamples,190)
  const feed=setInterval(()=>{for(const g of guests)g.socket.send(speech)},40)
@@ -145,7 +144,7 @@ try{
   const speakers=await p.evaluate(()=>{
    const shown=n=>n.offsetWidth&&getComputedStyle(n).visibility==='visible'
    const badges=[...document.querySelectorAll('.playerLabel.speaking span,.voiceChip')].filter(shown)
-   const rects=[...badges,document.getElementById('voiceHint'),document.getElementById('voiceButton')].filter(shown).map(n=>n.getBoundingClientRect())
+   const rects=[...badges,document.getElementById('voiceButton')].filter(shown).map(n=>n.getBoundingClientRect())
    const overlap=rects.some((a,i)=>rects.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top))
    return {names:badges.map(n=>n.textContent),overlap}
   })

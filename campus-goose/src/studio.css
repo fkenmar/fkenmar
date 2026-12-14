@@ -41,6 +41,8 @@ input{font:800 17px 'Nunito Variable';color:#153655;border:none;outline:none;use
 #gear button[aria-pressed=true]{background:#e2efff;border-color:#1b6dde;color:#114b97}
 #designer #gear svg{width:29px;height:29px;stroke-width:1.75;color:#18324c}
 #join{justify-content:center;gap:13px;background:#ffda4e;border:2px solid #183653;color:#102b4a;box-shadow:0 4px #173453,inset 0 3px #fff4a5;border-radius:18px;padding:12px;font:600 23px Fredoka;line-height:1.15}
+#voiceNote{display:flex;align-items:center;justify-content:center;gap:6px;color:#31577b;font-size:clamp(12px,3.4vw,14px);font-weight:800;line-height:1.25;margin:-3px 0 9px}
+#designer #voiceNote svg{width:17px;height:17px;flex:none}
 #join:disabled{opacity:.65}
 #joinError{font-size:14px;color:#a12a37;text-align:center;margin:calc(var(--space)*.68) 0;line-height:1.25}
 #joinError:not(:empty){margin:9px 0}

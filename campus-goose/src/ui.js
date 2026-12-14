@@ -7,10 +7,16 @@ import {pickups} from './pickups'
 const $=id=>document.getElementById(id)
 const mobile=matchMedia('(pointer:coarse)').matches
 let sound=true,audio
+function openAudio(){
+ if(!window.AudioContext)return
+ try{
+  audio??=new AudioContext()
+  if(audio.state!=='running')audio.resume().catch(()=>{})
+  return audio
+ }catch{} // Audio may be disabled in the browser. Keep the game playable.
+}
 function enableAudio(){
- if(!sound||!window.AudioContext)return
- audio??=new AudioContext()
- if(audio.state==='suspended')audio.resume()
+ if(sound)openAudio()
 }
 function tone(freq,end,length,vol,delay=0,horn=false){
  if(!audio||!sound)return
@@ -29,7 +35,7 @@ function call(vol=1,note=285){
  tone(note,note*.76,.35,.094*vol,0,true)
  tone(note*1.53,note*1.095,.29,.05*vol,.018,true)
 }
-export function setupUI({reset,honk,poop,locked,openChat,markers}){
+export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
  const map=setupMap(),keys=new Set(),pressed=new Set(),got=new Set()
  let x=0,z=0,lookX=0,lookY=0,drag,stick,page='',pos,yaw=0,notifyTimer,honkTimer,lastMini=-1
  const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Call geese','Tap Honk'],['Poop','Tap Poop'],['Campus games','Tap Games']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Honk','Space'],['Poop','P'],['Campus games','G'],['Play nearby','R'],['Campus map','M'],['Pause','Esc']]
@@ -69,7 +75,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers}){
  $('veil').onclick=e=>{if(e.target===$('veil'))show()}
  $('resume').onclick=$('close').onclick=()=>show()
  $('start').onclick=()=>{reset();show();toast('Back at the Student Union')}
- $('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'Sound on':'Sound off';if(sound){enableAudio();tone(800,980,.11,.08)}}
+ $('sound').onclick=()=>{sound=!sound;onSound();$('sound').textContent=sound?'Sound on':'Sound off';if(sound){enableAudio();tone(800,980,.11,.08)}}
  $('beep').onclick=()=>{enableAudio();honk()}
  let readyAt=0,cooldownTimer,plopTimer
  function cooldown(ms=poopCooldownMs){
@@ -131,6 +137,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers}){
  pad.onlostpointercapture=()=>{x=z=0;stick=null;pad.firstChild.style.transform=''}
  const down=(...k)=>k.some(key=>keys.has(key)||pressed.has(key))
  return {
+  openAudio,get sound(){return sound},
   release,toast,cooldown,dismiss:()=>show(),
   plop(distance,own){
    const volume=clamp(1-distance/14,0,1)
@@ -144,7 +151,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers}){
    plopTimer=setTimeout(()=>$('plop').hidden=true,1160)
   },
   chime(win){enableAudio();tone(win?725:310,win?1100:175,.12,.057)},
-  get paused(){return !!page||$('arcade').open||$('voiceDialog').open},
+  get paused(){return !!page||$('arcade').open},
   control(){
    if(locked()){release();return {x:0,z:0,lookX:0,lookY:0,turn:0}}
    const input={x:x+down('KeyD')-down('KeyA'),z:z+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),turn:down('ArrowLeft','KeyQ')-down('ArrowRight','KeyE'),sprint:down('ShiftLeft','ShiftRight')||hypot(x,z)>.91,lookX,lookY}

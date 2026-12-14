@@ -1,5 +1,4 @@
 #quick #voiceButton[data-mode=mic]{background:#9f2548;border-color:white;box-shadow:0 0 0 2px white}
-#quick #voiceButton[data-mode=listen]{background:#096455}
 .playerLabel span>svg,.playerLabel .voiceBars{display:none}
 .playerLabel.speaking span,.voiceChip{
  display:flex;align-items:center;gap:6px;background:#07483f;color:white;
@@ -20,67 +19,14 @@
 #quick #voiceButton.speaking .voiceBars{color:#82ffdc}
 #quick #voiceButton.speaking{box-shadow:0 0 0 3px #6af3bc,0 3px 10px #13284680}
 #voiceSpeakers{position:absolute;right:0;top:calc(100% + 13px);display:grid;justify-items:end;gap:7px;pointer-events:none}
-#quick:has(#voiceHint:not([hidden])) #voiceSpeakers{margin-top:42px}
 .voiceChip{border-radius:30px;padding:5px 10px;font:900 14px 'Nunito Variable';white-space:nowrap}
 @media(max-width:434px){
  body:not(.onField) #voiceSpeakers{margin-top:48px}
- body:not(.onField) #quick:has(#voiceHint:not([hidden])) #voiceSpeakers{margin-top:91px}
  .voiceChip{font-size:12px;padding:4px 7px}
 }
 @media(prefers-reduced-motion:reduce){.voiceBars i{transition:none}}
 #quick #voiceButton{position:relative;border-color:#fff;color:white;background:#125bc3;box-shadow:0 2px #142843,0 4px 9px #071c3933}
-#voiceHint{pointer-events:auto;position:absolute;top:calc(100% + 12px);left:50%;translate:-50%;white-space:nowrap;padding:9px 13px;background:#ffe176;color:#132e4c;border-radius:14px;box-shadow:0 3px 0 #142843;font:950 14px 'Nunito Variable'}
-#voiceHint:before{content:'';position:absolute;top:-6px;left:50%;translate:-50%;width:13px;height:13px;transform:rotate(45deg);background:inherit}
-#voiceDialog{width:423px;padding:22px 24px 20px;scrollbar-width:thin}
-#voiceDialog .voicePair{display:flex;justify-content:center;align-items:center;gap:8px}
-.voicePair img{width:66px;border-radius:50%;box-shadow:0 2px 0 #153351}
-.voicePair img:last-child{transform:scaleX(-1);filter:hue-rotate(112deg)}
-#voiceDialog .voicePair svg{width:66px;height:40px;color:#1767d1}
-#voiceDialog h2{font-size:33px;margin:15px 0 6px;outline:none}
-#voiceIntro{font-size:16px;max-width:302px;margin:0 auto 16px;text-wrap:balance;color:#38536b}
-#voiceStatus{background:#fff1cd;padding:9px 12px;margin:0 0 12px;border-radius:14px;font:850 14px 'Nunito Variable'}
-.voiceChoices{display:grid;gap:11px}
-#voiceDialog .voiceChoices button{display:flex;align-items:center;gap:12px;text-align:left;padding:13px;border-radius:19px;box-shadow:0 3px #153351;border:2px solid #153351;line-height:1.2;color:#112e4e}
-.voiceChoices span{flex:1}
-.voiceChoices strong{display:block;font:600 22px/1.1 Fredoka}
-.voiceChoices small{display:block;font-weight:780;margin-top:4px;font-size:14px}
-#voiceDialog .voiceChoices svg:first-child{height:42px;width:42px;padding:9px;border-radius:50%;background:#143351;color:white;flex:none}
-#voiceDialog .voiceChoices svg:last-child{width:18px;flex:none}
-#voiceDialog #useMic{background:#ffda52}
-#voiceDialog #listen{background:#d6edff}
-#voiceDialog button:hover{filter:brightness(1.04)}
-#voiceDialog button:focus-visible{outline:3px solid #1464c5;outline-offset:3px}
-#voiceDialog #skipVoice,#voiceDialog #leaveVoice{margin:10px 0 4px;text-decoration:underline;text-underline-offset:3px;padding:11px;font-size:15px}
-#voiceDialog #leaveVoice{color:#a32848}
-#voiceDialog footer{padding-top:12px;border-top:1px solid #d4dfe5;font:720 13px/1.5 'Nunito Variable';color:#4d647a}
-#voiceReminder{display:block;font-size:14px;color:#173754}
-#voiceReminder svg{display:inline;vertical-align:middle;width:16px;height:16px;color:#1059bd}
-#voiceReminder b{font-weight:1000;color:#1059bd}
-@media(max-width:395px),(max-height:570px){
- #voiceDialog{padding:16px 14px}
- .voicePair img{width:51px}
- #voiceDialog h2{font-size:27px;margin:11px 0 6px}
- #voiceIntro{font-size:14px;margin-bottom:12px}
- #voiceDialog .voiceChoices button{padding:11px 9px;gap:8px}
- #voiceDialog .voiceChoices svg:first-child{width:34px;height:34px;padding:6px}
- .voiceChoices strong{font-size:19px}
- .voiceChoices small{font-size:12px}
- #voiceReminder{font-size:13px}
-}
-@media(max-height:460px){
- #voiceDialog{width:min(610px,95vw);padding:14px 18px;max-height:95dvh}
- #voiceDialog .voicePair{display:none}
- #voiceDialog h2{margin:0 0 4px}
- #voiceIntro{max-width:95%}
- #voiceDialog:has(#listen:not([hidden])) .voiceChoices{grid-template-columns:1fr 1fr}
- #voiceDialog .voiceChoices svg:last-child{display:none}
- #voiceDialog footer{padding-top:5px}
- #voiceDialog #skipVoice,#voiceDialog #leaveVoice{margin:5px 0 0}
-}
-@media(max-width:434px){
- body:not(.onField) #voiceHint{right:0;left:auto;translate:none}
- body:not(.onField) #voiceHint:before{right:40px;left:auto}
-}
+#quick #voiceButton[aria-busy=true] svg{opacity:.55}
 .onField #quick{top:calc(var(--edge) + 76px)}
 @media(max-width:434px){
  #quick #voiceButton{position:fixed;right:var(--edge);top:calc(var(--edge) + var(--size) + 57px);height:40px}
@@ -93,5 +39,4 @@
 }
 @media(max-width:366px){
  #quick #voiceButton{padding:7px 9px;font-size:13px;gap:4px}
- #voiceHint{padding:8px 10px;font-size:12px}
 }
