@@ -1,3 +1,4 @@
+import {holdFrames,ready} from './frames.mjs'
 // Exercise the actual exported page, account UI and WebSocket room. The test
 // session exists only inside this loopback server. No provider credentials.
 import {chromium} from 'playwright-core'
@@ -41,8 +42,9 @@ const click=(p,id)=>p.locator('#'+id).evaluate(b=>b.click())
 async function page(mobile){
  const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1160,height:740},isMobile:mobile,hasTouch:mobile})
  p.on('pageerror',e=>{console.error(e.message.slice(0,170));errors.push(e.message)})
- await p.addInitScript(()=>{window.requestAnimationFrame=fn=>window.step=fn})
+ await p.addInitScript(holdFrames)
  await p.goto(origin+'/campus-goose/')
+ await ready(p)
  await p.evaluate(()=>document.fonts.ready)
  await wait(p,()=>!!window.step&&!!window.gooseIdentity)
  await p.evaluate(()=>window.gooseIdentity())

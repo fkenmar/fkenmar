@@ -1,3 +1,4 @@
+import {holdFrames,ready} from './frames.mjs'
 import {chromium} from 'playwright-core'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -11,13 +12,13 @@ try{
  p.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url())})
  p.on('websocket',ws=>requests.push(ws.url()))
  p.setDefaultTimeout(14000)
- await p.addInitScript(()=>{window.requestAnimationFrame=f=>window.step=f})
+ await p.addInitScript(holdFrames)
  await p.setContent(readFileSync('Campus-Goose-Playtest.html','utf8'))
  const frame=async name=>{
   await p.waitForSelector('iframe[name="'+name+'"]')
   const f=await p.locator('iframe[name="'+name+'"]').elementHandle()
   const game=await f.contentFrame()
-  await game.waitForFunction(()=>!!window.step&&!document.getElementById('studio').hidden,null,{polling:50})
+  await ready(game)
   await game.evaluate(()=>document.fonts.ready)
   return game
  }

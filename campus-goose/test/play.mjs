@@ -1,3 +1,4 @@
+import {holdFrames,ready} from './frames.mjs'
 // Two isolated browser contexts, real sockets, deterministic rendering on CPU-only CI.
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -14,14 +15,15 @@ async function client(mobile=false){
  p.on('pageerror',e=>{errors.push(e);console.error(e)})
  p.events=[]
  p.on('websocket',ws=>ws.on('framereceived',e=>p.events.push(JSON.parse(e.payload))))
+ await p.context().addInitScript(holdFrames)
  await p.context().addInitScript(()=>{
-  window.requestAnimationFrame=f=>window.step=f
   const Native=window.WebSocket
   window.WebSocket=class extends Native{
    constructor(...args){super(...args);window.connection=this}
   }
  })
  await p.goto(url)
+ await ready(p)
  await p.evaluate(()=>document.fonts.ready)
  return p
 }
@@ -145,6 +147,7 @@ try{
  await a.evaluate(()=>{window.open(location.href,'_blank')})
  const other=await popup
  await other.waitForLoadState()
+ await ready(other)
  const key=p=>p.evaluate(()=>sessionStorage.getItem('campus-goose.tab'))
  assert.equal(await key(other),await key(a))
  await join(other,'Isla')
@@ -156,6 +159,7 @@ try{
  await a.close()
  await count(b,1)
  await b.reload()
+ await ready(b)
  await wait(b,()=>document.getElementById('nickname').value==='Pip')
  assert.equal(await b.locator('[data-part="shades"]').getAttribute('aria-pressed'),'true')
  await click(b,'#solo')

@@ -1,3 +1,4 @@
+import {holdFrames,ready} from './test/frames.mjs'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -7,8 +8,9 @@ try{
  const errors=[]
  p.on('pageerror',e=>errors.push(String(e)))
  p.on('console',msg=>{if(msg.type()==='error') errors.push(msg.text())})
- await p.evaluate(()=>{window.requestAnimationFrame=fn=>window.step=fn})
+ await p.evaluate(holdFrames)
  await p.setContent(readFileSync('Campus-Goose.html','utf8'))
+ await ready(p)
  await p.evaluate(()=>document.fonts.ready)
  const advance=async n=>p.evaluate(n=>{
    window.sim??=performance.now()

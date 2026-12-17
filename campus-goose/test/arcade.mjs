@@ -1,3 +1,4 @@
+import {holdFrames,ready} from './frames.mjs'
 // Play and spectate in the normal 3D scene using two separate browser sessions.
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -15,8 +16,8 @@ async function join(name,mobile=false){
  const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1200,height:762},hasTouch:mobile,isMobile:mobile})
  p.setDefaultTimeout(20000)
  p.on('pageerror',e=>{errors.push(e);console.error(String(e).slice(0,170))})
+ await p.addInitScript(holdFrames)
  await p.addInitScript(()=>{
-  window.requestAnimationFrame=f=>window.step=f
   const Socket=window.WebSocket
   window.WebSocket=class extends Socket{
    constructor(...args){
@@ -31,6 +32,7 @@ async function join(name,mobile=false){
   }
  })
  await p.goto(url)
+ await ready(p)
  await p.evaluate(()=>document.fonts.ready)
  await p.locator('#nickname').fill(name)
  await click(p,'join')

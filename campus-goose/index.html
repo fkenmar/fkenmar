@@ -9,6 +9,107 @@
 <link rel="icon" href="/goose.svg">
 </head>
 <body>
+<dialog id="campusLoading" aria-labelledby="loadingTitle" aria-describedby="loadingStatus">
+ <div class="loadTitle">
+  <strong id="loadingTitle">Campus Goose</strong>
+  <span>University at Buffalo</span>
+ </div>
+ <svg class="loadLake" viewBox="0 0 1000 340" aria-hidden="true">
+  <defs>
+   <g id="autumnTree">
+    <path d="M0 0v-27" stroke="#805042" stroke-width="5"/>
+    <path d="M-16-14Q-27-25-15-36Q-14-51 0-54Q16-54 17-37Q29-31 20-16Q10-7-16-14" fill="currentColor"/>
+    <path d="M-18-17Q-3-18 0-29Q12-30 11-49Q18-44 17-37Q29-31 20-16Q9-7-18-17" fill="#aa4932" opacity=".29"/>
+   </g>
+   <g id="lakeCloud" fill="#fff">
+    <path d="M0 0q4-13 23-10q13-30 39-13q28-50 62-2q31-6 35 12q17 0 22 13Z"/>
+    <rect x="28" y="6" width="34" height="4" rx="2"/>
+   </g>
+   <pattern id="hallWindows" width="14" height="13" patternUnits="userSpaceOnUse">
+    <rect width="14" height="13" fill="#be785a"/>
+    <path d="M0 3h14v7H0z" fill="#46637a"/><path d="M0 3h14v2H0z" fill="#334657"/>
+    <path d="M11 0h3v13h-3z" fill="#efb585"/>
+   </pattern>
+   <g id="bairdColumn">
+    <path d="M-6 0l2-52h8L6 0" fill="#fff7da"/>
+    <path d="M1 0l1-52h2L6 0" fill="#c6b49b"/>
+    <path d="M-8-49h16v-7H-8zM-8 0h16v-5H-8z" fill="#ffedca"/>
+   </g>
+  </defs>
+  <circle cx="595" cy="96" r="53" fill="#fffcda" opacity=".42"/>
+  <circle cx="595" cy="96" r="44" fill="#ffdf80"/>
+  <g opacity=".85">
+   <use href="#lakeCloud" transform="translate(205 79) scale(1.1)"/>
+   <use href="#lakeCloud" transform="translate(577 108) scale(.8)"/>
+   <use href="#lakeCloud" transform="translate(711 60)"/>
+   <use href="#lakeCloud" transform="translate(35 129) scale(.7)"/>
+  </g>
+  <path d="M382 48q10-2 15 6q2-9 13-10m5-18q8-1 11 4q5-7 12-6m-76 42q7-1 10 4q3-7 10-6" fill="none" stroke="#395878" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M-1000 197v-33q1170-37 1300-8t213-2q102-49 289 4l1230-6v45Z" fill="#89b5bc"/>
+  <path fill="#bc7f66" d="M214 136h178v49H214zm398-4h137v55H612z"/>
+  <path fill="url(#hallWindows)" d="M340 99h50v84h-50zM210 139h124v39H210zm406-6h105v50H616zm93-43h62v90h-62z"/>
+  <path fill="#865762" d="M330 105l10-6v75h-10zm367-9 12-6v83h-12z"/>
+  <path fill="#fce6be" d="M339 96h52v5h-52zm9-7h33v8h-33zm359-2h66v5h-66zm12-8h39v8h-39z"/>
+  <path fill="#65978a" d="M-1000 197v-27q1208 1 1219-15q12-18 45 3q30-23 57-2q28-14 65 7q50-29 99 0q69-28 119-6q47-23 91 4q72-22 123-4l1182 16v24z"/>
+  <use href="#autumnTree" x="236" y="187" color="#f69042"/>
+  <use href="#autumnTree" x="309" y="187" color="#ffbd38"/>
+  <use href="#autumnTree" x="341" y="185" color="#ee7644"/>
+  <use href="#autumnTree" x="454" y="184" color="#ffba37"/>
+  <use href="#autumnTree" x="587" y="183" color="#e67042"/>
+  <use href="#autumnTree" x="617" y="187" color="#ffb932"/>
+  <use href="#autumnTree" x="680" y="184" color="#eb7440"/>
+  <use href="#autumnTree" x="765" y="186" color="#ffb937"/>
+  <g transform="translate(398 181)">
+   <use href="#bairdColumn" x="-25"/><use href="#bairdColumn"/><use href="#bairdColumn" x="25"/>
+   <path fill="#ffedcf" d="M-36-63h72v9h-72zM-11-68h22v5h-22zM-37-1h74v7h-74z"/>
+   <path fill="#b9a794" d="M-36-57h72v3h-72z"/>
+  </g>
+  <path d="M-1000 197v-15q1150 6 1374-2t375 0l1251 2v15Z" fill="#8baa51"/>
+  <path d="M-1000 196v-6h3000v6Z" fill="#f1d090"/>
+  <path fill="#fff" opacity=".7" d="M-900 196h2600v3H-900z"/>
+  <g stroke-width="5" stroke-linecap="round" fill="none">
+   <path stroke="#329ed4" opacity=".6" d="M242 208h98m11 0h45m240 3h120m-104 18h33m-394-2h77m-9 28h44m269 3h68m-155 43h77m-310 6h40"/>
+   <path stroke="#c8f3ff" d="M309 216h20m58-10h39m165 1h52m22 36h44m-383 23h35m42 26h31m123-1h57"/>
+  </g>
+  <ellipse cx="500" cy="265" rx="111" ry="11" fill="#1386c3" opacity=".72"/>
+  <g class="loadGoose" stroke="#172943" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M425 207q-26-7-36-1q3 12 28 28" fill="#38435b"/>
+   <path d="M544 173c23 6 46 31 43 58q-3 40-83 39q-66 0-87-39q-10-51 73-47z" fill="#fff0ca"/>
+   <path d="M435 239q85 38 148-3q-6 29-72 31q-54 0-76-28" fill="#dfc59d" stroke="none"/>
+   <path d="M512 185c15-20 3-41 0-63c-5-34 16-51 43-50c24 1 38 16 38 37c2 27-33 30-35 51l5 32z" fill="#172943"/>
+   <path d="M591 105q39 16 31 24q-10 8-40-5z" fill="#45536a"/>
+   <path d="M534 118q-7-13 7-15q10-1 20 11q8 11 21 10q-28 28-48-6Z" stroke="none" fill="#fff8e8"/>
+   <circle cx="573" cy="98" r="8" stroke="none" fill="#fff"/><circle cx="575" cy="98" r="5"/><circle cx="576" cy="95" r="2" fill="#fff" stroke="none"/>
+   <path d="M524 176q-27-17-46-12t-39-8l-5 17q39 8 78 19" fill="#1655c4"/>
+   <path d="M515 169q-41 7-59-12q-9-12-29-14l-6 22q11-1 25 9q38 22 74 11z" fill="#216bfa"/>
+   <path d="M439 150l-4 16m12-12-5 15" stroke="#fff" stroke-width="4"/>
+   <path d="M510 165q25 8 53 0q7 0 9 20q-12 11-62 4q-8 0 0-24z" fill="#1964eb"/>
+   <path d="M548 172l2 15m7-16 2 15" stroke="#fff" stroke-width="4"/>
+   <path d="M412 201q69-34 112 1q17 14 0 33q-36 26-105-7l-23-30z" fill="#ac7952"/>
+   <path d="M415 212q20 14 39 2q21 13 34 4q15 12 32 0q-3 22-44 20q-39-2-61-26" fill="#865438" stroke="none"/>
+   <path d="M442 199q28-10 49 0" stroke="#d8a474" stroke-width="8" fill="none"/>
+  </g>
+  <path d="M409 260q33-6 56 0t48 0t47 0t40-2v13H409z" fill="#67c7ef"/>
+  <path stroke="#f0feff" d="M409 260q33-6 56 0t48 0t47 0t40-2m-162 17h55m27 3h42" fill="none" stroke-width="5" stroke-linecap="round"/>
+ </svg>
+ <div class="loadCopy">
+  <div class="loadTrack" aria-hidden="true"></div>
+  <span id="loadingStatus" role="status">Loading campus…</span>
+  <button type="button" id="reloadCampus" hidden>Reload game</button>
+ </div>
+</dialog>
+<script>
+ // Show the cover even while the rest of the bundled HTML is downloading.
+ {
+  const cover=document.getElementById('campusLoading')
+  const reload=document.getElementById('reloadCampus')
+  cover.oncancel=event=>event.preventDefault()
+  reload.onclick=()=>location.reload()
+  cover.showModal()
+  const slow=setTimeout(()=>{reload.hidden=false},15000)
+  cover.addEventListener('close',()=>clearTimeout(slow),{once:true})
+ }
+</script>
 <canvas id="world" aria-label="Explore UB North Campus as a Canada goose"></canvas>
 <div id="labels"></div>
 <header>

@@ -1,3 +1,4 @@
+import {holdFrames,ready} from './frames.mjs'
 // Exercise the actual client, room and microphone pipeline without physical devices.
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -20,8 +21,8 @@ async function join(name,mobile=false){
  p.on('websocket',ws=>ws.on('framereceived',e=>{
   if(typeof e.payload!=='string'&&e.payload.byteLength===voiceSamples+speakerIdBytes+1)p.audio++
  }))
+ await p.addInitScript(holdFrames)
  await p.addInitScript(()=>{
-  window.requestAnimationFrame=f=>window.step=f
   Object.defineProperty(navigator,'audioSession',{value:{type:'auto'}})
   const connect=AudioNode.prototype.connect
   window.outputs=[]
@@ -53,6 +54,7 @@ async function join(name,mobile=false){
   }
  })
  await p.goto(url)
+ await ready(p)
  await p.evaluate(()=>document.fonts.ready)
  await p.locator('#nickname').fill(name)
  assert.ok(await p.locator('#voiceNote').isVisible())
@@ -206,6 +208,7 @@ try{
  await a.waitForTimeout(650)
  assert.equal(a.audio,distant)
  await b.reload()
+ await ready(b)
  await b.locator('#nickname').fill('Sprout')
  await tap(b,'#join')
  await wait(b,()=>document.getElementById('voiceButton').dataset.mode==='listen')

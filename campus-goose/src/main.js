@@ -1,6 +1,7 @@
 import './style.css'
 import './studio.css'
 import './community.css'
+import {loading} from './loading'
 import {guardTaps} from './touch'
 import {createArcade} from './arcade'
 import {courts} from './courts'
@@ -21,7 +22,16 @@ measureVisits()
 const countStart=createPlayCounter(window)
 
 const $=id=>document.getElementById(id)
-const renderer=new T.WebGLRenderer({canvas:$('world'),antialias:true,powerPreference:'high-performance'})
+// Let the browser paint the cover before synchronous scene construction.
+await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+const canvas=$('world')
+let renderer
+try{
+ renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+}catch(error){
+ loading.failed('This browser couldn’t start 3D graphics. Check that WebGL 2 is enabled.')
+ throw error
+}
 renderer.shadowMap.enabled=true
 
 renderer.shadowMap.autoUpdate=false
@@ -30,16 +40,31 @@ const camera=new T.PerspectiveCamera(52,1,.16,1220)
 const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
 const software=ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))
 renderer.shadowMap.type=software?T.BasicShadowMap:T.PCFSoftShadowMap
-let lowRes=false,refresh=true
+let lowRes=false,refresh=true,resizePending=true
+// Changing a canvas dimension clears its drawing buffer immediately. Keep
+// the old pixels until the frame that will draw at the new dimensions.
+function scheduleResize(){resizePending=refresh=true}
 function resize(){
- refresh=true
+ resizePending=false
  camera.aspect=innerWidth/innerHeight
  camera.fov=camera.aspect<1?64:56
  camera.updateProjectionMatrix()
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,(lowRes?680:1900)/Math.max(innerWidth,innerHeight)))
- renderer.setSize(innerWidth,innerHeight,false)
+ const ratio=Math.min(devicePixelRatio,1.7,(lowRes?680:1900)/Math.max(innerWidth,innerHeight))
+ renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio)
 }
-resize();window.addEventListener('resize',resize)
+window.addEventListener('resize',scheduleResize)
+window.addEventListener('pageshow',scheduleResize)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleResize()})
+canvas.addEventListener('webglcontextlost',event=>{
+ event.preventDefault()
+ loading.lost()
+ ui.release()
+})
+canvas.addEventListener('webglcontextrestored',()=>{
+ renderer.shadowMap.needsUpdate=true
+ scheduleResize()
+ loading.restored()
+})
 scene.background=new T.Color(0xa3e0ff)
 scene.fog=new T.FogExp2(0xd3e6f4,.00235)
 scene.add(new T.HemisphereLight(0xfff9fc,0xf4e5db,2.04))
@@ -128,6 +153,7 @@ if(browserGame){
   for(const id of ['gooseHudBackpack','gooseSignIn','unionMeetup'])$(id).hidden=true
  }
  studio=createStudio({scene,camera,choose:(profile,solo)=>{
+  loading.join()
   network.join(profile,solo)
  },finish(look){
   if(!network.changeLook(look))return false
@@ -138,6 +164,7 @@ if(browserGame){
  network=createFlock({scene:residents,camera,pos,ui,droppings,drop,
   arcadeMessage:event=>games?.message(event),
   enter(profile,start){
+   loading.joined()
    flight.reset(start.y)
    studio.close()
    countStart()
@@ -147,6 +174,7 @@ if(browserGame){
    ui.release();refresh=true
   },
   reject(message){
+   loading.joined()
    if(studio.active&&!studio.editing)studio.fail(message)
    else outfit(message)
   },
@@ -258,7 +286,12 @@ let last=performance.now()
 function loop(now){
  const dt=clamp((now-last)*.001,0,.2);last=now
  if(browserGame&&ui.paused)$('outfitButton').hidden=games.playing||games.watching||games.frozen
+ if(gl.isContextLost()||!innerWidth||!innerHeight){
+  requestAnimationFrame(loop)
+  return
+ }
  if(!ui.paused||refresh){
+  if(resizePending)resize()
   residents.visible=!studio?.active
   if(studio?.active){
    falling(now*.001,pos)
@@ -270,7 +303,15 @@ function loop(now){
    sun.target.position.copy(pos);sun.position.set(53,71,33).add(pos)
    renderer.shadowMap.needsUpdate=true
   }
-  renderer.render(scene,camera)
+  try{
+   renderer.render(scene,camera)
+  }catch(error){
+   if(!gl.isContextLost()){
+    loading.failed('Campus couldn’t be drawn. Reload the game to try again.')
+    throw error
+   }
+  }
+  if(!gl.isContextLost()&&renderer.info.render.calls>0)loading.rendered()
  }
  requestAnimationFrame(loop)
 }

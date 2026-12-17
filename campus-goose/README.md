@@ -10,6 +10,12 @@ Returning players use their email and password. **Create account** and **Forgot 
 
 Players with the founder role fly as their customized goose. Use **Fly** or **F** to take off, the up arrow button or **E** to climb, and the down arrow button or **C** to descend. Choose **Land** or press **F** over open ground. The altitude limit is 28 meters. Flight is disabled during matches.
 
+## Loading and recovery
+
+The loading screen covers startup and campus joins until WebGL draws the first frame. Resizing keeps the previous image in place until the next render. If the graphics context is lost, the screen returns while the browser restores the scene. A **Reload game** button appears after 15 seconds or immediately when WebGL cannot start. If joining fails, you can try again or choose **Play solo** from the wardrobe.
+
+Run `npm run test:loading` after building to check startup, the first multiplayer frame, a 320-pixel phone resize, WebGL loss and restoration, failed joins and offline fallback.
+
 ## Campus games
 
 Play right on the campus map. Walk up to a floating controller and choose **Play** or press **R**. To go straight there, open **Games** with **G** or select a gamepad on the map. Use the usual movement controls, **Shift** to sprint and **Space** to honk. On a phone, push the stick to its edge to sprint and tap **Honk** to call.

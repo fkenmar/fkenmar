@@ -1,3 +1,4 @@
+import {holdFrames,ready} from './frames.mjs'
 // Run against the local build only. No synthetic guests or play counts in production.
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
@@ -45,12 +46,12 @@ try{
   if(msg.type==='tick')for(const q of msg.changes)seen.add(q.id)
  }))
  // Step the renderer independently of the network on software-rendered CI.
- await p.addInitScript(()=>{window.requestAnimationFrame=f=>window.step=f})
+ await p.addInitScript(holdFrames)
  await p.goto(origin)
  const wait=(f,arg)=>p.waitForFunction(f,arg,{polling:80,timeout:25000})
  const click=id=>p.locator('#'+id).evaluate(b=>b.click())
  const step=()=>p.evaluate(()=>window.step(window.now=(window.now??performance.now())+130))
- await wait(()=>!!window.step)
+ await ready(p)
  await p.locator('#nickname').fill('Maple')
  await click('join')
  await wait(()=>document.querySelector('#population').textContent==='1')
