@@ -1,9 +1,9 @@
-import {voiceSamples,poopCooldownMs,droppingLifetimeMs,appearance,capacity,chatLimit,cleanText,playerName,radius,reasons} from '../src/rules.js'
+import {voiceSamples,poopCooldownMs,droppingLifetimeMs,appearance,capacity,chatLimit,cleanText,playerName,radius,reasons,maxAltitude,spatialDistance} from '../src/rules.js'
 import {Matches} from './matches.js'
 import {limits,stops,arrival} from '../src/spots.js'
 
-const closeBy=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<=radius
-const state=p=>({id:p.id,x:p.x,z:p.z,heading:p.heading,walk:p.walk,...(p.founder?{y:p.y??0}:{})})
+const closeBy=(a,b)=>spatialDistance(a,b)<=radius
+const state=p=>({id:p.id,x:p.x,z:p.z,heading:p.heading,walk:p.walk,y:p.y})
 function describe(p,viewer,now){
  // Replay only settled droppings when another goose enters the room.
  const piles=viewer.muted.has(p.id)?[]:p.piles.filter(d=>now-d.time<droppingLifetimeMs)
@@ -20,8 +20,7 @@ function limited(p,key,count,period,now){
  return false
 }
 function place(p,index,now,slot=0){
- Object.assign(p,arrival(index,slot),{walk:0,lastMove:now,credit:2})
- if(p.founder)p.y=0
+ Object.assign(p,arrival(index,slot),{y:0,walk:0,lastMove:now,credit:2})
 }
 export class CampusRoom {
  players=new Map()
@@ -87,7 +86,6 @@ export class CampusRoom {
   const p={socket,id,name,look,founder:socket.founder===true,voice:'off',piles:[],rates:saved?.rates??{},blocks:saved?.blocks??new Map(),muted:saved?.muted??new Set(),inbox:[]}
   if(saved&&msg.resume){
    Object.assign(p,saved.last,{walk:0,lastMove:now,credit:2})
-   if(!p.founder)delete p.y
   }else this.land(p,0,now)
   this.sessions.delete(id)
   const visible=[]
@@ -127,13 +125,13 @@ export class CampusRoom {
   p.spokeAt=now
   for(const q of this.players.values()){
    if(p===q||q.voice==='off'||q.muted.has(p.id)||!related(p,q))continue
-   const distance=Math.hypot(p.x-q.x,p.z-q.z)
+   const distance=spatialDistance(p,q)
    if(distance>=radius)continue
    // Bound listener bandwidth to the four closest active voices.
    let closer=0
    for(const r of this.players.values()){
     if(r===q||r===p||r.voice!=='mic'||!(now-r.spokeAt<200)||q.muted.has(r.id)||!related(q,r))continue
-    const d=Math.hypot(r.x-q.x,r.z-q.z)
+    const d=spatialDistance(r,q)
     if((d<distance||d===distance&&r.id<p.id)&&++closer>=4)break
    }
    if(closer<4)q.socket.audio?.(p.id,Math.min(1,(radius-distance)/(radius-2)),frame)
@@ -173,14 +171,13 @@ export class CampusRoom {
     if(![x,z,walk,heading].every(Number.isFinite)||walk<0||walk>1.5||Math.abs(heading)>Math.PI+.01)return
     // Bound motion to sprint speed, with a small credit for network jitter.
     // Only a known travel stop can make a large jump.
-    // The verified founder goose may fly (0–28 m) and moves faster in the air.
-    // Flying is off during matches so minigame scoring stays fair.
-    const y=p.founder&&!p.match&&Number.isFinite(msg.y)?Math.min(28,Math.max(0,msg.y)):0
-    const fast=p.founder&&((p.y??0)>.25||y>.25)
+    // All geese can fly while exploring. Matches always use ground speed.
+    const y=!p.match&&Number.isFinite(msg.y)?Math.min(maxAltitude,Math.max(0,msg.y)):0
+    const fast=!p.match&&(p.y>.25||y>.25)
     const credit=Math.min(fast?5:3,p.credit+Math.max(0,now-p.lastMove)*(fast?.0165:.0086))
     const d=Math.hypot(x-p.x,z-p.z)
     if(x<limits[0]||x>limits[2]||z<limits[1]||z>limits[3]||d>credit)return correct()
-    Object.assign(p,{x,z,walk,heading,credit:credit-d,lastMove:now},p.founder?{y}:{})
+    Object.assign(p,{x,z,y,walk,heading,credit:credit-d,lastMove:now})
     this.dirty.add(p)
     return
    }

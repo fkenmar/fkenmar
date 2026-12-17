@@ -33,7 +33,7 @@ function call(vol=1,note=285){
 export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
  const map=setupMap(),keys=new Set(),pressed=new Set(),got=new Set()
  let x=0,z=0,lookX=0,lookY=0,drag,stick,page='',pos,yaw=0,notifyTimer,honkTimer,lastMini=-1
- const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Call geese','Tap Honk'],['Poop','Tap Poop'],['Campus games','Tap Games']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Honk','Space'],['Poop','P'],['Campus games','G'],['Play nearby','R'],['Campus map','M'],['Pause','Esc']]
+ const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Fly or land','Tap Fly or Land'],['Altitude','Hold ↑ or ↓'],['Call geese','Tap Honk'],['Poop','Tap Poop'],['Campus games','Tap Games']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Fly or land','F'],['Climb / descend','E / C'],['Honk','Space'],['Poop','P'],['Campus games','G'],['Play nearby','R'],['Campus map','M'],['Pause','Esc']]
  $('guide').innerHTML=guides.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')
  function toast(msg){
   $('toast').textContent=msg;$('toast').classList.add('show')

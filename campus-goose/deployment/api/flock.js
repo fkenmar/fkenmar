@@ -8,8 +8,8 @@ const server=createServer((req,res)=>{
  res.end('WebSocket required')
 })
 
-// Flight is available only for an account with the founder role, and a
-// signed-in account always plays under its username. The access cookie (Path=/api)
+// A signed-in account plays under its verified username. The founder role
+// controls the DEV badge. The access cookie (Path=/api)
 // rides along on the socket upgrade; Supabase checks the token and row-level
 // security returns the role and username only to their owner.
 const cookieName='__Secure-goose-access='

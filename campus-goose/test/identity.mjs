@@ -93,7 +93,21 @@ try{
  assert.equal(await a.textContent('.playerLabel.own span'),'Ken')
  await wait(b,()=>document.querySelector('.playerLabel.own span').textContent==='Ken 2')
  assert.ok(await a.locator('#flyButton').isVisible())
- assert.equal(await b.locator('#flyButton').isVisible(),false)
+ assert.ok(await b.locator('#flyButton').isVisible())
+ const guest=[...room.players.values()].find(q=>!q.founder)
+ await b.keyboard.press('f')
+ await b.keyboard.down('e')
+ for(let i=0;i<10;i++){await step(b);await b.waitForTimeout(70)}
+ await b.keyboard.up('e')
+ assert.ok(guest.y>4)
+ await b.keyboard.down('c')
+ for(let i=0;i<4;i++){await step(b);await b.waitForTimeout(70)}
+ await b.keyboard.up('c')
+ assert.ok(guest.y>0&&guest.y<5)
+ await b.keyboard.press('f')
+ for(let i=0;i<16;i++){await step(b);await b.waitForTimeout(70)}
+ assert.equal(guest.y,0)
+ console.log('Guest flight, climb, descent and landing passed.')
  console.log('Verified owner joined with a colliding guest. Guest stayed in the room.')
  await step(a);await shot(a,'ground')
  await click(a,'flyButton')

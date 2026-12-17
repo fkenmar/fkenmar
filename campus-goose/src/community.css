@@ -55,7 +55,6 @@ body:has(#gooseAccountDialog[open]) #flight,body:has(#veil:not([hidden])) #fligh
 #flyPad button{width:46px;height:46px;border-radius:50%;background:#1464c5;color:#fff;font:900 26px 'Nunito Variable'}
 #flyPad button:active{background:#093c85}
 #flyAlt{font:900 14px 'Nunito Variable';width:47px;text-align:center;font-variant-numeric:tabular-nums}
-body:has(#flight:not([hidden])) #guide:after{content:'Fly F · Rise E · Lower C';grid-column:1/-1}
 @media(pointer:coarse){
  #flight{bottom:calc(6vh + 142px);right:5vw}
  #flyButton{height:48px;min-width:80px}

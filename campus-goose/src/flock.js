@@ -85,8 +85,8 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   if(peers.has(peer.id))remove(peers.get(peer.id))
   for(const pile of peer.piles)droppings.add(pile)
   const bird=goose(scene,peer.look)
-  bird.root.position.set(peer.x,0,peer.z);bird.root.rotation.y=peer.heading
-  peers.set(peer.id,{...bird,...peer,call:0,speed:0,label:nameplate(peer)})
+  bird.root.position.set(peer.x,peer.y??0,peer.z);bird.root.rotation.y=peer.heading
+  peers.set(peer.id,{...bird,...peer,altitude:peer.y??0,call:0,speed:0,label:nameplate(peer)})
  }
  function event(msg){
   switch(msg.type){
@@ -158,7 +158,8 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
      if(!p)continue
      Object.assign(p,state)
      if(Math.hypot(p.root.position.x-p.x,p.root.position.z-p.z)>6){
-      p.root.position.set(p.x,0,p.z);p.root.rotation.y=p.heading
+      p.altitude=p.y??0
+      p.root.position.set(p.x,p.altitude,p.z);p.root.rotation.y=p.heading
      }
     }
     break
@@ -310,7 +311,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   if(!me)return
   const now=performance.now()
   if(!landings&&now-lastSent>=60){
-   const movement=JSON.stringify({type:'move',x:round(pos.x),z:round(pos.z),heading:round(angle(heading)),walk:round(walk),...(me.founder?{y:round(altitude)}:{})})
+   const movement=JSON.stringify({type:'move',x:round(pos.x),z:round(pos.z),heading:round(angle(heading)),walk:round(walk),y:round(altitude)})
    if(lastState!==movement&&ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536){
     ws.send(movement);lastState=movement
    }
@@ -349,7 +350,6 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   openChat:panel.openChat,
   get typing(){return panel.typing},
   travel(index){if(me&&send({type:'travel',index}))landings++},
-  get canFly(){return running?me?.founder===true:document.documentElement.hasAttribute('data-goose-dev')},
   get publicRoom(){return !!me},
   arcade(data){return !!me&&send({type:'arcade',...data})},
   get multiplayer(){return running},

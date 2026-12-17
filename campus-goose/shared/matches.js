@@ -26,7 +26,7 @@ export class Matches {
    const others=[...this.players.values()].filter(q=>q!==p)
    for(let slot=1;slot<capacity&&others.some(q=>distanceTo(q,spot)<1.3);slot++)spot=landing(game,seat,slot)
   }
-  Object.assign(p,spot,{lastMove:now,credit:2})
+  Object.assign(p,spot,{y:0,lastMove:now,credit:2})
   this.dirty.add(p)
   send(p,{action:'arrive',game,seat,x:p.x,z:p.z,heading:p.heading})
  }

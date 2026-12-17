@@ -8,7 +8,7 @@ Choose **Sign in** to use an account, or enter a guest name and choose **Join ca
 
 Returning players use their email and password. **Create account** and **Forgot password?** send an email code. The server verifies the session and assigns the account's username. A guest sharing that name receives a numbered name and stays in place. Signing in on another device moves the account to that device.
 
-Players with the founder role fly as their customized goose. Use **Fly** or **F** to take off, the up arrow button or **E** to climb, and the down arrow button or **C** to descend. Choose **Land** or press **F** over open ground. The altitude limit is 28 meters. Flight is disabled during matches.
+Everyone can fly while exploring, including guests and solo players. Flight is free. Use **Fly** or **F** to take off, the up arrow button or **E** to climb, and the down arrow button or **C** to descend. Choose **Land** or press **F** over open ground. The altitude limit is 28 meters. Flight is disabled during matches.
 
 ## Loading and recovery
 
@@ -46,7 +46,7 @@ The bars beside **Mic on** show how much sound your microphone picks up. A green
 
 Opening the map, pause menu, games directory, chat or player list mutes the microphone. Switching tabs or disconnecting stops voice. When you return, listening resumes with your mic off. To silence all game audio, including nearby voices, toggle **Sound** in the pause menu. Solo play and offline copies have no voice chat.
 
-The server sends speech to listeners within 20 meters of your goose in the same room. Your position on campus determines the range even in the spectator camera. Volume fades with distance. Buildings do not block sound. The four closest active speakers take priority. The **Players** menu lets you mute or block an individual. The game does not record audio or include it in reports. Other players can still record what they hear.
+The server sends speech to listeners within 20 meters of your goose in the same room. Height counts toward that distance for voice, chat and honks. Your position on campus determines the range even in the spectator camera. Volume fades with distance. Buildings do not block sound. The four closest active speakers take priority. The **Players** menu lets you mute or block an individual. The game does not record audio or include it in reports. Other players can still record what they hear.
 
 Microphone use requires HTTPS or localhost and browser support for Web Audio and AudioWorklet. The room relays 40 ms frames of 16 kHz mono audio over the multiplayer WebSocket. The server can read the audio. Active speech uses roughly 16 KB per second per speaker before network overhead. After building, run `npm run test:voice` to exercise the room rules and two Chromium clients with a synthetic microphone.
 

@@ -53,3 +53,21 @@ test('the nearest four active speakers take priority in a busy crowd',()=>{
  room.audio(group[5].p,frame,400)
  assert.equal(listener.heard.at(-1).id,group[5].p.id)
 })
+
+test('altitude affects proximity for voice, honks and text',()=>{
+ const room=new Room(),a=join(room,1),b=join(room,2)
+ a.voice('mic');b.voice('listen')
+ const call=(y,time)=>{
+  a.tell('move',{x:a.p.x,z:a.p.z,heading:0,walk:0,y},time)
+  a.tell('chat',{text:'Hello'},time)
+  a.tell('honk',{},time)
+  room.audio(a.p,frame,time)
+ }
+ call(22,100)
+ assert.equal(b.heard.length,0)
+ assert.ok(!b.events.some(e=>['chat','honk'].includes(e.type)))
+ call(10,300)
+ assert.equal(b.heard.length,1)
+ assert.ok(b.heard[0].gain<.6)
+ assert.ok(b.events.some(e=>e.type==='chat')&&b.events.some(e=>e.type==='honk'))
+})

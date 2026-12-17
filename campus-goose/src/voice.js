@@ -1,7 +1,7 @@
 import './voice.css'
 import {speechMeter} from './voice-meter'
 import {icon} from './icons'
-import {voiceRate,voiceSamples,speakerIdBytes,radius} from './rules'
+import {voiceRate,voiceSamples,speakerIdBytes,radius,spatialDistance} from './rules'
 import {setRecording,output,currentAudio,resetAudio} from './audio'
 import processor from './mic-worklet.js?raw'
 
@@ -54,7 +54,7 @@ export function createVoice({ui,peers,pos,send,localLabel,transmit}){
  function checkRange(){
   for(const [id,channel] of sources){
    const p=peers.get(id)
-   if(!p||Math.hypot(pos.x-p.x,pos.z-p.z)>=radius)cut(id)
+   if(!p||spatialDistance(pos,p)>=radius)cut(id)
    else channel.meter.position()
   }
  }
@@ -62,7 +62,7 @@ export function createVoice({ui,peers,pos,send,localLabel,transmit}){
   if(mode==='off'||!ui.sound||document.hidden||!ctx||ctx.state!=='running'||data.byteLength!==speakerIdBytes+1+voiceSamples)return
   const packet=new Uint8Array(data),id=String.fromCharCode(...packet.subarray(0,speakerIdBytes))
   const p=peers.get(id)
-  if(!p||muted.has(id)||Math.hypot(p.x-pos.x,p.z-pos.z)>=radius)return
+  if(!p||muted.has(id)||spatialDistance(pos,p)>=radius)return
   const now=ctx.currentTime,channel=sources.get(id)??{next:0,playing:new Set(),meter:speechMeter(p.label.node)}
   if(channel.next>now+.18)return
   const sound=ctx.createBuffer(1,voiceSamples,voiceRate)

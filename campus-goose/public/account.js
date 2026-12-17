@@ -217,7 +217,6 @@ function lockName(){
 }
 function render(){
  lockName();
- document.documentElement.toggleAttribute('data-goose-dev',!!state.signedIn&&state.role==='founder');
  const enabled=!!state.enabled,signedIn=!!state.signedIn,owned=state.items?.includes('starter-pin');
  launcher.hidden=hud.hidden=false;bag.hidden=true;
  reward.hidden=!enabled||!pending||owned;

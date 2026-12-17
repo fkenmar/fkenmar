@@ -111,7 +111,7 @@ const stations=courts()
 let studio,network,games
 const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing||$('arcade').open||$('gooseAccountDialog').open,
  onSound:()=>network?.soundChanged(),openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
-const flight=flightControls(ui,()=>!!network?.canFly&&!games?.playing&&!games?.watching&&!games?.frozen)
+const flight=flightControls(ui,()=>!games?.playing&&!games?.watching&&!games?.frozen)
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){
  flight.reset()

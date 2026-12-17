@@ -1,4 +1,6 @@
 // Shared by the browser and the local room. Only indices cross the wire.
+export const maxAltitude=28
+export const spatialDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,(a.y??0)-(b.y??0))
 export const capacity=50, radius=20, nameLimit=16, chatLimit=140
 export const voiceRate=16000,voiceSamples=640,speakerIdBytes=24
 export const poopCooldownMs=4000, droppingLifetimeMs=30000
