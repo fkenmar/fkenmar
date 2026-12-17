@@ -8,7 +8,8 @@ export function edge(p,i){
  return {a,b,w,x:a[0]+dx/2,z:a[1]+dz/2,angle:Math.atan2(dz,-dx)}
 }
 export function cap(p,holes=[],down=false){
- const loop=r=>r.map(([x,z])=>new T.Vector2(x,-z))
+ // Triangulate at GPU precision to avoid flipped slivers far from the origin.
+ const loop=r=>r.map(([x,z])=>new T.Vector2(Math.fround(x),Math.fround(-z)))
  const outline=new T.Shape(loop(p))
  outline.holes=holes.map(r=>new T.Path(loop(r)))
  const geo=new T.ShapeGeometry(outline).rotateX(-Math.PI/2)

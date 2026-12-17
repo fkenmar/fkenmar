@@ -1,6 +1,10 @@
 import {T,scene,world,box,mesh,group,ball,canvasMat,rand,sin,cos,TAU,clamp,hypot} from './kit'
-import data from './north.json'
-export {data}
+import north from './north.json'
+import amherst from './amherst.json'
+export const data={...north,parking:amherst.parking,stands:amherst.stands,fields:amherst.fields,golf:amherst.golf}
+for(const key of ['structures','lake','lines','roads','lots','paving','trees','woods','lamps','seats']){
+ data[key]=north[key].concat(amherst[key])
+}
 
 // Norton joins Capen at the northeast corner and partway along its east wall.
 // Use the same perimeter for the map, the exterior shell and collisions.
@@ -16,7 +20,7 @@ export const structures=data.structures.flatMap(row=>{
 
 export const time={value:0}
 export const walls=[]
-import {limits,stops} from './spots'
+import {limits,stops,campusCount} from './spots'
 export {limits,stops}
 export const places=[
  ['Student Union',-103,-134],['The Commons',3,-202],['Lake LaSalle',242,-436],['Baird Point',289,-340],
@@ -25,7 +29,12 @@ export const places=[
  ['O’Brian Hall',-248,-44],['Baldy Hall',-164,-43],['Bell Hall',-170,-170],['Capen–Norton',-297,-111],['Talbert Hall',-427,-84],
  ['Bookstore',25,-307],['Ellicott Complex',0,-962],['Greiner Hall',0,-712],['South Lake Village',497,-354],['Broadview Stadium',607,107],
  ['Bonner Hall',-252,-170],['Jarvis Hall',-167,-255],['Ketter Hall',-263,-266],['Jacobs',-157,49],['Park Hall',-247,29],['Fronczak',-479,-139],['Cooke',-535,1],['Hochstetter',-462,1],['Natural Sciences',-554,-82],['Governors',-786,-238],
- ['Evans Quadrangle',-116,-899],['Fargo Quadrangle',-34,-840],['Wilkeson Quadrangle',103,-996],['Red Jacket Quadrangle',-124,-988],['Richmond Quadrangle',-50,-1066],['Spaulding Quadrangle',60,-1071]
+ ['Evans Quadrangle',-116,-899],['Fargo Quadrangle',-34,-840],['Wilkeson Quadrangle',103,-996],['Red Jacket Quadrangle',-124,-988],['Richmond Quadrangle',-50,-1066],['Spaulding Quadrangle',60,-1071],
+ ...stops.slice(campusCount).map(([label,x,z])=>[label,x,z]),
+ ['Flint Village',-355,316],['Hadley Village',-859,154],['Flickinger Court',-1284,-598],
+ ['Crofts Hall',-836,556],['Center for Tomorrow',-644,871],['Creekside Village',-517,-1221],
+ ['Air Buffalo',-1170,409],['Alix Rice Peace Park',216,429],['Audubon Golf Course',1130,635],
+ ['Ellicott Creek Trailway',1185,44],['Buffalo Marriott',-646,1270]
 ]
 export const feathers=[[-44,-154.65],[111,-174],[283,-314],[156,-45],[-172,-83],[-368,-47],[-213,-194],[7,-218],[191,-273],[-187,-352],[224,-9],[-29,-82]]
 export function bounds(p){
@@ -33,8 +42,19 @@ export function bounds(p){
  for(const [x,z] of p){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,z);b=Math.max(b,z)}
  return {x:(l+r)/2,z:(t+b)/2,w:r-l,d:b-t}
 }
-export function barrier(x,z,w,d,h=6){walls.push({x,z,w,d,h,base:0})}
-export function footprint(p,h,base=0,holes=[]){walls.push({...bounds(p),p,h,base,holes})}
+// A camera probe runs many times per frame. Keep it local as the region grows.
+const cells=new Map()
+function register(b){
+ walls.push(b)
+ const i=Math.floor((b.x-b.w/2)/40),j=Math.floor((b.z-b.d/2)/40)
+ for(let a=i;a<=Math.floor((b.x+b.w/2)/40);a++)for(let k=j;k<=Math.floor((b.z+b.d/2)/40);k++){
+  const key=a*1000+k
+  if(!cells.has(key))cells.set(key,[])
+  cells.get(key).push(b)
+ }
+}
+export function barrier(x,z,w,d,h=6){register({x,z,w,d,h,base:0})}
+export function footprint(p,h,base=0,holes=[]){register({...bounds(p),p,h,base,holes})}
 export function inside(x,z,p){
  let hit=false
  for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -53,6 +73,15 @@ export function edgeDist(x,z,p){
  return Math.sqrt(d)
 }
 export function blocked(x,z,y=0,pad=.62,obstacles=walls){
+ if(obstacles===walls){
+  for(let a=Math.floor((x-pad)/40);a<=Math.floor((x+pad)/40);a++){
+   for(let k=Math.floor((z-pad)/40);k<=Math.floor((z+pad)/40);k++){
+    const local=cells.get(a*1000+k)
+    if(local&&blocked(x,z,y,pad,local))return true
+   }
+  }
+  return false
+ }
  for(const b of obstacles){
   if(Math.abs(x-b.x)>b.w*.5+pad||Math.abs(z-b.z)>b.d*.5+pad||y>b.h+pad||y+pad<b.base)continue
   if(b.holes?.some(loop=>inside(x,z,loop)&&edgeDist(x,z,loop)>pad))continue
@@ -60,18 +89,20 @@ export function blocked(x,z,y=0,pad=.62,obstacles=walls){
  }
  return false
 }
-const lakes=data.lake.map(p=>({...bounds(p[0]),p}))
-export function shore(x,z){
- for(const {x:a,z:b,w,d,p} of lakes){
+const lakes=data.lake.map((p,i)=>({...bounds(p[0]),p,name:amherst.waters[i-north.lake.length]??'Lake LaSalle'}))
+export function shore(x,z,label=false){
+ let closest=50
+ for(const {x:a,z:b,w,d,p,name} of lakes){
   if(Math.abs(a-x)>w/2+4||Math.abs(b-z)>d/2+4)continue
   let dist=1e5,wet=false
   for(const loop of p){
-   dist=Math.min(dist,edgeDist(x,z,loop))
+   if(!label)dist=Math.min(dist,edgeDist(x,z,loop))
    if(inside(x,z,loop))wet=!wet
   }
-  return wet?-dist:dist
+  if(wet)return label?name:-dist
+  closest=Math.min(closest,dist)
  }
- return 50
+ return label?null:closest
 }
 function tile(kind,width,base){
  const m=canvasMat(512,512,c=>{
@@ -129,7 +160,8 @@ export function terrain(){
   }
  }
  const lawn=tile('grass',9,'#8da950')
- surface([[[-1450,-1680],[1440,-1680],[1440,940],[-1450,940]],...data.lake.map(l=>l[0])],lawn,0)
+ const [left,top,right,bottom]=limits
+ surface([[[left-900,top-900],[right+900,top-900],[right+900,bottom+900],[left-900,bottom+900]],...data.lake.map(l=>l[0])],lawn,0)
  const water=new T.ShaderMaterial({uniforms:{time},vertexShader:`
  varying vec3 p;
  void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:`

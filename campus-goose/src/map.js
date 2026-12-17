@@ -1,11 +1,15 @@
+import {limits,campusCount} from './spots'
 import {venues} from '../shared/arcade.js'
 import {TAU,sin,cos} from './kit'
 import {data,structures,stops,feathers,places} from './land'
 function disc(c,x,z,r,color){
  c.fillStyle=color;c.beginPath();c.arc(x,z,r,0,TAU);c.fill()
 }
+const [left,top,right,bottom]=limits
+const widthMetres=right-left+500,depthMetres=bottom-top+500
+const midX=(left+right)/2,midZ=(top+bottom)/2
 function landscape(c){
- c.fillStyle='#a4c97e';c.fillRect(-1000,-1350,2100,1900)
+ c.fillStyle='#a4c97e';c.fillRect(left-250,top-250,widthMetres,depthMetres)
  function plot(rings,col,stroke){
   c.beginPath()
   for(const p of rings){
@@ -14,6 +18,9 @@ function landscape(c){
   if(stroke){c.lineWidth=1.57;c.strokeStyle=stroke;c.stroke()}
   c.fillStyle=col;c.fill('evenodd')
  }
+ for(const [type,p] of data.golf)plot(p,type==='bunker'?'#efe2ae':type==='course'?'#8abb67':'#c1dd72')
+ for(const [,p] of data.fields)plot(p,'#68a253','#fffdd1')
+ for(const [x,z] of data.stands)disc(c,x,z,4,'#709e52')
  for(const p of data.woods)plot(p,'#638e57')
  for(const p of data.lake)plot(p,'#67bfdd','#fff8bb')
  for(const p of data.lots)plot(p,'#b6b7a7')
@@ -34,9 +41,9 @@ function feather(c,x,z,s){
  c.strokeStyle='#ffffc6';c.lineWidth=.135;c.beginPath();c.moveTo(0,1.29);c.lineTo(0,-.67);c.stroke();c.restore()
 }
 export function setupMap(){
- let targets=[],selected
+ let targets=[],selected,drawnWidth,drawnHeight
  const readout=document.getElementById('mapReadout')
- const hint=()=>map.dataset.live?'Tap a red gamepad to watch a live round.':'Tap a player marker or a game.'
+ const hint=()=>map.dataset.scope==='area'?'Tap a number to travel there.':map.dataset.live?'Tap a red gamepad to watch a live round.':'Tap a player marker or a game.'
  function select(group){
   selected=group?.geese[0].id
   const names=group?group.geese.map(p=>p.name).join(' · '):hint()
@@ -45,23 +52,37 @@ export function setupMap(){
 
  const map=document.getElementById('map')
  map.onclick=e=>{
-  const r=map.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top
-  const hit=targets.map(p=>({...p,d:Math.hypot(x-p.x,y-p.y)})).sort((a,b)=>a.d-b.d)[0]
+  // Between a resize and the next map refresh the browser stretches the
+  // previous bitmap. Its markers must retain the same relative hit areas.
+  const r=map.getBoundingClientRect(),x=e.clientX-r.left-map.clientLeft,y=e.clientY-r.top-map.clientTop
+  const sx=map.clientWidth/drawnWidth,sy=map.clientHeight/drawnHeight
+  const hit=targets.map(p=>({...p,d:Math.hypot(x-p.x*sx,y-p.y*sy)})).sort((a,b)=>a.d-b.d)[0]
   if(!hit||hit.d>19)return
-  if(hit.game!=null)map.dispatchEvent(new CustomEvent('venue',{detail:hit.game}))
+  if(hit.stop!=null)map.dispatchEvent(new CustomEvent('destination',{detail:hit.stop}))
+  else if(hit.game!=null)map.dispatchEvent(new CustomEvent('venue',{detail:hit.game}))
   else select(hit)
  }
- const bg=document.createElement('canvas');bg.width=4000;bg.height=3500
- const ctx=bg.getContext('2d');ctx.translate(2000,2450);ctx.scale(2,2);landscape(ctx)
+ // Reuse one background for the local radar and both map scales.
+ const bg=document.createElement('canvas');bg.width=widthMetres;bg.height=depthMetres
+ const ctx=bg.getContext('2d');ctx.translate(250-left,250-top);landscape(ctx)
  return function draw(id,pos,yaw,got,players=[]){
   const mini=id==='mini',canvas=document.getElementById(id),c=canvas.getContext('2d')
-  const scale=mini?3.25:.773
+  const wide=!mini&&map.dataset.scope==='area'
+  const scale=mini?3.25:wide?Math.min(canvas.width/(right-left+240),canvas.height/(bottom-top+240)):.773
+  const cx=mini?pos.x:wide?midX:-19,cz=mini?pos.z:wide?midZ:-440
   c.textBaseline='alphabetic'
   c.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2)
-  c.translate(mini?-pos.x:19,mini?-pos.z:440)
-  c.fillStyle='#95b970';c.fillRect(-1300,-1550,2550,2400)
-  c.drawImage(bg,-1000,-1225,2000,1750)
-  if(!mini){
+  c.translate(-cx,-cz)
+  c.fillStyle='#95b970';c.fillRect(cx-widthMetres/2,cz-depthMetres/2,widthMetres,depthMetres)
+  c.drawImage(bg,left-250,top-250)
+  if(wide){
+   c.strokeStyle='#254258aa';c.lineWidth=5;c.setLineDash([18,15]);c.strokeRect(left,top,right-left,bottom-top);c.setLineDash([])
+   c.font='1000 71px "Nunito Variable"';c.textAlign='center';c.lineJoin='round';c.lineWidth=15
+   c.strokeStyle='#fffcdf';c.fillStyle='#1a3854'
+   for(const [label,x,z] of [['UB North',-229,-462],['Lake LaSalle',362,-449],['Ellicott',-56,-949],['Maple Rd',-460,1054],['Audubon',908,491],['Sweet Home Rd',-1304,-385],['N',1360,-1500]]){
+    c.strokeText(label,x,z,547);c.fillText(label,x,z,547)
+   }
+  }else if(!mini){
    c.font='900 33px "Nunito Variable"';c.textAlign='center';c.lineWidth=7;c.lineJoin='round';c.strokeStyle='#fffcdf'
    for(const i of [0,2,3,4,8,9,11,20,22,23,32,33]){
     let [label,x,z]=places[i]
@@ -76,12 +97,12 @@ export function setupMap(){
    }
    c.fillStyle='#214262';c.font='900 33px "Nunito Variable"';c.fillText('N',732,-1080)
   }
-  feathers.forEach(([x,z],i)=>{if(!got.has(i))feather(c,x,z,mini?6.1:18)})
+  if(!wide)feathers.forEach(([x,z],i)=>{if(!got.has(i))feather(c,x,z,mini?6.1:18)})
   // Draw in CSS pixels. The same pin stays legible at every canvas size.
   const width=canvas.clientWidth||canvas.width,height=width*canvas.height/canvas.width
   const ratio=canvas.width/width,k=scale/ratio
   c.setTransform(ratio,0,0,ratio,0,0)
-  const project=({x,z})=>({x:width/2+(x+(mini?-pos.x:19))*k,y:height/2+(z+(mini?-pos.z:440))*k})
+  const project=({x,z})=>({x:width/2+(x-cx)*k,y:height/2+(z-cz)*k})
   const me=project(pos)
   const within=({x,y},r)=>mini?Math.hypot(x-me.x,y-me.y)<width/2-r:x>=r&&x<width-r&&y>=r&&y<height-r
   const occupied=[{...me,r:mini?6:9}]
@@ -108,6 +129,7 @@ export function setupMap(){
     if(d>width/2)continue
     if(d>width/2-8){x=me.x+(x-me.x)*(width/2-8)/d;y=me.y+(y-me.y)*(width/2-8)/d}
    }
+   if(!mini&&!within({x,y},0))continue
    const near=groups.find(g=>Math.hypot(x-g.x,y-g.y)<(mini?13:20))
    if(near)near.geese.push(p)
    else groups.push({x,y,geese:[p]})
@@ -134,8 +156,15 @@ export function setupMap(){
    disc(c,2,1,1.2,color);disc(c,4.5,-1,1.2,color);c.restore()
    pins.push({x,y,game})
   })
+  if(wide)stops.slice(campusCount).forEach(([,x,z],i)=>{
+   const p=marker(project({x,z}),11)
+   disc(c,p.x,p.y,9.4,'#ffda54')
+   c.fillStyle='#142843';c.font='1000 13px "Nunito Variable"'
+   c.textBaseline='middle';c.textAlign='center';c.fillText(String(i+1),p.x,p.y+1)
+   pins.push({...p,stop:campusCount+i})
+  })
   if(!mini){
-   targets=pins
+   targets=pins;drawnWidth=width;drawnHeight=height
    if(!selected)select(null)
    if(selected)select(groups.find(g=>g.geese.some(p=>p.id===selected)))
    const label=players.length+(players.length===1?' other goose':' other geese')

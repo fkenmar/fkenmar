@@ -1,3 +1,4 @@
+import {campusCount,stops,onCampus,limits} from '../src/spots.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
@@ -167,4 +168,25 @@ test('droppings use accepted coordinates, respect mute/block and expire for new 
  room.leave(a.player,34200)
  const newA=join(room,1,34300,{resume:true})
  assert.equal(newA.of('welcome')[0].cooldown,0)
+})
+
+test('friends travel to Amherst, walk together and stay within the larger map',()=>{
+ const room=new Room()
+ const a=join(room,1),b=join(room,2)
+ for(let index=campusCount;index<stops.length;index++){
+  const now=index*3000
+  for(const p of [a,b])room.receive(p.player,{type:'travel',index},now)
+  const [,x,z]=stops[index]
+  assert(!onCampus(a.player.x,a.player.z))
+  assert.equal(a.player.x,x)
+  assert.equal(a.player.z,z)
+  room.receive(a.player,{...move(a.player),x:x+1},now+200)
+  room.flush(now+260)
+  assert.equal(b.of('tick').at(-1).changes.find(p=>p.id===a.player.id).x,x+1)
+  room.receive(a.player,{type:'chat',text:'Nearby'},now+300)
+  assert.equal(b.of('chat').length,index-campusCount+1)
+ }
+ Object.assign(a.player,{x:limits[0]})
+ room.receive(a.player,{...move(a.player),x:limits[0]-.1},90000)
+ assert.equal(a.player.x,limits[0])
 })

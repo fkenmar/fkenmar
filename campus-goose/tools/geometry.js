@@ -45,7 +45,7 @@ function checkShell(label,p,holes=[]){
  }
 }
 // Use an occupancy grid with the goose radius included. A flood from the
-// Union must reach all twelve destinations and all twelve feather locations.
+// Union must reach all destinations and all twelve feather locations.
 function reachability(){
  const [x0,z0,x1,z1]=limits,k=2,w=(x1-x0)*k,d=(z1-z0)*k
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=d
@@ -182,6 +182,13 @@ function verify(){
  check(evans[5].length===1&&!blocked(-130,-870),'Evans courtyard filled')
  for(const [x,z] of [[-175,-60],[-98,-66],[-160,-97],[-59,-175]]){
   check(!blocked(x,z),'Obstructed walking route '+[x,z])
+ }
+ check(shore(692,-1230,true)==='Muir Lake','Missing water at Muir Lake')
+ check(shore(692,-1230)<0&&shore(691,-1172)>0,'Muir Lake swim boundary')
+ for(const row of data.structures){
+  if(!row[6])continue
+  const [,,,p,id,holes]=row
+  check(!holes?.length||holes.every(r=>inside(r[0][0],r[0][1],p)),'Invalid courtyard '+id)
  }
  reachability()
  checkDroppings()

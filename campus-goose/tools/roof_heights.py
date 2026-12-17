@@ -27,7 +27,8 @@ SELECTED = {
 }
 
 
-def tiles(cache):
+def tiles(cache, window=(X-690, Y-110, X+476, Y+474), max_depth=math.inf):
+    west, south, east, north = window
     def fetch(path):
         target = cache / path.split("/")[-1]
         if not target.exists():
@@ -44,7 +45,7 @@ def tiles(cache):
             depth, i, j, _ = map(int, key.split("-"))
             size = (right - left) / 2**depth
             x, y = left + size * i, bottom + size * j
-            if x >= X+476 or x+size <= X-690 or y >= Y+474 or y+size <= Y-110:
+            if depth > max_depth or x >= east or x+size <= west or y >= north or y+size <= south:
                 continue
             if count == -1:
                 yield from visit(key)
@@ -54,12 +55,13 @@ def tiles(cache):
     yield from visit("0-0-0-0")
 
 
-def points(path):
+def points(path, extent=(-570, -375, 400, 90)):
+    left, top, right, bottom = extent
     data = laspy.read(path)
     # Match the exact local x/z transformation used for north.json.
     x = (np.degrees(np.asarray(data.x) / R) + 78.785) * 81540
     z = (43 - np.degrees(np.arctan(np.sinh(np.asarray(data.y) / R)))) * 111090
-    keep = (x > -570) & (x < 400) & (z > -375) & (z < 90)
+    keep = (x > left) & (x < right) & (z > top) & (z < bottom)
     return np.stack([x[keep], z[keep], np.asarray(data.z)[keep],
                      np.asarray(data.classification)[keep]])
 

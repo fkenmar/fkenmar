@@ -194,6 +194,10 @@
 <section id="panel" class="dark" role="dialog" aria-modal="true" aria-labelledby="heading">
 <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
 <h1 id="heading">Paused</h1>
+<div id="mapScope" role="group" aria-label="Map view" hidden>
+<button id="campusView" aria-pressed="true">North Campus</button>
+<button id="areaView" aria-pressed="false">Around UB</button>
+</div>
 <div id="mapPage" hidden>
 <canvas id="map" width="1280" height="1120" aria-label="Campus map. Pink markers are other players. Blue gamepads mark games. Red gamepads mark live rounds."></canvas>
 <div class="legend"><span class="mapMe">You</span><span class="mapPeer" id="mapPopulation">Players</span><span class="mapGame">Games</span><b id="progress"></b></div>

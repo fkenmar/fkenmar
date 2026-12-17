@@ -134,3 +134,25 @@ button,a{touch-action:manipulation}
 .legend .mapGame:before{background:#1250b5;border-radius:4px}
 #mapReadout{max-width:min(80vw,63vh);font-size:14px;color:#ffdf78;font-weight:850;max-height:65px;overflow:auto;overflow-wrap:anywhere}
 @media(max-width:600px){.legend{gap:6px;font-size:12px}#mapReadout{font-size:12px}}
+
+/* One map, two scales. Keep the detailed campus view available from any stop. */
+#panel:has(#mapPage:not([hidden])){width:min(94vw,calc(70vh + 246px));text-align:center;padding:16px 18px}
+#panel:has(#mapPage:not([hidden])) .pause-over{display:none}
+#panel:has(#mapPage:not([hidden])) #heading{position:absolute;clip-path:inset(50%)}
+#mapScope{display:flex;gap:4px;margin:0 48px 12px 0;padding:4px;background:#dfe9ef;border-radius:16px;flex-shrink:0}
+#mapScope button{flex:1;background:transparent;font:600 17px Fredoka,sans-serif;border-radius:12px;padding:7px 4px;color:#183451}
+#mapScope button[aria-pressed=true]{background:#1159ad;color:white;box-shadow:0 2px #13375e}
+#panel #map{width:100%;max-height:calc(94dvh - 168px);aspect-ratio:8 / 7;justify-self:center;max-width:calc((94dvh - 168px) * 8 / 7)}
+#panel #travel{gap:6px}
+#panel #travel::before{content:'Travel to'}
+#panel #travel button[data-number]{display:flex;align-items:center;gap:6px;text-align:left;padding:7px}
+#travel button[data-number]::before{content:attr(data-number);flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#ffda54;border:1.5px solid #142e4b;font-size:13px}
+@media(max-width:700px),(max-height:620px){
+ #panel:has(#mapPage:not([hidden])){width:min(96vw,490px);padding:12px}
+ #mapScope{margin-bottom:9px}
+ #mapScope button{font-size:15px}
+ #panel #travel{width:100%}
+ #panel #travel button[data-number]{padding:6px 3px;gap:3px}
+ #panel #travel button[data-number]::before{width:17px;height:17px;font-size:11px}
+ #panel #map{max-height:none;max-width:100%}
+}

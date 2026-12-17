@@ -117,8 +117,8 @@ function reset(index=0){
  flight.reset()
  games?.travel()
  network?.travel(index)
- const [,x,z,a]=stops[index]
- pos.set(x,0,z);yaw=a;pitch=[.081,.037,.001,.12,-.208,-.11,.185,-.143,-.112,-.082,.077,.14][index];heading=a+.74;walk=0;water=0;dist=4.65
+ const [,x,z,a,view]=stops[index]
+ pos.set(x,0,z);yaw=a;pitch=view;heading=a+.74;walk=0;water=0;dist=4.65
  for(const w of wakes)w.position.y=0
 }
 reset()

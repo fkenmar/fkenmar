@@ -54,8 +54,16 @@ export function garden(){
    props.push({x:u,z:v,s:1.65,k:Math.abs(Math.floor(b))%3?5:3,matrix:dummy.matrix.clone(),wood:true})
   }
  }
+ // High, irregular LiDAR returns outside the surveyed tree rows.
+ for(const [x,z] of data.stands){
+  const s=.85+.43*cos(z*.87+x),k=Math.floor(Math.abs(x*3))%foliage.length
+  dummy.position.set(x,0,z);dummy.scale.set(s*1.4,s*1.18,s*1.4);dummy.updateMatrix()
+  props.push({x,z,s,k,matrix:dummy.matrix.clone()})
+  barrier(x,z,.52*s,.52*s,s*5.3)
+ }
+ const counts=foliage.map((_,i)=>props.filter(p=>p.k===i).length)
  const sets=foliage.map((_,i)=>[false,true].map(far=>{
-  const mesh=new T.InstancedMesh(prototype(i,far),mat,props.length)
+  const mesh=new T.InstancedMesh(prototype(i,far),mat,counts[i])
   mesh.frustumCulled=false;mesh.castShadow=!far;mesh.receiveShadow=!far;scene.add(mesh);return mesh
  }))
  let cx=1e5,cz=1e5

@@ -1,3 +1,4 @@
+import {onCampus,campusCount} from './spots'
 import {atVenue} from '../shared/arcade.js'
 import {clamp,hypot} from './kit'
 import {places,shore,feathers,stops} from './land'
@@ -52,18 +53,33 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
   clearInterval(mapTimer)
   page=which;release()
   $('veil').hidden=!page
-  $('heading').textContent=page==='map'?'North Campus':'Paused'
-  $('mapPage').hidden=page!=='map';$('pausePage').hidden=page!=='pause'
+  $('heading').textContent=page==='map'?'Explore':'Paused'
+  $('mapScope').hidden=$('mapPage').hidden=page!=='map';$('pausePage').hidden=page!=='pause'
   if(page==='map'){
    $('mapReadout').textContent=''
    const redraw=()=>map('map',pos||{x:-28,z:-158},yaw,got,markers())
-   redraw();mapTimer=setInterval(redraw,250)
+   const scope=wide=>{
+    $('map').dataset.scope=wide?'area':'campus'
+    $('campusView').setAttribute('aria-pressed',!wide)
+    $('areaView').setAttribute('aria-pressed',wide)
+    for(const [i,b] of [...$('travel').children].entries())b.hidden=wide!==(i>=campusCount)
+    redraw()
+   }
+   $('areaView').onclick=()=>scope(true)
+   $('campusView').onclick=()=>scope(false)
+   scope(!!pos&&!onCampus(pos.x,pos.z))
+   mapTimer=setInterval(redraw,250)
    $('progress').textContent=got.size+' / 12 feathers'
   }
   if(page)$('close').focus()
   else document.activeElement.blur()
  }
- stops.forEach(([name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>{reset(i);show()};$("travel").appendChild(b)})
+ stops.forEach(([name],i)=>{
+  const b=document.createElement('button')
+  if(i>=campusCount)b.dataset.number=i-campusCount+1
+  b.textContent=name;b.onclick=()=>{reset(i);show()};$('travel').appendChild(b)
+ })
+ $('map').addEventListener('destination',e=>$('travel').children[e.detail].click())
  for(const id of ['mapButton','radar','feathers'])$(id).onclick=()=>show('map')
  $('unionMeetup').onclick=()=>{reset(0);show()}
  $('pauseButton').onclick=()=>show('pause')
@@ -161,7 +177,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
    pos=p;yaw=y;update(p,t)
    if(t-lastMini<.048)return
    map('mini',pos,yaw,got,markers());lastMini=t
-   let where=shore(p.x,p.z)<-.1?'Lake LaSalle':'North Campus',range=52
+   let where=shore(p.x,p.z,true)??(onCampus(p.x,p.z)?'North Campus':'Amherst'),range=52
    for(const [name,x,z] of places){
     const d=hypot(x-p.x,z-p.z)
     if(d<range){where=name;range=d}

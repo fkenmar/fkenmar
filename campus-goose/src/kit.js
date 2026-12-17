@@ -74,6 +74,17 @@ export function batch(root,stat=false){
   remove.push(o)
  })
  for(const o of remove)o.removeFromParent()
+ // Once baked, most facade/vehicle groups have no children. Avoid traversing
+ // thousands of empty transforms each frame. Keep panels with transparent signs.
+ if(stat){
+  const prune=g=>{
+   for(const o of [...g.children])if(o.isGroup){
+    prune(o)
+    if(!o.children.length)o.removeFromParent()
+   }
+  }
+  prune(root)
+ }
  const mat=new T.MeshLambertMaterial({vertexColors:true})
  for(const {p,n,c,i,small,texture} of chunks.values()){
   const geo=new T.BufferGeometry()

@@ -16,6 +16,12 @@ The loading screen covers startup and campus joins until WebGL draws the first f
 
 Run `npm run test:loading` after building to check startup, the first multiplayer frame, a 320-pixel phone resize, WebGL loss and restoration, failed joins and offline fallback.
 
+## Exploring Amherst
+
+Open the map with **M** or tap the radar. **Around UB** shows the wider area. Tap a yellow number or its matching destination to travel. **North Campus** zooms in on the original stops, feathers and games. The map opens at the wider scale when you leave the original play area. You can also walk from campus to all nine new stops, swim in Muir Lake or follow Ellicott Creek.
+
+The western route takes in University Place, Maple Ridge Centre, Anchor Bar and Sweet Home High School. To the south, explore Walter Kunz Stadium, Northtown Center and the Audubon playing fields. Muir Lake and Getzville Plaza are northeast of the academic spine.
+
 ## Campus games
 
 Play right on the campus map. Walk up to a floating controller and choose **Play** or press **R**. To go straight there, open **Games** with **G** or select a gamepad on the map. Use the usual movement controls, **Shift** to sprint and **Space** to honk. On a phone, push the stick to its edge to sprint and tap **Honk** to call.
@@ -99,17 +105,30 @@ Run `npm run test:all` to build and test. Run `npm run test:identity` after a bu
 
 Open **Campus-Goose.html** in a WebGL 2 browser to play offline. The file contains the game, map data, fonts and synthesized sounds. Hardware acceleration is recommended.
 
-Use WASD to walk, Shift to run, and drag or press the left and right arrows to look around. Space honks and P poops. M opens the map, where the **Fly to** buttons take you to twelve viewpoints. Esc pauses. On a touchscreen, move the virtual stick and swipe to look. Walk into the water to swim. Return to start keeps your collected feathers. Reload to start a new hunt.
+Use WASD to walk, Shift to run, and drag or press the left and right arrows to look around. Space honks and P poops. M opens the map, where the **Travel to** buttons take you to 21 viewpoints. Esc pauses. On a touchscreen, move the virtual stick and swipe to look. Walk into the water to swim. Return to start keeps your collected feathers. Reload to start a new hunt.
 
 ## Scale and sources
 
-The game uses a local plane centered at 43° N, 78.785° W. One unit represents about one meter. East is +X and south is +Z. Each degree of longitude converts to 81,540 meters and each degree of latitude to 111,090 meters. The game covers the central academic and residential parts of UB North Campus. Its playable bounds are 1,573 m east to west by 1,399 m north to south.
+The game uses a local plane centered at 43° N, 78.785° W. One unit represents about one meter. East is +X and south is +Z. Each degree of longitude converts to 81,540 meters and each degree of latitude to 111,090 meters. The playable area around UB North and Amherst spans 3,250 m east to west by 3,010 m north to south, approximately 9.78 square kilometers. The dashed border on the overview marks the movement limits.
 
 - [UB Facilities North Campus map](https://www.buffalo.edu/content/dam/www/administrative-services/facilities/Campus-Maps/North%20Campus%20Map.pdf) provided the campus layout reference.
 - [OpenStreetMap North Campus](https://www.openstreetmap.org/#map=16/43.0029/-78.7869) supplied building outlines, lake rings, paths, parking areas, roads, bridges, trees and campus furniture. © OpenStreetMap contributors. The adapted database [src/north.json](src/north.json) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [attribution and license](https://www.openstreetmap.org/copyright).
 - To regenerate the map from current data, save the [OSM XML extract](https://api.openstreetmap.org/api/0.6/map?bbox=-78.795,42.997,-78.775,43.012) as north.osm. With Shapely 2.1 installed, run `python tools/prepare.py north.osm`. The script converts coordinates, simplifies outlines, buffers paths and roads, and fills pedestrian plazas and path gaps. The game also adds decorative pavement and points of interest.
 
 The model includes six Ellicott quadrangles, the Evans courtyard, raised links at Governors, and the covered walks along Baldy and Lockwood. Capen Hall and Norton Hall share a continuous exterior, collision boundary and map outline. One World Café is inside Capen. The clock and glazed wall face the plaza.
+
+### Amherst data
+
+The adapted [Amherst database](src/amherst.json) is © OpenStreetMap contributors and available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). It adds 877 mapped structures, 552 with roof estimates from the 2019 USGS point cloud. The rest use floor counts or building-type estimates. Storefronts and signs are approximations based on mapped locations. Cars, equipment, traffic signals, road widths and parking bays are illustrative. The flat terrain simplifies highway interchanges and bridge crossings.
+
+To regenerate, put the following four OpenStreetMap XML extracts in the same directory. Install NumPy, Shapely 2.1 or newer and `laspy[lazrs]`. Run `python3 tools/amherst.py /path/to/extracts /tmp/ub-lidar`. The script reuses [the original map](src/north.json), downloads missing USGS tiles, filters dominant roof returns above nearby ground and samples likely tree stands outside individually mapped rows. The game loads only the processed data. Before using a refreshed extract, verify the referenced wall indices and creek banks, rebuild, then run `node geometry.mjs` and `npm run test:area`.
+
+| File | OSM bounding box |
+|---|---|
+| northwest.osm | [−78.808, 43.000 to −78.785, 43.016](https://api.openstreetmap.org/api/0.6/map?bbox=-78.808,43.000,-78.785,43.016) |
+| northeast.osm | [−78.785, 43.000 to −78.766, 43.016](https://api.openstreetmap.org/api/0.6/map?bbox=-78.785,43.000,-78.766,43.016) |
+| southwest.osm | [−78.808, 42.984 to −78.785, 43.000](https://api.openstreetmap.org/api/0.6/map?bbox=-78.808,42.984,-78.785,43.000) |
+| southeast.osm | [−78.785, 42.984 to −78.766, 43.000](https://api.openstreetmap.org/api/0.6/map?bbox=-78.785,42.984,-78.766,43.000) |
 
 ### Roof heights from LiDAR
 
