@@ -65,7 +65,37 @@ function form(parent,color,rings,n=16){
  const faces=geo.toNonIndexed();faces.computeVertexNormals()
  return mesh(parent,faces,color)
 }
-export function goose(parent,player=false){
+// Shoulder and wrist rotate separately. The primaries trail the downstroke
+// and fold toward the body during the recovery stroke.
+function flightWings(body,wing){
+ return [-1,1].map(side=>{
+  const arm=group(body,side*.24,.61,-.14)
+  const upper=group(arm)
+  ball(upper,wing(0x88654d,.85),side*.33,0,.14,.48,.125,.34,2).rotation.y=side*.13
+  for(let i=0;i<8;i++){
+   const x=.07+i*.084
+   ball(upper,wing(i%2?0x544435:0x645041,.58),side*x,-.039,.38-x*.12,.104,.052,.31-i*.01,1).rotation.y=side*.18
+   ball(upper,wing(i%2?0x99755c:0xa58568,1.04),side*x,.047,.20-x*.1,.10,.07,.236,1).rotation.y=side*.19
+  }
+  ball(upper,wing(0xba9677,1.22),side*.33,.052,-.045,.405,.09,.148,1).rotation.y=side*.12
+  batch(upper)
+  const wrist=group(arm,side*.66,0,-.055)
+  ball(wrist,wing(0x74573e,.77),side*.185,0,.154,.32,.072,.23,1)
+  for(let i=0;i<9;i++){
+   const a=.04+i*.154,len=.79-i*.029
+   const plume=ball(wrist,i%2?0x2b2b34:0x3d3940,side*len*.49*cos(a),-.008*i,.103+len*.51*sin(a),len*.545,.036,.082,1)
+   plume.rotation.y=-side*a
+  }
+  for(let i=0;i<5;i++){
+   const f=ball(wrist,wing(0xb89b77,1.14),side*.19,.045,.02+i*.064,.27-i*.02,.046,.087,1)
+   f.rotation.y=-side*(.09+i*.07)
+  }
+  batch(wrist)
+  arm.visible=false
+  return {arm,wrist,side}
+ })
+}
+export function goose(parent,player=false,local=false){
  const look=typeof player==='object'?player:classic
  const color=key=>palettes[key][look[key]][1]
  const wing=(original,factor)=>look.feathers?tint(color('feathers'),factor):original
@@ -75,7 +105,9 @@ export function goose(parent,player=false){
  const shape=group(body)
  form(shape,cream,[[.165,.03,0,0],[.22,.05,.245,.4],[.31,.08,.347,.56],[.46,.045,.389,.675],[.60,-.03,.338,.6],[.75,-.23,.24,.34],[.86,-.375,.184,.18],[.89,-.38,0,0]])
  ball(shape,wing(0xb39778,1.15),0,.577,.047,.346,.241,.565,1).rotation.x=.18
- form(shape,black,[[.736,-.35,.205,.185],[.87,-.39,.157,.16],[1.06,-.41,.12,.128],[1.26,-.425,.113,.128],[1.42,-.46,.135,.147]])
+ const neck=group(body,0,.84,-.39)
+ const neckBase=group(neck,0,-.84,.39)
+ form(neckBase,black,[[.736,-.35,.205,.185],[.87,-.39,.157,.16],[1.06,-.41,.12,.128],[1.26,-.425,.113,.128],[1.42,-.46,.135,.147]])
  for(let i=-2;i<=2;i++)ball(shape,slate,i*.078,.505,.635-Math.abs(i)*.024,.086,.063,.245,1).rotation.x=-.32
  for(const s of [-1,1]){
   const side=group(body,s*.255,.58,-.09);wings.push(side)
@@ -98,7 +130,8 @@ export function goose(parent,player=false){
   }
   batch(foot)
  }
- const head=group(body,0,1.35,-.44)
+ batch(neckBase)
+ const head=group(neck,0,.51,-.05)
  ball(head,black,0,.093,-.045,.203,.212,.242,2)
  for(const s of [-1,1]){
   const cheek=ball(head,cream,s*.146,.04,-.018,.062,.083,.148,2)
@@ -129,8 +162,26 @@ export function goose(parent,player=false){
   batch(scarf)
  }
  batch(shape)
- let step=0,squatTime=0
- function pose(t,speed,water,call,dt){
+ const pin=local&&player?group(body,.174,.922,-.274):null
+ if(pin){
+  pin.rotation.y=-2.182;pin.scale.setScalar(1.2)
+  tube(pin,0xf3bf49,0,0,0,.103,.037,.103,16).rotation.x=Math.PI/2
+  tube(pin,0x183e63,0,0,-.023,.081,.013,.081,16).rotation.x=Math.PI/2
+  for(let i=0;i<5;i++){
+   const a=i*TAU/5+Math.PI/2
+   ball(pin,0xffdc72,cos(a)*.027,sin(a)*.027,-.037,.011,.038,.012).rotation.z=a-Math.PI/2
+  }
+  ball(pin,0xffdc72,0,0,-.04,.022,.022,.014)
+  batch(pin)
+ }
+ let step=0,squatTime=0,extension=0,phase=0,spread=null,bank=0,previous
+
+ function pose(t,speed,water,call,dt,altitude=0,climb=0){
+  if(pin)pin.visible=document.documentElement.hasAttribute('data-campus-pin-equipped')
+  if(altitude>.02&&!spread)spread=flightWings(body,wing)
+  extension=Math.max(0,Math.min(1,extension+dt*(altitude>.02?4.4:-5.5)))
+  const air=extension
+  speed*=1-air
   step+=speed*16*dt
   const squat=sin(Math.PI*squatTime/.54)**2
   squatTime=Math.max(0,squatTime-dt)
@@ -144,9 +195,35 @@ export function goose(parent,player=false){
   beak.rotation.x=-call*.38
   scarf.rotation.x=-.08*walk*(sin(t*14)+1)
   scarf.rotation.y=-.08+.11*sin(t*5)
-  contact.visible=water<.5
+  contact.visible=water<.5&&altitude<.04
+  if(spread){
+   const yaw=root.rotation.y,turn=yaw-(previous??yaw)
+   previous=yaw
+   const roll=Math.max(-.42,Math.min(.42,Math.atan2(sin(turn),cos(turn))/Math.max(.016,dt)*.13))
+   bank+=(roll-bank)*(1-Math.exp(-dt*5))
+   phase+=dt*(climb>1?14:10.5)
+   const glide=climb<-.6?.16:climb>1||altitude<2?1:.35+.65*(.5+.5*cos(t*1.92))
+   const beat=sin(phase)*glide
+   body.position.y+=air*(.09-.054*beat)
+   body.rotation.z+=air*bank
+   body.rotation.x+=air*(climb*.033+.024*cos(phase))
+   neck.rotation.x=-air*1.04
+   head.rotation.x+=air*.95;head.rotation.y*=1-air
+   scarf.rotation.x+=air*(.23+.08*sin(phase*1.14))
+   for(const {arm,wrist,side} of spread){
+    arm.visible=air>0
+    arm.scale.set(Math.max(.01,air),1,Math.max(.2,air))
+    arm.rotation.y=-side*(1-air)*1.15
+    arm.rotation.z=side*(.13+.66*beat)*air
+    wrist.rotation.z=side*(-.12+.34*sin(phase-.9)*glide)
+    wrist.rotation.y=-side*(.13+.27*Math.max(0,cos(phase))*glide)
+   }
+  }
   for(let i=0;i<2;i++){
-   legs[i].rotation.x=beat*(i?1:-1)*.74
+   legs[i].rotation.x=beat*(i?1:-1)*.74-1.53*air
+   legs[i].position.y=.25+.11*air
+   legs[i].position.z=.15*air
+   wings[i].scale.setScalar(1-.36*air)
    legs[i].visible=water<.45
    wings[i].rotation.z=(i?1:-1)*(.034*sin(t*3.2)+call*.96+squat*.48)
   }

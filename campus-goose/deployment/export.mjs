@@ -1,4 +1,4 @@
-// Copy just the two function entry points, their dependencies, and the game.
+// Copy just the function entry points, their dependencies, and the game.
 // No development server, playtest UI or extra portfolio files are deployed.
 import {copyFileSync,mkdirSync,readFileSync} from 'node:fs'
 import {resolve,dirname} from 'node:path'
@@ -11,11 +11,12 @@ function write(source,destination){
  mkdirSync(dirname(target),{recursive:true})
  copyFileSync(resolve(game,source),target)
 }
-for(const file of ['flock.js','goose-player.js'])write('deployment/api/'+file,'api/'+file)
+for(const file of ['flock.js','goose-player.js','goose-account.js'])write('deployment/api/'+file,'api/'+file)
 for(const file of ['server/room.js','server/socket.js','shared/room.js','shared/arcade.js','shared/matches.js','src/rules.js','src/spots.js']){
  write(file,'lib/campus-goose/'+file)
 }
 if(!serverOnly){
  if(!readFileSync(resolve(game,'Campus-Goose.html'),'utf8').includes('/api/goose-player'))throw Error('Rebuild the production client first')
+ for(const f of ['account.js','ui.js'])write('public/'+f,'public/campus-goose/'+f)
  write('Campus-Goose.html','public/campus-goose/index.html')
 }

@@ -22,6 +22,13 @@ async function join(name,mobile=false){
  }))
  await p.addInitScript(()=>{
   window.requestAnimationFrame=f=>window.step=f
+  Object.defineProperty(navigator,'audioSession',{value:{type:'auto'}})
+  const connect=AudioNode.prototype.connect
+  window.outputs=[]
+  AudioNode.prototype.connect=function(target,...params){
+   if(this instanceof GainNode&&target===this.context.destination)window.outputs.push(this)
+   return connect.call(this,target,...params)
+  }
   const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
   window.captures=[]
   window.requests=0
@@ -59,6 +66,8 @@ async function join(name,mobile=false){
  assert.equal(await p.evaluate(()=>window.requests),0)
  assert.equal(await p.textContent('#voiceButton'),'Mic off')
  assert.equal(await p.getAttribute('#voiceButton','data-mode'),'listen')
+ assert.equal(await p.evaluate(()=>navigator.audioSession.type),'playback')
+ assert.deepEqual(await p.evaluate(()=>outputs.map(g=>g.gain.value)),[1.75,1,0])
  return p
 }
 async function tap(p,selector){
@@ -81,18 +90,21 @@ try{
  assert.equal(await a.evaluate(()=>window.requests),0)
  assert.equal(await b.evaluate(()=>window.requests),1)
  assert.equal(b.audio,0)
+ assert.equal(await b.evaluate(()=>navigator.audioSession.type),'play-and-record')
  await tap(b,'#voiceButton')
  await wait(b,()=>!captures[0].active)
  assert.equal(await b.textContent('#voiceButton'),'Mic off')
+ assert.equal(await b.evaluate(()=>navigator.audioSession.type),'playback')
+ assert.deepEqual(await b.evaluate(()=>outputs.map(g=>g.gain.value)),[1.75,1,0])
  await mic(a)
  await wait(b,()=>window.speech>0)
  assert.equal(await b.evaluate(()=>window.requests),1)
  await click(a,'voiceButton')
  console.log('No voice prompt or automatic capture. Both sides hear with their own mic off.')
- for(const [width,height] of [[320,640],[360,740],[412,915],[500,810],[568,320],[667,375],[812,375],[390,844]]){
+ for(const [width,height] of [[320,640],[350,680],[351,660],[376,730],[441,850],[360,740],[412,915],[500,810],[568,320],[667,375],[812,375],[390,844]]){
   await b.setViewportSize({width,height})
   const overlaps=await b.evaluate(()=>{
-   const buttons=['brand','gamesButton','feathers','playersButton','talk','voiceButton','mapButton','pauseButton','radar']
+   const buttons=['brand','gooseHudBackpack','gamesButton','feathers','playersButton','talk','voiceButton','mapButton','pauseButton','radar']
    const found=[]
    for(const [i,id] of buttons.entries()){
     const r=document.getElementById(id).getBoundingClientRect()

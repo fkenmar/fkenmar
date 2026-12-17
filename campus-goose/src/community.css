@@ -1,0 +1,175 @@
+/* Community-first controls. Feather progress remains on the campus map. */
+#feathers[hidden]{display:none}
+#hangoutIntro{color:#3c5975;margin:-4px 0 var(--space);font-size:clamp(13px,3.1vw,15px);line-height:1.32;max-width:34ch}
+#quick #talk{background:#ffdb60;color:#162d46;border-color:#fff3b3;box-shadow:0 2px #142843,0 4px 9px #071c3933}
+#quick #talk:hover{background:#fff0a8}
+#quick #talk kbd{color:#162d46;background:#182c4718}
+#unionMeetup{display:block;width:100%;margin:9px 0 0;padding:10px;border-radius:12px;background:#253f5c;color:#f1f7ff;font-weight:850}
+#unionMeetup:hover{background:#355777}
+@media(max-width:434px){
+ #quick #voiceButton{position:relative;right:auto;top:auto;height:auto}
+ #quick button{min-height:40px}
+ header #gamesButton{font-size:14px;padding-inline:9px}
+}
+
+body.dressing>#gooseAccountDialog[open]{display:block!important}
+#gooseAccountDialog{width:min(390px,calc(100% - 32px));margin:auto;max-height:calc(100% - 36px);padding:0;background:#fffbec;color:#142b45;border:2px solid #163552;border-radius:20px;box-shadow:0 7px #173452,0 24px 70px #101d39a0}
+#gooseAccountDialog::backdrop{background:#102740a0}
+#gooseAccountDialog section{padding:25px;position:relative}
+#gooseAccountDialog h2{margin:0 28px 5px 0;font-size:25px}
+#gooseAccountDialog p{color:#2d4c6a;margin:8px 0 14px}
+#gooseAccountDialog input,#gooseAccountDialog button{font:800 15px Nunito Variable,sans-serif;width:100%;padding:11px;margin:4px 0 7px;border-radius:10px;color:#143450;border:1px solid #8196ad;background:#fff;min-height:44px}
+#gooseAccountDialog button:hover{background:#ffe998}
+#gooseAccountDialog #gooseClose{position:absolute;right:12px;top:12px;width:44px;padding:3px;font-size:24px}
+#gooseAccountDialog [hidden],#gooseSignIn[hidden],#gooseBackpack[hidden],#gooseSaveReward[hidden]{display:none!important}
+#labels .playerLabel.dev span:after{content:"DEV";margin-left:2px;padding:1px 6px;border-radius:8px;background:#ffd54a;color:#142e4b;font:1000 10px/1.4 Nunito Variable,sans-serif;letter-spacing:.06em}
+#designer #gooseSignIn{margin-top:4px;min-height:36px;color:#235078;text-decoration:underline;background:transparent}
+#gooseBackpack{margin-top:9px;width:100%;padding:10px;border-radius:12px;background:#253f5c;color:#f1f7ff;font-weight:850}
+#fieldStart #gooseSaveReward{background:#ffdf69;color:#142d48;font-weight:850}
+[data-goose-name-locked] #nameCount,[data-goose-name-locked] #nameIcon{display:none}
+#gooseNameLock{font-size:13px;font-weight:750;color:#597087}
+#gooseNameLock:empty{display:none}
+[data-goose-name-locked] .nameInput{background:#f1f4f6;border-color:#dde3e7}
+[data-goose-name-locked] #nickname{cursor:default}
+
+/* A stable panel keeps the primary action under the thumb as outfit tabs change. */
+.style-tabs{display:none}
+#designer .joinBar{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center;margin-top:12px}
+#designer #joinError,#designer #voiceNote{grid-column:1/-1;margin:0}
+#designer #joinError:empty{display:none}
+#designer #solo{height:100%;min-height:42px;border:2px solid #b8cedd;border-radius:15px;padding:0 15px;color:#254c6b;background:white;font-size:15px}
+#designer #join{gap:8px;white-space:nowrap}
+#designer #gear button{min-height:48px}
+#designer #joinError{font-size:14px;line-height:1.26}
+#designer .swatches button:before{inset:-3px}
+#designer #nameCount{font-variant-numeric:tabular-nums}
+#designer .swatches button[title=Snow] svg{color:#102b48;filter:none}
+#studio .turntable strong{font-variant-numeric:tabular-nums}
+body:has(#gooseAccountDialog[open]) #flight,body:has(#veil:not([hidden])) #flight,.socialOpen #flight,body:has(dialog[open]) #flight{display:none}
+#flight{position:fixed;bottom:calc(var(--edge) + 88px);right:var(--edge);display:flex;align-items:center;gap:10px;pointer-events:none}
+#flight button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#flyButton{min-width:78px;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:30px;font:600 17px Fredoka;color:#fff;border:2px solid white;padding:0 12px}
+#flyButton svg{width:23px}
+#flyButton[aria-pressed=true]{background:#ffda54;color:#142e4b}
+#flyPad{display:flex;align-items:center;gap:0;border-radius:30px;background:#123356;border:2px solid white;box-shadow:0 3px #142e4b}
+#flyPad button{width:46px;height:46px;border-radius:50%;background:#1464c5;color:#fff;font:900 26px 'Nunito Variable'}
+#flyPad button:active{background:#093c85}
+#flyAlt{font:900 14px 'Nunito Variable';width:47px;text-align:center;font-variant-numeric:tabular-nums}
+body:has(#flight:not([hidden])) #guide:after{content:'Fly F · Rise E · Lower C';grid-column:1/-1}
+@media(pointer:coarse){
+ #flight{bottom:calc(6vh + 142px);right:5vw}
+ #flyButton{height:48px;min-width:80px}
+}
+@media(max-width:760px),(pointer:coarse) and (max-width:1024px){
+ #studio #designer{padding:15px 18px max(16px,env(safe-area-inset-bottom));grid-template-rows:auto auto auto;--space:10px}
+ #studio .wardrobeTitle{margin:0 0 5px}
+ #studio .wardrobeTitle h1{font-size:24px}
+ #studio .formFields{min-width:0}
+ #designer label[for=nickname].traitTitle{margin:0 0 4px}
+ #designer #nickname{font-size:16px}
+ #designer .nameInput{height:43px}
+ #designer #colors{margin:0}
+ #designer .style-tabs{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:3px;background:#e8edf1;padding:4px;border-radius:15px;margin:14px 0 6px}
+ #designer .style-tabs button{font:600 15px Fredoka;color:#405b75;border-radius:11px;min-height:38px}
+ #designer .style-tabs button[aria-pressed=true]{background:#145fc6;color:white;box-shadow:0 2px 0 #143861}
+ #designer .trait,#designer #gear{display:none}
+ #designer .gearTitle{display:none}
+ #designer[data-tab=gear] #gear{display:grid;align-content:center;min-height:76px}
+ #designer[data-tab=feathers] [data-trait=feathers],#designer[data-tab=beak] [data-trait=beak],#designer[data-tab=scarf] [data-trait=scarf]{display:flex;flex-direction:column-reverse;justify-content:center;gap:5px;margin:0;min-height:76px;align-items:stretch}
+ #designer .trait .traitTitle{font-size:0;display:block;min-width:0;text-align:center;margin:0}
+ #designer .trait .traitTitle span{font-size:13px;line-height:1.2}
+ #designer .swatches{display:flex;flex:0;padding:5px 6px;justify-content:space-between}
+ #designer .swatches button{width:clamp(33px,10.2vw,44px);height:auto}
+ #designer #gear{gap:5px}
+ #designer #gear button{min-width:0;min-height:62px;padding:5px 0;font-size:12px;gap:2px}
+ #designer .joinBar{margin-top:5px;gap:10px;position:sticky;bottom:0;background:#fffcf2;z-index:2;box-shadow:0 -5px 8px #fffcf2}
+ #designer #join{height:49px;font-size:20px}
+ #designer #voiceNote{font-size:13px}
+ #designer #solo{font-size:15px;padding-inline:13px}
+ #studio #designer #gooseSignIn{position:fixed;right:14px;top:max(20px,env(safe-area-inset-top));margin:0;z-index:4;padding:0 12px;border-radius:30px;max-width:38vw;color:#fff;background:#122c4cea;border:1.5px solid #ffffff8c;font-size:15px;min-height:38px}
+ #designer #gooseSignIn span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-decoration:none!important}
+ #studio #designer #gooseSignIn span{text-decoration:none}
+ #designer #gear button[aria-pressed=true]{background:#d5eaff}
+ .turntable button{width:42px;min-height:42px}
+ #gooseAccountDialog,#gooseAccountDialog *{touch-action:pan-y}
+ #gooseAccountDialog{overflow:auto;overscroll-behavior:contain}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:590px) and (min-height:540px){
+ #studio{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0;overflow:hidden}
+ #studio .display{flex:1 1 auto;min-height:128px;display:grid;grid-template-rows:auto 1fr auto}
+ #studio .wordmark{font-size:clamp(19px,5.6vw,27px);margin:19px 0 0 14px;gap:6px}
+ #studio .turntable{margin-bottom:11px}
+ #studio .turntable strong{min-width:120px;min-height:36px;box-shadow:0 2px #132a46}
+ #studio #designer{max-height:calc(100% - 128px);flex:none;overflow:auto}
+ body.dressing:has(#nickname:focus) #studio #designer{scroll-padding-block:16px}
+}
+@media(max-width:760px) and (max-height:730px){
+ #studio #designer{padding:9px 14px max(11px,env(safe-area-inset-bottom))}
+ #designer .style-tabs{margin:9px 0 2px}
+ #designer .style-tabs button{min-height:35px}
+ #designer .joinBar{gap:7px}
+ #designer #join{height:44px}
+ #designer #gear button{font-size:11px}
+ #designer .trait .traitTitle span{font-size:12px}
+ #studio .wardrobeTitle h1{font-size:21px}
+ #studio #shuffle{height:34px}
+ #studio .wordmark small{display:none}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #studio{display:grid;grid-template-columns:minmax(0,1fr) min(55vw,360px);padding:6px 9px 8px 0}
+ #studio #designer{max-height:100%;width:100%;border-radius:20px;padding:8px 12px 12px}
+ #studio .display{min-height:0}
+ #studio .wardrobeTitle{margin:0}
+ #studio .wardrobeTitle h1{font-size:20px}
+ #designer label[for=nickname].traitTitle,#designer #voiceNote{display:none}
+ #studio #designer #gooseSignIn{left:10px;right:auto;top:56px;max-width:31vw}
+ #studio .wordmark{margin:9px;font-size:18px}
+ #studio .turntable{margin-bottom:8px}
+ #designer .style-tabs{margin:6px 0 0}
+ #designer .style-tabs button{font-size:13px;min-height:32px}
+ #designer .swatches button{width:min(5.6vw,38px)}
+ #designer #join{font-size:17px;padding:6px}
+ #designer #solo{font-size:14px;padding-inline:8px}
+ #designer #gear button{min-width:0;font-size:10px}
+ #flight{bottom:calc(6vh + 128px)}
+}
+@media(max-width:440px){
+ #studio .turntable{gap:10px}
+ #studio .turntable strong{font-size:17px;max-width:54vw}
+ body:not(.onField) #quick #voiceButton{position:relative;top:auto;right:auto;height:40px}
+ body:not(.onField) #quick #voiceSpeakers{margin:0}
+ body:not(.onField) #quick{gap:5px;top:calc(var(--edge) + var(--size) + 14px)}
+ body:not(.onField) #quick button{gap:4px;padding:7px 9px}
+ header #gamesButton{font-size:15px;height:40px;padding-inline:10px}
+ header #gamesButton svg{width:21px}
+ #brand{max-width:calc(100vw - 164px);overflow:hidden}
+ #radar{top:115px;--mini:85px}
+ #quick #voiceButton .voiceBars i{width:2px}
+}
+@media(max-width:375px){
+ body:not(.onField) #quick button{font-size:13px;padding:6px 7px}
+ #quick #voiceButton .voiceBars{gap:1px}
+ header #gamesButton{font-size:13px;padding-inline:7px;gap:4px}
+ header #gamesButton svg{width:18px}
+ #designer .style-tabs button{font-size:14px}
+}
+@media(max-height:415px) and (orientation:landscape){
+ body:not(.onField) #flight{right:4vw;bottom:calc(6vh + 143px)}
+
+ #gooseHudBackpack{max-width:40px;overflow:hidden}
+}
+
+@media(max-width:350px){
+ #quick #talk svg,header #gamesButton svg{display:none}
+ body:not(.onField) #quick button{height:40px}
+}
+@media(max-height:460px) and (orientation:landscape){
+ body:not(.onField) #quick{top:calc(var(--edge) + var(--size) + 14px)}
+ header #gamesButton{position:fixed;top:calc(var(--edge) + var(--size) + 14px);left:calc(var(--edge) + 93px)}
+ body #radar{top:82px;--mini:72px}
+ .tools #gooseHudBackpack{width:var(--size);padding:0}
+ .tools #gooseHudBackpack span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+
+#studio.editing #designer :is(#gooseSignIn,#voiceNote,.nameInput,label[for=nickname]){display:none!important}
+#studio.editing #designer .style-tabs{margin-top:5px}

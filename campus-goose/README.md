@@ -2,6 +2,14 @@
 
 [Play Campus Goose](https://www.kenmar.dev/campus-goose/) on the University at Buffalo’s North Campus. Name and dress your goose, join a room with up to 50 guests or play solo, and look for 12 golden feathers around campus. No account or microphone required.
 
+## Your goose
+
+Choose **Sign in** to use an account, or enter a guest name and choose **Join campus**. On a phone, tap **Feathers**, **Beak**, **Scarf** or **Gear** and rotate the preview with a drag. You can choose **Play solo** without signing in.
+
+Returning players use their email and password. **Create account** and **Forgot password?** send an email code. The server verifies the session and assigns the account's username. A guest sharing that name receives a numbered name and stays in place. Signing in on another device moves the account to that device.
+
+Players with the founder role fly as their customized goose. Use **Fly** or **F** to take off, the up arrow button or **E** to climb, and the down arrow button or **C** to descend. Choose **Land** or press **F** over open ground. The altitude limit is 28 meters. Flight is disabled during matches.
+
 ## Campus games
 
 Play right on the campus map. Walk up to a floating controller and choose **Play** or press **R**. To go straight there, open **Games** with **G** or select a gamepad on the map. Use the usual movement controls, **Shift** to sprint and **Space** to honk. On a phone, push the stick to its edge to sprint and tap **Honk** to call.
@@ -38,7 +46,7 @@ In the portfolio project, open **Observability → Vercel Functions** and select
 
 The production client also includes Vercel Web Analytics for page visitors. Enable Web Analytics for the portfolio project and redeploy if prompted. Filter Pages to `/campus-goose/`. Visitors include people who leave before playing. Neither count sends game names, messages, positions or outfits. Offline builds and preview hosts skip both measurements.
 
-To build the deployable files, run `npm ci`, then `npm run release` from this folder. The resulting `release/` contains the static game, the two functions and their dependencies under `lib/`. Run `node deployment/export.mjs /path/to/portfolio` after building to copy just those files into the portfolio checkout. The portfolio pins `ws` and configures Fluid compute and the socket timeout in `vercel.json`.
+To build the deployable files, run `npm ci`, then `npm run release` from this folder. The resulting `release/` contains the static game, the account, player count and multiplayer functions and their dependencies under `lib/`. Run `node deployment/export.mjs /path/to/portfolio` after building to copy just those files into the portfolio checkout. The portfolio contains the account migrations and provider configuration notes in its docs folder. Update the source in this folder and regenerate the assets before updating the portfolio. The portfolio pins `ws` and configures Fluid compute and the socket timeout in `vercel.json`.
 
 ## Play on one computer
 
@@ -62,7 +70,7 @@ Open the printed local URL in two separate tabs. Enter different names, pick out
 - **Poop** with P or tap Poop next to Honk. Your goose squats and leaves a dropping behind it. The countdown lasts four seconds. Droppings on land disappear after 30 seconds or when their owner leaves. In Lake LaSalle they splash and sink. They never block a path.
 - **Nearby chat** opens with Enter or the Chat button. Press Enter or tap the send icon to speak. Other players within 20 meters at send time see a bubble above the goose and a message in the chat panel. Distance is measured across the ground. Buildings do not block chat. Names use up to 16 characters and messages up to 140.
 - **Players** shows the other guests and their distance. Mute silences their voice and hides their messages, honks and droppings. Block hides both players from each other, including their positions. The same panel can undo both actions. Report opens a reason selector and requires confirmation before saving anything.
-- **Change outfits** by opening Pause and choosing Leave & change goose. This disconnects the player until they rejoin. The last successful name and outfit are stored in this browser. Feather progress is individual to the current page.
+- **Change outfits** with **Pause → Change outfit**. Save to show other players the new outfit without leaving your spot. Cancel restores your old outfit. **Leave campus** returns to the start screen. The guest name and outfit are stored in this browser. Feather progress is individual to the current page.
 - **Quick test** Send a message at the Student Union, then open the map and travel to Ellicott. A goose at the Student Union should no longer receive chat or honks. Travel to the same landmark on both clients to meet again.
 
 ![Two players talking at the Student Union](Playtest.jpg)
@@ -79,7 +87,7 @@ The game checks detailed building collisions on the client. A static HTML host a
 
 ## Verification
 
-Run `npm run test:all` to build and test. The browser tests expect Chromium at `/usr/bin/chromium`. The offline test opens a second player, exchanges nearby chat and checks that both views work without network requests. The room suite uses 50 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. Run `npm run test:crowd` after building for a full room with a rendered browser and 49 moving guests. It checks chat, name placement and the mobile layout. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 600 landmark arrival slots, the original walking routes, feathers and structures.
+Run `npm run test:all` to build and test. Run `npm run test:identity` after a build to check the sign-in, wardrobe, flight and session transitions in two local browsers. This uses a simulated account on loopback and sends no email. The browser tests expect Chromium at `/usr/bin/chromium`. The offline test opens a second player, exchanges nearby chat and checks that both views work without network requests. The room suite uses 50 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. Run `npm run test:crowd` after building for a full room with a rendered browser and 49 moving guests. It checks chat, name placement and the mobile layout. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 600 landmark arrival slots, the original walking routes, feathers and structures.
 
 ## Offline single-player game
 
@@ -96,6 +104,12 @@ The game uses a local plane centered at 43° N, 78.785° W. One unit represents 
 - To regenerate the map from current data, save the [OSM XML extract](https://api.openstreetmap.org/api/0.6/map?bbox=-78.795,42.997,-78.775,43.012) as north.osm. With Shapely 2.1 installed, run `python tools/prepare.py north.osm`. The script converts coordinates, simplifies outlines, buffers paths and roads, and fills pedestrian plazas and path gaps. The game also adds decorative pavement and points of interest.
 
 The model includes six Ellicott quadrangles, the Evans courtyard, raised links at Governors, and the covered walks along Baldy and Lockwood. Capen Hall and Norton Hall share a continuous exterior, collision boundary and map outline. One World Café is inside Capen. The clock and glazed wall face the plaza.
+
+### Roof heights from LiDAR
+
+The [USGS 3DEP New York Three County 2019 point cloud](https://usgs-lidar-public.s3.amazonaws.com/NY_3County_2019/ept.json) provides estimates for nine main roofs. The [measurements in meters](src/roof-heights.json) drive the wall heights and collision geometry for Alfiero, Baird, Bell, Bonner, Furnas, Jarvis, Ketter, Slee and Talbert. A roof measurement is the median elevation within a two-meter inset of its footprint minus the median ground elevation within ten meters outside. The script checks sample counts and requires a majority of returns near a common roof level.
+
+To reproduce the estimates, install `numpy`, `laspy[lazrs]` and `shapely>=2`, then run `python3 tools/roof_heights.py /tmp/ub-lidar`. The first run downloads the selected tiles. The game ships only the resulting heights. The survey predates recent construction. Complex roof setbacks, materials, windows and entrances still require independent references.
 
 ## Exterior doors
 

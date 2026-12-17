@@ -1,3 +1,4 @@
+import roofHeights from './roof-heights.json'
 import {stadium} from "./stadium"
 import {T,world,group,mesh,box,ball,tube,pole,panel,canvasMat,rand,sin,cos,TAU,hypot} from './kit'
 import {logo} from './campus'
@@ -86,6 +87,9 @@ function bays(type,w){
  return Math.max(1,Math.round(w/({concrete:3,glass:2.5,steel:2.6,lobby:2.5,knox:4,dorm:3.15}[type]||3.52)))
 }
 function shell(p,h,key,levels=1,base=0,custom,holes=[]){
+ // Register each volume at its real base and roof, including stepped roofs
+ // and penthouses. Camera and flight collisions follow the rendered mesh.
+ footprint(p,base+h,base,holes)
  mesh(world,cap(p,holes),key==='plaza'?0x73a39b:0x747778,0,base+h,0)
  if(base)mesh(world,cap(p,holes,true),0xa8a196,0,base,0)
  const faces=sides(p,holes,h,base,levels,(i,a,b,w,j)=>custom?.(i,a,b,w,j)??key,
@@ -186,6 +190,7 @@ function union(p){
  }
  // Low, ribbed green roof behind the curved parapet.
  const g=group(world,-96,16.22,-136)
+ footprint(Array.from({length:48},(_,i)=>[-96+29.6*cos(i*TAU/48),-136+29.6*sin(i*TAU/48)]),18,16.22)
  tube(g,teal,0,.83,0,29.6,1.82,23.5,48)
  for(let i=0;i<48;i++){
   const a=i*TAU/48;pole(g,0x74999b,[cos(a)*29.6,0,sin(a)*29.6],[cos(a)*23.5,1.78,sin(a)*23.5],.065)
@@ -255,7 +260,7 @@ function arts(p){
  }
 }
 function baird(p){
- shell(p,.72,'knox');footprint(p,.71)
+ shell(p,.72,'knox')
  const g=group(world,285.87,0,-346.18);g.rotation.y=-Math.PI/4
  const marble=0xf6efda
  for(let i=-1;i<=1;i++){
@@ -407,10 +412,12 @@ function davis(p){
 }
 function engineering(name,p,levels){
  const tower=name==='Furnas Hall',bell=name==='Bell Hall'
- const base=tower||bell?5.12:0,h=base+4.03*(levels-(base?1:0))
+ const base=tower||bell?5.12:0,floors=levels-(base?1:0)
+ const h=roofHeights[name]??base+4.03*floors
+ const story=(h-base)/floors
  const frame=0xd8d1bd
  if(base)shell(p,base,tower?'lobby':'knox',1,0,(i,a,b,w)=>w<10?'plain':undefined)
- shell(p,h-base,'concrete',levels-(base?1:0),base,(i,a,b,w)=>w<(tower?24:13)?'plain':undefined)
+ shell(p,h-base,'concrete',floors,base,(i,a,b,w)=>w<(tower?24:13)?'plain':undefined)
  trim(p,h,frame)
  for(let i=0;i<p.length;i++){
   const {w}=edge(p,i)
@@ -419,12 +426,13 @@ function engineering(name,p,levels){
   for(let j=0;j<=n;j++){
    box(g,frame,w*(j/n-.5),(h+base)/2,.106,.152,h-base,.43)
   }
-  for(let y=base;y<h+.1;y+=4.03){
+  for(let floor=0;floor<=floors;floor++){
+   const y=base+floor*story
    box(g,frame,0,y,.062,w+.16,.21,.5)
    if(y>base){
     // Sloped sills, deep lintels and vertical mullions in the precast grid.
-    box(g,0xb8b09c,0,y-1.2,.13,w,.18,.48).rotation.x=.34
-    box(g,0xe4dcc8,0,y-2.84,.11,w,.14,.49).rotation.x=-.41
+    box(g,0xb8b09c,0,y-.30*story,.13,w,.18,.48).rotation.x=.34
+    box(g,0xe4dcc8,0,y-.70*story,.11,w,.14,.49).rotation.x=-.41
    }
   }
   if(tower){
@@ -454,9 +462,8 @@ function arcades(name,p,levels){
  const lower=p.map(([x,z],j)=>[x,z+(j===i||j===i+1?3.65:0)])
  const g=facade(p,i),width=g.width
  shell(lower,base,'plain',1,0,j=>j===i?'lobby':undefined)
- footprint(lower,base)
  shell(p,h-base,library?'library':'tan',levels-1,base,(j,a,b,w)=>w<8?'plain':undefined)
- footprint(p,h,base);trim(p,h,0xb9ae99,base,false)
+ trim(p,h,0xb9ae99,base,false)
  box(g,0x784333,0,base+.16,0,width,.55,.31)
  const count=library?8:12
  for(let j=0;j<=count;j++){
@@ -496,7 +503,6 @@ function capen(p){
   [rect(-371,-107,54,46),19.6,3.86,'dark',1],
   [rect(-371,-109,39,31),23.46,4.71,'plain',1]]){
   shell(r,h,key,n,y);trim(r,y+h,0xc1b7a8,y,false)
-  footprint(r,y+h,y)
   if(y<23)for(const j of [0,2]){
    const g=facade(r,j)
    for(let k=-3;k<=3;k++)box(g,0x84513e,k*(g.width-.6)/6,y+h/2,.02,.51,h,.39)
@@ -664,18 +670,18 @@ function clemens(p){
  }
  shell(rect(-6,-26,9,13),2.34,'plain',1,38.57)
 }
-function offices(name,p,floors,id){
+function offices(name,p,floors,id,holes){
  const {w,d}=bounds(p)
  const annex=!name&&(Math.min(w,d)<8||Math.max(w,d)<19)
  const governor=['Roosevelt Hall','Dewey Hall','Clinton Hall','Lehman Hall'].includes(name)
  const style={'Baird Hall':'tan','Slee Hall':'plain','University Bookstore':'plain',"O'Brian Hall":'gray','Natural Sciences Complex':'limestone','Murchie Field House':'pale','Talbert Hall':'dark','Fronczak Hall':'dark','Alfiero Center':'enamel','Cooke Hall':'rust','Hochstetter Hall':'rust','Jacobs Management Center':'ochre','Park Hall':'sandstone'}[name]||(annex?'plain':governor?'gray':!name?'house':'brick')
  const levels=floors||({'Baird Hall':4,'Slee Hall':3,'Natural Sciences Complex':5,'South Lake Village Community Building':1,'Flint Village Community Center':1,'Hadley Community Center':1}[name]??(annex||id==='640295171'?1:3))
- const h=({'Murchie Field House':14,'University Bookstore':6.52,'Slee Hall':13.85}[name]??levels*(name&&!governor?3.98:3.25)+(levels===1?1:0))
+ const h=(roofHeights[name]??{'Murchie Field House':14,'University Bookstore':6.52}[name]??levels*(name&&!governor?3.98:3.25)+(levels===1?1:0))
  shell(p,h,style,levels,0,(i,a,b,w)=>{
   if(name==='Alfiero Center'&&i===2)return 'glass'
   if(name==='Baird Hall'&&i===15||name==="O'Brian Hall"&&i===5)return 'plain'
   if(w<2.75)return style==='tan'||style==='pale'?'pale':'plain'
- })
+ },holes)
  trim(p,h,governor?0x63584d:0xc1bcac)
  if(name==='Slee Hall'){
   const g=facade(p,0)
@@ -723,11 +729,11 @@ function link(p,id,name){
  // Governors' short residential connectors start one level above grade.
  if(name){
   shell(p,6.48,'gray',2,3.27)
-  trim(p,9.75,0x63584d,3.27,false);footprint(p,9.75,3.27)
+  trim(p,9.75,0x63584d,3.27,false)
   return
  }
  if(id==='1156804059'){
-  shell(p,.4,'plain',1,4);footprint(p,4.4,4)
+  shell(p,.4,'plain',1,4)
   for(const [x,z] of p){tube(world,white,x,2,z,.14,4);barrier(x,z,.28,.28,4)}
   return
  }
@@ -772,11 +778,9 @@ export function campus(){
   if(bridge){link(p,id,name);continue}
   if(name==='Baldy Hall'||name==='Lockwood Memorial Library'){arcades(name,p,levels);continue}
   if(name==='Capen Hall'){
-   footprint(p,11.7)
    capen(p)
    continue
   }
-  footprint(p,Math.max(levels*4,11),0,holes)
   exteriorDoors(name,p)
   if(name==='Student Union')union(p)
   else if(name==='Center for the Arts')arts(p)
@@ -790,6 +794,6 @@ export function campus(){
   else if(['Furnas Hall','Bonner Hall','Bell Hall','Jarvis Hall','Ketter Hall'].includes(name))engineering(name,p,levels)
   else if(name.endsWith(' Quadrangle'))housing(p,id,holes)
   else if(!name&&id.startsWith('640295')&&id!=='640295171')village(p)
-  else offices(name,p,levels,id)
+  else offices(name,p,levels,id,holes)
  }
 }

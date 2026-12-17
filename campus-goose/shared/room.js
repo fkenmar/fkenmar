@@ -3,12 +3,12 @@ import {Matches} from './matches.js'
 import {limits,stops,arrival} from '../src/spots.js'
 
 const closeBy=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)<=radius
-const state=p=>({id:p.id,x:p.x,z:p.z,heading:p.heading,walk:p.walk})
+const state=p=>({id:p.id,x:p.x,z:p.z,heading:p.heading,walk:p.walk,...(p.founder?{y:p.y??0}:{})})
 function describe(p,viewer,now){
  // Replay only settled droppings when another goose enters the room.
  const piles=viewer.muted.has(p.id)?[]:p.piles.filter(d=>now-d.time<droppingLifetimeMs)
   .map(({time,...d})=>({...d,age:now-time}))
- return {...state(p),name:p.name,look:p.look,piles}
+ return {...state(p),name:p.name,look:p.look,piles,...(p.founder?{founder:true}:{})}
 }
 const waitForPoop=(p,now)=>Math.max(0,(p.rates.poop?.[0]??-Infinity)+poopCooldownMs-now)
 const related=(a,b)=>!a.blocks.has(b.id)&&!b.blocks.has(a.id)
@@ -21,6 +21,7 @@ function limited(p,key,count,period,now){
 }
 function place(p,index,now,slot=0){
  Object.assign(p,arrival(index,slot),{walk:0,lastMove:now,credit:2})
+ if(p.founder)p.y=0
 }
 export class CampusRoom {
  players=new Map()
@@ -35,20 +36,58 @@ export class CampusRoom {
    if(!others.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.2))break
   }
  }
+ // A space makes these suffixes distinct from every registerable username.
+ guestName(requested){
+  const base=requested.slice(0,12).replace(/[\uD800-\uDBFF]$/,'').trim()||'Guest'
+  const names=new Set([...this.players.values()].map(p=>p.name.toLowerCase()))
+  for(let n=2;n<=capacity+2;n++){
+   const name=base+' '+n
+   if(!names.has(name.toLowerCase()))return name
+  }
+ }
  // A per-tab key is private. Other clients see only an opaque room ID.
  join(socket,msg,now=Date.now()){
   const {token}=msg
-  const name=playerName(msg.name),look=appearance(msg.look)
+  // A signed-in account always plays under its username, whatever the client sent.
+  let name=playerName(socket.username||msg.name)
+  const look=appearance(msg.look)
   if(!name||!look||typeof token!=='string'||!/^[a-f0-9]{32}$/.test(token))return 'Check your name and outfit.'
   const id=this.identify(token)
-  if(this.players.has(id))return msg.resume?'Your previous connection is still active. Try again.':'duplicateTab'
-  if(this.players.size>=capacity)return 'Campus is full. Try again in a moment.'
-  for(const q of this.players.values())if(q.name.toLowerCase()===name.toLowerCase())return 'That name is taken. Try another.'
+  const sameAccount=q=>socket.username&&q.socket.username&&(
+   socket.accountId&&q.socket.accountId?socket.accountId===q.socket.accountId:
+    q.socket.username.toLowerCase()===socket.username.toLowerCase())
+  const active=this.players.get(id)
+  if(active&&!sameAccount(active))return 'duplicateTab'
+  const replaced=[],rename=[]
+  for(const q of this.players.values()){
+   if(sameAccount(q)){replaced.push(q);continue}
+   if(q.name.toLowerCase()!==name.toLowerCase())continue
+   if(!socket.username){
+    if(!msg.flexible)return 'That name is taken. Try another.'
+    name=this.guestName(name)
+    break
+   }
+   if(q.socket.username)return 'Could not confirm this account. Please sign in again.'
+   rename.push(q)
+  }
+  if(this.players.size-replaced.length>=capacity)return 'Campus is full. Try again in a moment.'
+  // A guest can predate a new claim. Preserve their position, voice and match.
+  for(const guest of rename){
+   guest.name=this.guestName(guest.name)
+   for(const viewer of this.players.values())if(related(guest,viewer)){
+    viewer.socket.send({type:'renamed',id:guest.id,name:guest.name})
+   }
+  }
+  for(const q of replaced){
+   q.socket.send({type:'rejected',text:'You joined from another tab or device.'})
+   this.leave(q,now);q.socket.close?.()
+  }
   const session=this.sessions.get(id)
   const saved=session?.until>now?session:null
-  const p={socket,id,name,look,voice:'off',piles:[],rates:saved?.rates??{},blocks:saved?.blocks??new Map(),muted:saved?.muted??new Set(),inbox:[]}
+  const p={socket,id,name,look,founder:socket.founder===true,voice:'off',piles:[],rates:saved?.rates??{},blocks:saved?.blocks??new Map(),muted:saved?.muted??new Set(),inbox:[]}
   if(saved&&msg.resume){
    Object.assign(p,saved.last,{walk:0,lastMove:now,credit:2})
+   if(!p.founder)delete p.y
   }else this.land(p,0,now)
   this.sessions.delete(id)
   const visible=[]
@@ -114,6 +153,15 @@ export class CampusRoom {
    else if(msg.type==='move'&&p.match&&now<p.match.start)return correct()
   }
   switch(msg.type){
+   case 'outfit':{
+    const look=appearance(msg.look)
+    if(!look||limited(p,'outfit',4,3000,now))return
+    p.look=look
+    for(const q of this.players.values())if(p!==q&&related(p,q)){
+     q.socket.send({type:'outfit',id:p.id,look})
+    }
+    return
+   }
    case 'voice':
     if(['off','listen','mic'].includes(msg.mode)){
      p.voice=msg.mode
@@ -125,10 +173,14 @@ export class CampusRoom {
     if(![x,z,walk,heading].every(Number.isFinite)||walk<0||walk>1.5||Math.abs(heading)>Math.PI+.01)return
     // Bound motion to sprint speed, with a small credit for network jitter.
     // Only a known travel stop can make a large jump.
-    const credit=Math.min(3,p.credit+Math.max(0,now-p.lastMove)*.0086)
+    // The verified founder goose may fly (0–28 m) and moves faster in the air.
+    // Flying is off during matches so minigame scoring stays fair.
+    const y=p.founder&&!p.match&&Number.isFinite(msg.y)?Math.min(28,Math.max(0,msg.y)):0
+    const fast=p.founder&&((p.y??0)>.25||y>.25)
+    const credit=Math.min(fast?5:3,p.credit+Math.max(0,now-p.lastMove)*(fast?.0165:.0086))
     const d=Math.hypot(x-p.x,z-p.z)
     if(x<limits[0]||x>limits[2]||z<limits[1]||z>limits[3]||d>credit)return correct()
-    Object.assign(p,{x,z,walk,heading,credit:credit-d,lastMove:now})
+    Object.assign(p,{x,z,walk,heading,credit:credit-d,lastMove:now},p.founder?{y}:{})
     this.dirty.add(p)
     return
    }

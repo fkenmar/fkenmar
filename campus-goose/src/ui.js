@@ -3,22 +3,16 @@ import {clamp,hypot} from './kit'
 import {places,shore,feathers,stops} from './land'
 import {poopCooldownMs} from './rules'
 import {setupMap} from './map'
+import {openAudio,currentAudio,output} from './audio'
 import {pickups} from './pickups'
 const $=id=>document.getElementById(id)
 const mobile=matchMedia('(pointer:coarse)').matches
-let sound=true,audio
-function openAudio(){
- if(!window.AudioContext)return
- try{
-  audio??=new AudioContext()
-  if(audio.state!=='running')audio.resume().catch(()=>{})
-  return audio
- }catch{} // Audio may be disabled in the browser. Keep the game playable.
-}
+let sound=true
 function enableAudio(){
  if(sound)openAudio()
 }
 function tone(freq,end,length,vol,delay=0,horn=false){
+ const audio=currentAudio()
  if(!audio||!sound)return
  const now=audio.currentTime+delay,o=audio.createOscillator(),v=audio.createGain()
  o.type=horn?'sawtooth':'sine'
@@ -29,7 +23,7 @@ function tone(freq,end,length,vol,delay=0,horn=false){
  v.gain.setValueAtTime(vol,now+length*.53);v.gain.exponentialRampToValueAtTime(.0001,now+length)
  const filter=audio.createBiquadFilter()
  filter.type='lowpass';filter.frequency.value=horn?1150:2800;filter.Q.value=2.5
- o.connect(filter).connect(v).connect(audio.destination);o.start(now);o.stop(now+length)
+ o.connect(filter).connect(v).connect(output().effects);o.start(now);o.stop(now+length)
 }
 function call(vol=1,note=285){
  tone(note,note*.76,.35,.094*vol,0,true)
@@ -71,6 +65,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
  }
  stops.forEach(([name],i)=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>{reset(i);show()};$("travel").appendChild(b)})
  for(const id of ['mapButton','radar','feathers'])$(id).onclick=()=>show('map')
+ $('unionMeetup').onclick=()=>{reset(0);show()}
  $('pauseButton').onclick=()=>show('pause')
  $('veil').onclick=e=>{if(e.target===$('veil'))show()}
  $('resume').onclick=$('close').onclick=()=>show()
@@ -151,10 +146,10 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
    plopTimer=setTimeout(()=>$('plop').hidden=true,1160)
   },
   chime(win){enableAudio();tone(win?725:310,win?1100:175,.12,.057)},
-  get paused(){return !!page||$('arcade').open},
-  control(){
+  get paused(){return !!page||$('arcade').open||$('gooseAccountDialog').open},
+  control(flying=false){
    if(locked()){release();return {x:0,z:0,lookX:0,lookY:0,turn:0}}
-   const input={x:x+down('KeyD')-down('KeyA'),z:z+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),turn:down('ArrowLeft','KeyQ')-down('ArrowRight','KeyE'),sprint:down('ShiftLeft','ShiftRight')||hypot(x,z)>.91,lookX,lookY}
+   const input={x:x+down('KeyD')-down('KeyA'),z:z+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),turn:down('ArrowLeft','KeyQ')-(down('ArrowRight')||(!flying&&down('KeyE'))),sprint:down('ShiftLeft','ShiftRight')||hypot(x,z)>.91,lookX,lookY}
    lookX=lookY=0;pressed.clear()
    return input
   },

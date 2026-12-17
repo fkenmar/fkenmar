@@ -8,12 +8,20 @@ const key='campus-goose.style.v1'+(window.localPlaytest?.slot??'')
 const pick=list=>list[Math.floor(Math.random()*list.length)]
 const randomName=()=>pick(['Maple','Pip','Dumpling','Bagel','Pebble','Zippy','Mochi','Waffles','Scout','Mango','Sprout','Noodle'])+Math.floor(10+Math.random()*90)
 const hex=n=>'#'+n.toString(16).padStart(6,'0')
-export function createStudio({scene,camera,choose}){
+export function createStudio({scene,camera,choose,finish}){
  let saved
  try{saved=JSON.parse(localStorage.getItem(key))}catch{}
  let look=appearance(saved?.look)??{...classic}
  const stage=$('studio'),form=$('designer'),field=$('nickname'),area=$('runway')
- field.value=playerName(saved?.name)||randomName()
+ field.value=playerName(saved?.guest??saved?.name)||randomName()
+ let tab='feathers',original
+ function selectTab(key){
+  tab=key
+  form.dataset.tab=tab
+  for(const b of form.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===tab))
+  measure()
+ }
+ for(const b of form.querySelectorAll('[data-tab]'))b.onclick=()=>selectTab(b.dataset.tab)
  const podium=group(scene)
  for(const [color,y,h,r,top] of [
   [0x152f54,.052,.1,1.23,1.26],[0x2461cb,.136,.088,1.255,1.255],
@@ -25,7 +33,7 @@ export function createStudio({scene,camera,choose}){
  let model,turn=0,drag,busy=false
  const makeBird=()=>{
   model?.dispose()
-  model=goose(scene,look)
+  model=goose(scene,look,true)
   model.root.position.copy(base);model.root.position.y=.282
  }
  function label(){
@@ -39,7 +47,7 @@ export function createStudio({scene,camera,choose}){
  for(const [key,values] of Object.entries(palettes)){
   const title=key[0].toUpperCase()+key.slice(1)
   const row=document.createElement('div')
-  row.className='trait'
+  row.className='trait';row.dataset.trait=key
   row.innerHTML='<div class="traitTitle">'+title+'<span id="'+key+'Value"></span></div>'+
    '<div class="swatches" role="group" aria-label="'+title+'">'+values.map(([label,color],i)=>
     '<button type="button" style="--swatch:'+hex(color)+'" title="'+label+'" aria-label="'+label+'" data-part="'+key+'" data-choice="'+i+'">'+icon('tick')+'</button>'
@@ -92,14 +100,25 @@ export function createStudio({scene,camera,choose}){
  function setBusy(value){
   busy=value
   $('join').disabled=field.disabled=$('shuffle').disabled=busy
-  $('join').firstElementChild.textContent=busy?'Joining…':'Join campus'
+  $('join').firstElementChild.textContent=busy?'Joining…':original?'Save outfit':'Join campus'
  }
  function submit(solo){
   if(busy)return
+  if(original){
+   if(solo)look=original
+   else if(!finish({...look})){
+    $('joinError').textContent='Still reconnecting. Try saving again in a moment.'
+    return
+   }
+   original=null
+   close()
+   return
+  }
   const name=playerName(field.value)
   if(!name){field.focus();$('joinError').textContent='Start with a letter or number. Use up to 16 characters.';return}
   field.value=name;label()
   setBusy(true)
+  $('joinError').textContent=''
   choose({name,look:{...look}},solo)
  }
  form.onsubmit=e=>{e.preventDefault();submit(false)}
@@ -110,14 +129,23 @@ export function createStudio({scene,camera,choose}){
   size={x:rect.left+rect.width/2,y:rect.top+rect.height*.51,h:Math.max(60,Math.min(rect.height,rect.width*.99))}
  }
  window.addEventListener('resize',measure)
- function show(message=''){
+ new ResizeObserver(measure).observe(area)
+ function show(message='',editing=false){
+  if(original)look=original
+  original=editing?{...look}:null
+  stage.classList.toggle('editing',editing)
+  form.querySelector('h1').textContent=editing?'Change outfit':'Make your goose'
+  $('solo').textContent=editing?'Cancel':'Play solo'
   document.body.classList.add('dressing')
   stage.hidden=false;podium.visible=true;setBusy(false)
-  turn=0;update();label();measure()
+  turn=0;update();label();selectTab(tab)
   $('joinError').textContent=message
  }
+ window.addEventListener('keydown',e=>{
+  if(original&&e.code==='Escape'&&!e.repeat)submit(true)
+ })
  function close(){
-  try{localStorage.setItem(key,JSON.stringify({name:field.value,look}))}catch{}
+  try{localStorage.setItem(key,JSON.stringify({name:field.readOnly?undefined:field.value,guest:field.dataset.guest||undefined,look}))}catch{}
   stage.hidden=true;podium.visible=false;model.dispose();model=null
   document.body.classList.remove('dressing')
   document.activeElement?.blur()
@@ -125,7 +153,7 @@ export function createStudio({scene,camera,choose}){
   camera.fov=innerWidth<innerHeight?64:56
   camera.updateProjectionMatrix()
  }
- return {show,close,get active(){return !stage.hidden},
+ return {show,close,get editing(){return !!original},get active(){return !stage.hidden},
   fail(text){setBusy(false);$('joinError').textContent=text},
   frame(t,dt){
    const {x,y,h}=size

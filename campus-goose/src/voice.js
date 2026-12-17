@@ -2,6 +2,7 @@ import './voice.css'
 import {speechMeter} from './voice-meter'
 import {icon} from './icons'
 import {voiceRate,voiceSamples,speakerIdBytes,radius} from './rules'
+import {setRecording,output,currentAudio,resetAudio} from './audio'
 import processor from './mic-worklet.js?raw'
 
 const $=id=>document.getElementById(id)
@@ -73,7 +74,7 @@ export function createVoice({ui,peers,pos,send,localLabel,transmit}){
    peak=Math.max(peak,Math.abs(sample))
   }
   const src=ctx.createBufferSource()
-  src.buffer=sound;src.connect(ctx.destination)
+  src.buffer=sound;src.connect(output().voice)
   // A short playout buffer evens out network jitter per speaker.
   const start=channel.next>now?channel.next:now+.05
   src.start(start);channel.next=start+sound.duration
@@ -91,9 +92,13 @@ export function createVoice({ui,peers,pos,send,localLabel,transmit}){
   stream?.getTracks().forEach(t=>t.stop());stream=null
  }
  function quiet(notify=true){
-  const wasLive=mode==='mic'
+  const wasLive=mode==='mic',hadCapture=pending||!!stream
   attempt++;pending=false
   releaseMic()
+  if(hadCapture){
+   setRecording(false)
+   prepare()
+  }
   sync()
   if(notify&&wasLive)ui.toast('Microphone off')
  }
@@ -115,11 +120,16 @@ export function createVoice({ui,peers,pos,send,localLabel,transmit}){
   if(!ctx)return ui.toast('Audio unavailable in this browser.')
   const ticket=++attempt
   pending=true;render()
+  setRecording(true)
   try{
    const media=await navigator.mediaDevices.getUserMedia({
     audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:false
    })
-   if(ticket!==attempt){media.getTracks().forEach(t=>t.stop());return}
+   if(ticket!==attempt){
+    media.getTracks().forEach(t=>t.stop())
+    if(!pending&&!stream)setRecording(false)
+    return
+   }
    stream=media
    const track=media.getAudioTracks()[0]
    track.onended=()=>{if(stream===media)quiet()}
@@ -135,7 +145,7 @@ export function createVoice({ui,peers,pos,send,localLabel,transmit}){
     meter.sample(data.peak)
     transmit(data.frame)
    }
-   input.connect(node).connect(ctx.destination)
+   input.connect(node).connect(output().capture)
    pending=false
    if(!sync())throw Error('Disconnected')
   }catch(error){
@@ -155,19 +165,38 @@ export function createVoice({ui,peers,pos,send,localLabel,transmit}){
   sync()
  }
  // Backgrounding always releases the mic. Only listening resumes automatically.
+ let returnAt=0,returnClock=0
+ function hide(){
+  quiet(false)
+  currentAudio()?.suspend().catch(()=>{})
+ }
  function visibility(){
-  if(!online)return
-  if(document.hidden)quiet(false)
-  else soundChanged()
+  if(document.hidden)return hide()
+  if(currentAudio()&&ui.sound){
+   if(!pending&&!stream)setRecording(false)
+   returnAt=performance.now();returnClock=currentAudio().currentTime
+   ctx=ui.openAudio()
+  }
+  soundChanged()
  }
  document.addEventListener('visibilitychange',visibility)
- window.addEventListener('pagehide',()=>quiet(false))
+ window.addEventListener('pagehide',hide)
  window.addEventListener('pageshow',visibility)
- // Some browsers suspend audio after interruptions until another user gesture.
+ // After an interruption Safari can report "running" with a frozen clock.
+ // Rebuild on the next gesture without ever re-requesting the microphone.
  function resume(){
-  if(online&&ctx&&ctx.state!=='running'&&!document.hidden)ui.openAudio()
+  const audio=currentAudio()
+  if(document.hidden||!ui.sound||!audio)return
+  if(audio.currentTime>returnClock)returnAt=0
+  if(!pending&&!stream&&returnAt&&performance.now()-returnAt>350){
+   for(const id of sources.keys())cut(id)
+   returnAt=0;loaded=null;resetAudio()
+   ctx=ui.openAudio()
+   soundChanged()
+  }else if(audio.state!=='running')ctx=ui.openAudio()
  }
  window.addEventListener('pointerup',resume)
+ window.addEventListener('touchend',resume,{passive:true})
  window.addEventListener('keydown',resume)
  function obscured(){
   return !$('veil').hidden||document.body.matches('.dressing,.socialOpen')||document.querySelector('dialog[open]')

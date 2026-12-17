@@ -89,6 +89,9 @@ export function createArcade({ui,network={},pos,place,stations}){
   }else ui.toast('Waiting for campus to reconnect')
  }
  function finish(m,reason,scores){
+  if(!reason&&m.seat>=0&&scores.length===1&&scores[0]===target(m.game,1)){
+   window.dispatchEvent(new Event('goose:solo-complete'))
+  }
   const winner=scores[1]===scores[0]?'Tie game':scores.length===2?m.roster[scores[0]>scores[1]?0:1].name+' wins!':
    scores[0]===target(m.game,1)?'Challenge complete!':'Time’s up!'
   const title=reason||winner+'  ·  '+scores.join(' – ')

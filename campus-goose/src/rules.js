@@ -30,6 +30,6 @@ export function cleanText(value){
 }
 export function playerName(value){
  const name=cleanText(value)
- return name.length<=nameLimit&&/^[\p{L}\p{N}][\p{L}\p{N}\p{M} _'-]*$/u.test(name)?name:''
+ return name.length<=nameLimit&&/^[\p{L}\p{N}_][\p{L}\p{N}\p{M} _'-]*$/u.test(name)?name:''
 }
 export const reasons=['Harassment','Hateful language','Spam','Inappropriate name','Other']

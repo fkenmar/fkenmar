@@ -1,9 +1,11 @@
 import './style.css'
 import './studio.css'
+import './community.css'
 import {guardTaps} from './touch'
 import {createArcade} from './arcade'
 import {courts} from './courts'
 import {createStudio} from './studio'
+import {flightControls} from './flight'
 import {createFlock} from './flock'
 import {T,scene,world,group,details,mesh,ball,tube,box,pole,batch,rand,sin,cos,TAU,clamp,hypot,abs} from './kit'
 import {terrain,time,blocked,feathers,shore,limits,stops} from './land'
@@ -77,13 +79,17 @@ const flock=[[-24,-151],[-22,-154],[-48,-143],[-67,-175],[127,-188],[123,-192],[
  return {...g,x,z,a:rand(0,TAU),r:i<3?.52:rand(.53,2),response:0}
 })
 for(const [x,z] of [...feathers,...stops.map(s=>s.slice(1))])if(blocked(x,z))console.error('Obstructed point',x,z)
-const droppings=createDroppings(scene)
+// The wardrobe uses the campus backdrop without other players on its podium.
+const residents=group(scene)
+const droppings=createDroppings(residents)
 const stations=courts()
 let studio,network,games
-const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing||$('arcade').open,
+const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing||$('arcade').open||$('gooseAccountDialog').open,
  onSound:()=>network?.soundChanged(),openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
+const flight=flightControls(ui,()=>!!network?.canFly&&!games?.playing&&!games?.watching&&!games?.frozen)
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){
+ flight.reset()
  games?.travel()
  network?.travel(index)
  const [,x,z,a]=stops[index]
@@ -92,43 +98,67 @@ function reset(index=0){
 }
 reset()
 const browserGame=window.localPlaytest||['http:','https:'].includes(location.protocol)
-function outfit(message=''){
- games?.close();stations.hide()
- network.leave()
- reset()
+function outfit(message='',editing=false){
+ if(!editing){
+  games?.close()
+  network.leave()
+  reset()
+ }
+ stations.hide()
  falling(0,pos)
  for(const o of details)o.visible=o.geometry.boundingSphere.center.distanceToSquared(pos)<1040
  ui.dismiss()
  player.root.visible=cast.visible=false
  for(const g of flock)g.root.visible=false
  for(const w of wakes)w.visible=false
- studio.show(message);refresh=true
+ studio.show(message,editing);refresh=true
 }
 if(browserGame){
+ // Keep the account and pause panels independently maintainable in the portfolio.
+ if(!window.localPlaytest){
+  const load=file=>new Promise(resolve=>{
+   const script=document.createElement('script')
+   script.type='module';script.src=(location.pathname==='/campus-goose'?'/campus-goose/':'./')+file+'.js?v=goose-31'
+   script.onload=script.onerror=resolve
+   document.body.append(script)
+  })
+  window.accountReady=load('account')
+  load('ui')
+ }else{
+  for(const id of ['gooseHudBackpack','gooseSignIn','unionMeetup'])$(id).hidden=true
+ }
  studio=createStudio({scene,camera,choose:(profile,solo)=>{
   network.join(profile,solo)
+ },finish(look){
+  if(!network.changeLook(look))return false
+  player.dispose();player=goose(scene,look,true)
+  ui.toast('Outfit saved')
+  return true
  }})
- network=createFlock({scene,camera,pos,ui,droppings,drop,
+ network=createFlock({scene:residents,camera,pos,ui,droppings,drop,
   arcadeMessage:event=>games?.message(event),
   enter(profile,start){
+   flight.reset(start.y)
    studio.close()
    countStart()
-   player.dispose();player=goose(scene,profile.look)
+   player.dispose();player=goose(scene,profile.look,true)
    yaw=stops[0][3];pitch=.081;dist=4.65;walk=water=call=0
    pos.set(start.x,0,start.z);heading=start.heading
    ui.release();refresh=true
   },
   reject(message){
-   if(studio.active)studio.fail(message)
+   if(studio.active&&!studio.editing)studio.fail(message)
    else outfit(message)
   },
-  correct(s){pos.set(s.x,0,s.z);heading=s.heading;walk=0;refresh=true}
+  correct(s){flight.reset(s.y);pos.set(s.x,s.y||0,s.z);heading=s.heading;walk=0;refresh=true}
  })
  $('editGoose').hidden=false
  $('editGoose').onclick=()=>outfit()
+ $('outfitButton').onclick=()=>outfit('',true)
  outfit()
 }
 games=createArcade({ui,network,pos,stations,place(p,seat){
+ flight.reset()
  pos.set(p.x,0,p.z);heading=yaw=p.heading
  pitch=seat<0?.3:.53;walk=water=0;dist=seat<0?6:7.8
  ui.release();refresh=true
@@ -151,17 +181,18 @@ function honk(){
 }
 function move(dx,dz){
  const xx=pos.x+dx,zz=pos.z+dz
- if(xx<limits[0]||xx>limits[2]||zz<limits[1]||zz>limits[3]||blocked(xx,zz))return
+ if(xx<limits[0]||xx>limits[2]||zz<limits[1]||zz>limits[3]||blocked(xx,zz,flight.height))return
  pos.x=xx;pos.z=zz
 }
 function update(dt){
  t+=dt;time.value=t
- const input=ui.control()
+ const altitude=flight.update(dt,pos)
+ const input=ui.control(flight.on)
  if(games.frozen)input.x=input.z=input.turn=input.lookX=input.lookY=0
  const moving=!!(input.x||input.z||input.lookX||input.lookY||input.turn)
  if(software&&moving!==lowRes){lowRes=moving;resize()}
  yaw+=input.lookX+input.turn*dt*1.99;pitch=clamp(pitch+input.lookY,-.228,1.13)
- const speed=input.sprint?8.4:4.32
+ const speed=altitude>.25?(input.sprint?14.5:8.8):(input.sprint?8.4:4.32)
  const forward=input.z,side=input.x
  const dx=side*cos(yaw)-forward*sin(yaw),dz=-side*sin(yaw)-forward*cos(yaw)
  const len=hypot(dx,dz)
@@ -173,11 +204,11 @@ function update(dt){
  }
  walk+=(Math.min(1,len)*(input.sprint?1.43:1)-walk)*(1-Math.exp(-dt*15))
  const edge=shore(pos.x,pos.z)
- water=clamp(-edge*1.41,0,1)
- pos.y=clamp(edge*.3,-.245,.025)
+ water=altitude>.02?0:clamp(-edge*1.41,0,1)
+ pos.y=clamp(edge*.3,-.245,.025)+altitude
  call=Math.max(0,call-dt)
- player.root.position.copy(pos);player.root.rotation.y=heading;player.pose(t,walk,water,Math.min(1,call*4),dt)
- cast.visible=edge>.66;cast.position.set(pos.x,.046,pos.z);cast.scale.x=-1;shade.side=T.DoubleSide
+ player.root.position.copy(pos);player.root.rotation.y=heading;player.pose(t,walk,water,Math.min(1,call*4),dt,altitude,flight.climb)
+ cast.visible=edge>.66&&altitude<.6;cast.position.set(pos.x,.046,pos.z);cast.scale.x=-1;shade.side=T.DoubleSide
  wakes.forEach((w,i)=>{
   w.visible=water>.45
   const k=(t*.82+i/3)%1
@@ -203,8 +234,10 @@ function update(dt){
  for(const o of details)o.visible=o.geometry.boundingSphere.center.distanceToSquared(pos)<(lowRes?520:1040)
  const lead=games.playing?2:0
  const focus=new T.Vector3(pos.x-sin(yaw)*lead,pos.y+1.29-water*.32,pos.z-cos(yaw)*lead)
- const dir=new T.Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
- let safe=games.playing?8.6:4.65
+ const skyView=clamp(altitude/4,0,1)
+ const angle=clamp(pitch+skyView*.32,-.228,1.29)
+ const dir=new T.Vector3(sin(yaw)*cos(angle),sin(angle),cos(yaw)*cos(angle))
+ let safe=games.playing?8.6:4.65+skyView*2.1
  for(let d=.12;d<safe;d+=.16){
   if(blocked(focus.x+dir.x*d,focus.z+dir.z*d,focus.y+dir.y*d,.29)){safe=d-.17;break}
  }
@@ -216,7 +249,7 @@ function update(dt){
  sky.position.copy(camera.position)
  clouds.position.set(pos.x+sin(t*.016)*5,0,pos.z)
  camera.updateMatrixWorld()
- network?.frame(t,dt,heading,walk)
+ network?.frame(t,dt,heading,walk,altitude)
  games.frame(t,dt,walk,yaw,camera)
  droppings.frame(pos)
  ui.frame(pos,yaw,t)
@@ -224,7 +257,9 @@ function update(dt){
 let last=performance.now()
 function loop(now){
  const dt=clamp((now-last)*.001,0,.2);last=now
+ if(browserGame&&ui.paused)$('outfitButton').hidden=games.playing||games.watching||games.frozen
  if(!ui.paused||refresh){
+  residents.visible=!studio?.active
   if(studio?.active){
    falling(now*.001,pos)
    studio.frame(now*.001,dt)

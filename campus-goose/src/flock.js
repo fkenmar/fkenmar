@@ -24,14 +24,17 @@ function nameplate(profile,own=false){
  const node=document.createElement('div'),name=document.createElement('span'),bubble=document.createElement('div')
  node.className='playerLabel'+(own?' own':'')
  node.dataset.id=profile.id
- name.textContent=profile.name
- name.style.setProperty('--scarf','#'+palettes.scarf[profile.look.scarf][1].toString(16).padStart(6,'0'))
+ node.classList.toggle('dev',!!profile.founder)
+ const text=document.createTextNode(profile.name)
+ name.append(text)
+ const scarf=index=>name.style.setProperty('--scarf','#'+palettes.scarf[index][1].toString(16).padStart(6,'0'))
+ scarf(profile.look.scarf)
  node.hidden=bubble.hidden=true
  node.append(bubble,name)
  $('labels').append(node)
  let expiry
  const clear=()=>{bubble.hidden=true;clearTimeout(expiry)}
- return {node,clear,
+ return {node,clear,scarf,rename(value){text.data=value},
   get speaking(){return !bubble.hidden||node.classList.contains('speaking')},
   bubble(text){
    clear()
@@ -43,7 +46,7 @@ function nameplate(profile,own=false){
 }
 export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,correct,arcadeMessage}){
  const peers=new Map()
- let token=sessionKey()
+ let token=sessionKey(),generation=0,refreshing=false
  let ws,me,profile,landings=0,attempts=0,retry,lastSent=0,lastState='',running=false
  const voice=createVoice({ui,peers,pos,send,localLabel:()=>me.label.node,transmit:frame=>{
   if(ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<16384)ws.send(frame)
@@ -66,11 +69,18 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   me?.label.dispose();me=null;landings=0
  }
  function leave(){
+  generation++;refreshing=false
   clearTimeout(retry)
   const old=ws;ws=null;old?.close()
   attempts=0;running=false;lastState=''
   panel.end();clear()
  }
+ window.addEventListener('goose:account',({detail})=>{
+  if(!detail?.signedIn||!profile)return
+  profile.name=detail.name
+  if(ws&&running)ws.close()
+  else if(ws){const old=ws;ws=null;old.close();connect()}
+ })
  function here(peer){
   if(peers.has(peer.id))remove(peers.get(peer.id))
   for(const pile of peer.piles)droppings.add(pile)
@@ -81,6 +91,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
  function event(msg){
   switch(msg.type){
    case 'welcome':{
+    refreshing=false
     const rejoining=running
     attempts=0;lastState='';running=true
     clear()
@@ -89,6 +100,10 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
     arcadeMessage({action:'fields',games:msg.games??[]})
     if(rejoining){correct(me);ui.toast('Back on campus')}
     else enter(profile,me)
+    if(profile.name!==me.name){
+     profile.name=me.name
+     ui.toast('Playing as '+me.name+' · name in use')
+    }
     ui.cooldown(msg.cooldown)
     panel.begin(me,msg.capacity);panel.preferences(msg)
     voice.preferences(msg.muted)
@@ -102,6 +117,34 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
     // A duplicated browser tab inherits a copy of the original sessionStorage.
     // Give the second tab its own guest key without disconnecting the first.
     leave();token=sessionKey(true);connect();break
+   case 'outfit':{
+    const p=peers.get(msg.id)
+    if(!p)break
+    const bird=goose(scene,msg.look)
+    bird.root.position.copy(p.root.position)
+    bird.root.rotation.copy(p.root.rotation)
+    bird.root.visible=p.root.visible
+    p.dispose()
+    Object.assign(p,bird,{look:msg.look})
+    p.label.scarf(msg.look.scarf)
+    break
+   }
+   case 'renamed':{
+    const p=msg.id===me.id?me:peers.get(msg.id)
+    if(!p)break
+    if(p!==me)voice.cut(p.id)
+    p.name=msg.name;p.label.rename(msg.name)
+    if(p===me){profile.name=p.name;ui.toast('Your guest name is now '+p.name)}
+    panel.update()
+    break
+   }
+   case 'sessionExpired':{
+    if(refreshing){leave();reject('Your session needs a refresh. Sign in again.');break}
+    refreshing=true
+    const old=ws;ws=null;old.close()
+    connect(true)
+    break
+   }
    case 'rejected':leave();reject(msg.text);break
    case 'here':here(msg.peer);panel.update();break
    case 'left':{
@@ -156,11 +199,20 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   url.protocol=location.protocol==='https:'?'wss:':'ws:'
   return new WebSocket(url)
  }
- function connect(){
+ async function connect(force=false){
+  const current=++generation
+  await window.accountReady
+  const username=await window.gooseIdentity?.(force)
+  if(current!==generation)return
+  if(!username&&(force||profile.account)){
+   leave();reject('Sign in again to rejoin with your account.');return
+  }
+  if(username)profile.name=username
+  profile.account=!!username
   const socket=ws=openSocket()
   if(!window.localPlaytest)socket.binaryType='arraybuffer'
   const timeout=setTimeout(()=>{if(ws===socket&&!me)socket.close()},8000)
-  socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,token,resume:running})}
+  socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,flexible:!profile.account,token,resume:running})}
   socket.onmessage=e=>{
    if(ws!==socket)return
    if(e.data instanceof ArrayBuffer)return voice.hear(e.data)
@@ -254,11 +306,11 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
    node.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-100%)'
   }
  }
- function frame(t,dt,heading,walk){
+ function frame(t,dt,heading,walk,altitude){
   if(!me)return
   const now=performance.now()
   if(!landings&&now-lastSent>=60){
-   const movement=JSON.stringify({type:'move',x:round(pos.x),z:round(pos.z),heading:round(angle(heading)),walk:round(walk)})
+   const movement=JSON.stringify({type:'move',x:round(pos.x),z:round(pos.z),heading:round(angle(heading)),walk:round(walk),...(me.founder?{y:round(altitude)}:{})})
    if(lastState!==movement&&ws?.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536){
     ws.send(movement);lastState=movement
    }
@@ -270,14 +322,16 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   for(const p of peers.values()){
    const root=p.root,xyz=root.position
    xyz.x+=(p.x-xyz.x)*blend;xyz.z+=(p.z-xyz.z)*blend
-   const edge=shore(xyz.x,xyz.z),water=clamp(-edge*1.41,0,1)
-   xyz.y=clamp(edge*.3,-.245,.025)
+   const before=p.altitude??0
+   p.altitude=before+((p.y??0)-before)*blend
+   const edge=shore(xyz.x,xyz.z),water=p.altitude>.02?0:clamp(-edge*1.41,0,1)
+   xyz.y=clamp(edge*.3,-.245,.025)+p.altitude
    root.visible=xyz.distanceToSquared(pos)<88**2
    p.call=Math.max(0,p.call-dt)
    if(!root.visible){p.label.node.hidden=true;continue}
    root.rotation.y+=angle(p.heading-root.rotation.y)*blend
    p.speed+=(p.walk-p.speed)*blend
-   p.pose(t,p.speed,water,Math.min(1,p.call*4),dt)
+   p.pose(t,p.speed,water,Math.min(1,p.call*4),dt,p.altitude,clamp((p.altitude-before)/Math.max(dt,.01),-8,8))
    project(p,xyz,2.15-water*.3,labels)
   }
   placeLabels(labels)
@@ -286,9 +340,16 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
  }
  return {
   join,leave,frame,soundChanged:voice.soundChanged,
+  changeLook(look){
+   if(running&&(!me||!send({type:'outfit',look})))return false
+   profile.look=look
+   if(me){me.look=look;me.label.scarf(look.scarf)}
+   return true
+  },
   openChat:panel.openChat,
   get typing(){return panel.typing},
   travel(index){if(me&&send({type:'travel',index}))landings++},
+  get canFly(){return running?me?.founder===true:document.documentElement.hasAttribute('data-goose-dev')},
   get publicRoom(){return !!me},
   arcade(data){return !!me&&send({type:'arcade',...data})},
   get multiplayer(){return running},

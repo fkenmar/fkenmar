@@ -3,12 +3,12 @@ import {mkdtempSync,appendFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {Room} from './room.js'
-import {capacity,voiceSamples,speakerIdBytes} from '../src/rules.js'
+import {playerName,capacity,voiceSamples,speakerIdBytes} from '../src/rules.js'
 
 // Leave space for pending handshakes so a full room can reply to new guests.
 const connectionLimit=capacity+24
 
-export function attach(server,{dedicated=false,report}={}){
+export function attach(server,{dedicated=false,report,verify,claimed}={}){
  let reports
  const room=new Room(report??(entry=>{
   if(!reports){
@@ -26,12 +26,20 @@ export function attach(server,{dedicated=false,report}={}){
   if((!sameOrigin&&(!proxyOrigin||req.headers.origin!==proxyOrigin))||sockets.clients.size>=connectionLimit){
    socket.destroy();return
   }
-  sockets.handleUpgrade(req,socket,head,ws=>sockets.emit('connection',ws,req))
+  // Optional account check (founder role, username). Failures just mean a guest goose.
+  const checked=verify?Promise.race([Promise.resolve().then(()=>verify(req)).catch(()=>false),new Promise(r=>setTimeout(()=>r(false),3000))]):Promise.resolve(false)
+  checked.then(result=>sockets.handleUpgrade(req,socket,head,ws=>{
+   const account=result&&typeof result==='object'?result:{founder:result===true}
+   ws.accountId=account.accountId
+   ws.founder=account.founder===true
+   ws.username=typeof account.username==='string'?account.username:null
+   sockets.emit('connection',ws,req)
+  }))
  }
  server.on('upgrade',upgrade)
  sockets.on('connection',ws=>{
   let p
-  const socket={send(event){
+  const socket={accountId:ws.accountId,founder:ws.founder===true,username:ws.username,close(){ws.close()},send(event){
    if(ws.readyState!==WebSocket.OPEN)return
    if(ws.bufferedAmount>262144)return ws.terminate()
    ws.send(JSON.stringify(event))
@@ -50,7 +58,7 @@ export function attach(server,{dedicated=false,report}={}){
   ws.on('pong',()=>ws.alive=true)
   ws.on('error',()=>ws.terminate())
   ws.on('close',()=>{clearTimeout(timer);if(p)room.leave(p)})
-  let messages=0,since=Date.now()
+  let messages=0,since=Date.now(),joining=false
   ws.on('message',(data,binary)=>{
    if(Date.now()-since>=1000){messages=0;since=Date.now()}
    if(++messages>120){ws.close(1008,'Too many messages');return}
@@ -63,13 +71,35 @@ export function attach(server,{dedicated=false,report}={}){
    if(typeof msg?.type!=='string'){ws.close(1008);return}
    if(p)return room.receive(p,msg)
    if(msg.type!=='join'){ws.close(1008);return}
-   const result=room.join(socket,msg)
-   if(typeof result==='string'){
-    socket.send(result==='duplicateTab'?{type:result}:{type:'rejected',text:result})
+   if(joining)return
+   joining=true
+   // Guests can't take a name an account has claimed. Signed-in players join as their username.
+   const name=playerName(msg.name)
+   // An expected account must not silently fall back to guest name checks.
+   if(msg.account===true&&!socket.username){
+    socket.send({type:'sessionExpired'})
     ws.close()
     return
    }
-   clearTimeout(timer);p=result
+   const check=!claimed||socket.username||!name?Promise.resolve(false):
+    Promise.race([Promise.resolve().then(()=>claimed(name)),new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),3000))])
+   check.then(taken=>{
+    if(!taken)return null
+    if(!msg.flexible)return 'That name belongs to an account. Sign in or pick another.'
+    msg.name=room.guestName(name)
+    return null
+   },
+    ()=>'Couldn’t check that name. Try again in a moment.').then(refusal=>{
+    joining=false
+    if(ws.readyState!==WebSocket.OPEN)return
+    const result=refusal??room.join(socket,msg)
+    if(typeof result==='string'){
+     socket.send(result==='duplicateTab'?{type:result}:{type:'rejected',text:result})
+     ws.close()
+     return
+    }
+    clearTimeout(timer);p=result
+   })
   })
  })
  const heartbeat=setInterval(()=>{
