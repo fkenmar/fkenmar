@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id)
 const set=(id,value)=>{if($(id).textContent!==String(value))$(id).textContent=value}
 const clock=()=>performance.now()
 const short=['Dribble the ball. Honk to shoot!','Swim through the gold hoops in order.','Honk to gather goslings. Lead them to the nest.']
-export function createArcade({ui,network={},pos,place,stations}){
+export function createArcade({ui,metrics,network={},pos,place,stations}){
  const dialog=$('arcade'),content=$('arcadeContent'),near=$('playHere'),launcher=$('gamesButton')
  const fields=[],score=$('fieldScore'),start=$('fieldStart')
  let statuses=[],lobby=-1,waiting=-1,playing=-1,watching=-1,closest=-1,localRound,view=-1,pending=-1
@@ -82,6 +82,7 @@ export function createArcade({ui,network={},pos,place,stations}){
    if(network.arcade({action,game}))pending=game
    else ui.toast('Waiting for campus to reconnect')
   }else if(!network.multiplayer&&action==='solo'){
+   metrics.feature('game',game)
    playing=game
    place(landing(game,0),0)
    localRound={game,id:clock(),seat:0,state:freshGame(game,1),roster:[{name:'You'}],start:clock()+readyMs}
@@ -192,7 +193,7 @@ export function createArcade({ui,network={},pos,place,stations}){
   if(cue.hidden)return
   const {hint,dest}=mine?objective(m):{}
   const feedback=clock()<celebrateUntil
-  set('objective',feedback?celebration:watch?'Sideline view · Tap × to return':pre?short[i]:hint)
+  set('arcadeObjective',feedback?celebration:watch?'Sideline view · Tap × to return':pre?short[i]:hint)
   arrow.hidden=!dest||feedback||pre
   if(!arrow.hidden){
    const d=local(pos,i)

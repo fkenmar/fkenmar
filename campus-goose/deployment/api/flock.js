@@ -1,3 +1,4 @@
+import {openWallet,monitor} from '../lib/campus-goose/server/progress.js'
 import {createServer} from 'node:http'
 import {attach} from '../lib/campus-goose/server/socket.js'
 
@@ -51,6 +52,8 @@ async function claimed(name){
 
 attach(server,{
  dedicated:true,
+ wallet:openWallet,
+ monitor:v=>process.env.VERCEL_ENV==='production'?monitor(v):undefined,
  verify,
  claimed,
  report:entry=>console.warn(JSON.stringify({event:'goose_report',...entry}))

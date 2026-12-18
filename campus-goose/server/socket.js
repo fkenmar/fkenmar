@@ -8,7 +8,7 @@ import {playerName,capacity,voiceSamples,speakerIdBytes} from '../src/rules.js'
 // Leave space for pending handshakes so a full room can reply to new guests.
 const connectionLimit=capacity+24
 
-export function attach(server,{dedicated=false,report,verify,claimed}={}){
+export function attach(server,{dedicated=false,report,verify,claimed,wallet,monitor}={}){
  let reports
  const room=new Room(report??(entry=>{
   if(!reports){
@@ -38,7 +38,7 @@ export function attach(server,{dedicated=false,report,verify,claimed}={}){
  }
  server.on('upgrade',upgrade)
  sockets.on('connection',ws=>{
-  let p
+  let p,tracking
   const socket={accountId:ws.accountId,founder:ws.founder===true,username:ws.username,close(){ws.close()},send(event){
    if(ws.readyState!==WebSocket.OPEN)return
    if(ws.bufferedAmount>262144)return ws.terminate()
@@ -57,7 +57,7 @@ export function attach(server,{dedicated=false,report,verify,claimed}={}){
   ws.alive=true
   ws.on('pong',()=>ws.alive=true)
   ws.on('error',()=>ws.terminate())
-  ws.on('close',()=>{clearTimeout(timer);if(p)room.leave(p)})
+  ws.on('close',()=>{clearTimeout(timer);tracking?.close();if(p)room.leave(p)})
   let messages=0,since=Date.now(),joining=false
   ws.on('message',(data,binary)=>{
    if(Date.now()-since>=1000){messages=0;since=Date.now()}
@@ -89,7 +89,11 @@ export function attach(server,{dedicated=false,report,verify,claimed}={}){
     msg.name=room.guestName(name)
     return null
    },
-    ()=>'Couldn’t check that name. Try again in a moment.').then(refusal=>{
+    ()=>'Couldn’t check that name. Try again in a moment.').then(async refusal=>{
+    if(!refusal&&wallet&&msg.jobs===1&&ws.readyState===WebSocket.OPEN){
+     try{socket.wallet=await wallet(socket.accountId,msg.guest)}
+     catch{socket.wallet={storage:'offline'}}
+    }
     joining=false
     if(ws.readyState!==WebSocket.OPEN)return
     const result=refusal??room.join(socket,msg)
@@ -99,6 +103,8 @@ export function attach(server,{dedicated=false,report,verify,claimed}={}){
      return
     }
     clearTimeout(timer);p=result
+    tracking=monitor?.(msg.visit)
+    socket.track=tracking?.track
    })
   })
  })

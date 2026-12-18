@@ -6,11 +6,18 @@ import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {readFileSync} from 'node:fs'
 import {attach} from '../server/socket.js'
+import {summarize} from '../server/summary.js'
 import assert from 'node:assert/strict'
-const files=new Map(['account.js','ui.js','index.html'].map(name=>[name,readFileSync('release/public/campus-goose/'+name)]))
+const files=new Map(['account.js','ui.js','index.html','stats.html'].map(name=>[name,readFileSync('release/public/campus-goose/'+name)]))
 const logged=req=>req.headers.cookie==='fixture=owner'
 const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost')
+ if(url.pathname==='/api/goose-stats'){
+  res.setHeader('Content-Type','application/json')
+  if(!logged(req)){res.writeHead(403);res.end();return}
+  res.end(JSON.stringify(summarize([],Date.now())))
+  return
+ }
  if(url.pathname==='/api/goose-account'){
   const action=url.searchParams.get('action')
   if(action==='login')res.setHeader('Set-Cookie','fixture=owner; Path=/api; HttpOnly')
@@ -87,7 +94,17 @@ try{
  const b=await page(false)
  await shot(b,'desktop')
  await join(b,'Ken')
+ const report='#gooseAccountDialog a[href="/campus-goose/stats.html"]'
+ assert.equal(await b.locator(report).evaluate(el=>el.hidden),true)
  await login(a,'gooseSignIn')
+ await click(a,'gooseSignIn')
+ assert.ok(await a.locator(report).isVisible())
+ const [dashboard]=await Promise.all([a.waitForEvent('popup'),a.locator(report).evaluate(el=>el.click())])
+ await dashboard.waitForSelector('.kpis')
+ assert.equal(await dashboard.locator('#chart div').count(),30)
+ await dashboard.close()
+ await click(a,'gooseClose')
+ console.log('Founder activity link and 30-day report passed.')
  await join(a)
  assert.equal(verifications,2)
  assert.equal(await a.textContent('.playerLabel.own span'),'Ken')

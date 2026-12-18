@@ -94,7 +94,7 @@
 #fieldCount{position:fixed;left:50%;top:25%;transform:translate(-50%,-50%);font:600 68px Fredoka;color:#ffe363;paint-order:stroke fill;-webkit-text-stroke:9px #112b49;text-shadow:0 6px #112b49}
 #goalHint{display:flex;gap:10px;align-items:center;bottom:6%;width:max-content;max-width:80vw;padding:10px 18px;border:0;background:#102b49ed;text-align:center;font-size:16px}
 #direction{display:grid;place-items:center;flex:none;background:#ffdc52;color:#132e4c;border-radius:50%;font:1000 23px/1 'Nunito Variable';width:29px;height:29px}
-body:has(#fieldScore:not([hidden])) .playerLabel.own span,.onField #gamesButton,.onField #keys,.onField #feathers,.onField #poopTouch,.spectating #touch,.spectating #radar{display:none}
+body:has(#fieldScore:not([hidden])) .playerLabel.own span,.onField #gamesButton,.onField #keys,.onField #poopTouch,.spectating #touch,.spectating #radar{display:none}
 body:has(#veil:not([hidden])) :is(#fieldScore,#fieldStart,#fieldWaiting),
 .socialOpen :is(#fieldStart,#fieldWaiting,#goalHint){display:none}
 body:has(#fieldStart:not([hidden])) #keys{visibility:hidden}

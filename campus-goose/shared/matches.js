@@ -65,7 +65,7 @@ export class Matches {
   const players=seat?[seat,p]:[p]
   const m={players,game,id:++this.next,state:freshGame(game,players.length),start:now+readyMs,sent:0}
   this.active.set(game,m)
-  players.forEach((q,i)=>{q.match=m;this.place(q,game,i,now)})
+  players.forEach((q,i)=>{q.socket.track?.('game',game);q.match=m;this.place(q,game,i,now)})
   this.announce();this.publish(m,now)
  }
  publish(m,now){

@@ -215,8 +215,15 @@ function lockName(){
   if(signedOut&&(!document.body.classList.contains('dressing')||by('studio').classList.contains('editing'))){panel.open&&panel.close();by('editGoose')?.click();}
  }
 }
+const activity=document.createElement('a')
+activity.href='/campus-goose/stats.html'
+activity.target='_blank';activity.rel='noopener'
+activity.textContent='View player activity ↗'
+activity.style.cssText='display:block;text-align:center;color:#13589e;font-weight:900;margin:12px auto'
+by('gooseSignOut').before(activity)
 function render(){
  lockName();
+ activity.hidden=state.role!=='founder'||!!rewardView||setupOpen;
  const enabled=!!state.enabled,signedIn=!!state.signedIn,owned=state.items?.includes('starter-pin');
  launcher.hidden=hud.hidden=false;bag.hidden=true;
  reward.hidden=!enabled||!pending||owned;

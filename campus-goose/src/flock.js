@@ -44,7 +44,7 @@ function nameplate(profile,own=false){
   dispose(){clear();node.remove()}
  }
 }
-export function createFlock({traffic,scene,camera,pos,ui,droppings,drop,enter,reject,correct,arcadeMessage}){
+export function createFlock({quests,traffic,scene,camera,pos,ui,droppings,drop,enter,reject,correct,arcadeMessage}){
  const peers=new Map()
  let token=sessionKey(),generation=0,refreshing=false
  let ws,me,profile,landings=0,attempts=0,retry,lastSent=0,lastState='',running=false
@@ -86,11 +86,13 @@ export function createFlock({traffic,scene,camera,pos,ui,droppings,drop,enter,re
   if(peers.has(peer.id))remove(peers.get(peer.id))
   for(const pile of peer.piles)droppings.add(pile)
   const bird=goose(scene,peer.look)
+  bird.carry(peer.cargo)
   bird.root.position.set(peer.x,peer.y??0,peer.z);bird.root.rotation.y=peer.heading
   peers.set(peer.id,{...bird,...peer,altitude:peer.y??0,call:0,speed:0,label:nameplate(peer)})
  }
  function event(msg){
   switch(msg.type){
+   case 'jobs':quests.receive(msg);break
    case 'traffic':traffic.receive(msg.state);break
    case 'welcome':{
     traffic.receive(msg.traffic)
@@ -103,6 +105,7 @@ export function createFlock({traffic,scene,camera,pos,ui,droppings,drop,enter,re
     arcadeMessage({action:'fields',games:msg.games??[]})
     if(rejoining){correct(me);ui.toast('Back on campus')}
     else enter(profile,me)
+    quests.receive(msg.jobs)
     if(profile.name!==me.name){
      profile.name=me.name
      ui.toast('Playing as '+me.name+' · name in use')
@@ -120,10 +123,16 @@ export function createFlock({traffic,scene,camera,pos,ui,droppings,drop,enter,re
     // A duplicated browser tab inherits a copy of the original sessionStorage.
     // Give the second tab its own guest key without disconnecting the first.
     leave();token=sessionKey(true);connect();break
+   case 'cargo':{
+    const p=peers.get(msg.id)
+    if(p){p.cargo=msg.load;p.carry(p.cargo)}
+    break
+   }
    case 'outfit':{
     const p=peers.get(msg.id)
     if(!p)break
     const bird=goose(scene,msg.look)
+    bird.carry(p.cargo)
     bird.root.position.copy(p.root.position)
     bird.root.rotation.copy(p.root.rotation)
     bird.root.visible=p.root.visible
@@ -216,7 +225,7 @@ export function createFlock({traffic,scene,camera,pos,ui,droppings,drop,enter,re
   const socket=ws=openSocket()
   if(!window.localPlaytest)socket.binaryType='arraybuffer'
   const timeout=setTimeout(()=>{if(ws===socket&&!me)socket.close()},8000)
-  socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,traffic:1,flexible:!profile.account,token,resume:running})}
+  socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,jobs:1,guest:quests.guest(),visit:quests.visit,traffic:1,flexible:!profile.account,token,resume:running})}
   socket.onmessage=e=>{
    if(ws!==socket)return
    if(e.data instanceof ArrayBuffer)return voice.hear(e.data)
@@ -343,7 +352,7 @@ export function createFlock({traffic,scene,camera,pos,ui,droppings,drop,enter,re
   panel.frame()
  }
  return {
-  join,leave,frame,soundChanged:voice.soundChanged,
+  join,leave,frame,quest:(action,id)=>!!me&&send({type:'jobs',action,id}),soundChanged:voice.soundChanged,
   changeLook(look){
    if(running&&(!me||!send({type:'outfit',look})))return false
    profile.look=look

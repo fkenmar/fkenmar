@@ -1,3 +1,4 @@
+import {headwear} from './headwear'
 import {T,group,box,ball,mesh,tube,pole,shadow,batch,sin,cos,TAU} from './kit'
 import {classic,palettes} from './rules'
 const black=0x202331,slate=0x333544,cream=0xfff4db
@@ -35,6 +36,7 @@ function accessories(head,hat,shades,color){
    ball(spike,i%2?0x3ab4dc:0xf14860,0,-.029,.008,.029,.031,.022,1)
   }
  }
+ if(hat>=4)headwear(top,hat)
  if(shades){
   for(const s of [-1,1]){
    const lens=group(head,s*.164,.142,-.187)
@@ -174,6 +176,28 @@ export function goose(parent,player=false,local=false){
   ball(pin,0xffdc72,0,0,-.04,.022,.022,.014)
   batch(pin)
  }
+ // Mission cargo follows the body as it banks, walks and swims.
+ let load
+ function carry(kind){
+  if(!kind){if(load)load.visible=false;return}
+  if(load?.name!==kind){
+   if(load)load.visible=false
+   load=body.getObjectByName(kind)
+   if(!load){
+    load=group(body,0,.909,.111);load.name=kind
+    const safe=kind==='case'
+    box(load,safe?0x162e49:0xd28c45,0,.026,0,.46,.318,.35)
+    box(load,safe?0x425578:0xffbe68,0,.139,0,.472,.08,.363)
+    for(const x of [-.132,.132])box(load,safe?0xf3bf49:0xfff0c8,x,.025,0,.049,.337,.374)
+    if(safe){
+     box(load,0xfbd160,0,.08,.191,.088,.077,.02)
+     box(load,0x253658,0,.233,0,.2,.08,.043)
+    }else box(load,0xfffcf2,0,.039,.182,.129,.087,.023)
+    batch(load)
+   }
+  }
+  load.visible=true
+ }
  let step=0,squatTime=0,extension=0,phase=0,spread=null,bank=0,previous
 
  function pose(t,speed,water,call,dt,altitude=0,climb=0){
@@ -236,5 +260,5 @@ export function goose(parent,player=false,local=false){
    o.geometry.dispose();o.material.dispose()
   })
  }
- return {root,pose,head,dispose,squat(){squatTime=.54}}
+ return {root,pose,head,carry,dispose,squat(){squatTime=.54}}
 }

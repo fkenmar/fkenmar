@@ -1,5 +1,3 @@
-/* Community-first controls. Feather progress remains on the campus map. */
-#feathers[hidden]{display:none}
 #hangoutIntro{color:#3c5975;margin:-4px 0 var(--space);font-size:clamp(13px,3.1vw,15px);line-height:1.32;max-width:34ch}
 #quick #talk{background:#ffdb60;color:#162d46;border-color:#fff3b3;box-shadow:0 2px #142843,0 4px 9px #071c3933}
 #quick #talk:hover{background:#fff0a8}

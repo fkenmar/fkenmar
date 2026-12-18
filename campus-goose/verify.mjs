@@ -31,7 +31,10 @@ try{
  await advance(1)
  assert.deepEqual(errors,[])
  await run(10)
- assert.equal(await p.textContent('#count'),'1')
+ assert.equal(await p.locator('#count').count(),0)
+ await p.locator('#jobDock').evaluate(b=>b.click())
+ assert.equal(await p.locator('[data-mission]').count(),5)
+ await p.locator('#jobClose').evaluate(b=>b.click())
  await p.keyboard.press('p')
  assert(await p.isDisabled('#poopKey'))
  assert(await p.isVisible('#plop'))
@@ -44,5 +47,5 @@ try{
  await p.screenshot({path:'/tmp/route.jpg'})
  assert.equal(await p.textContent('#location'),'Lake LaSalle')
  assert.deepEqual(errors,[])
- console.log('Passed spawn and pickup clearance, running, pickup, offline poop, pause, map travel and lake route.')
+ console.log('Passed spawn clearance, running, daily quests, offline poop, pause, map travel and lake route.')
 }finally{await browser.close()}

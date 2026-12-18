@@ -1,3 +1,4 @@
+import {monitor} from '../server/progress.js'
 import {campusCount,stops,onCampus,limits} from '../src/spots.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -97,14 +98,16 @@ test('full room over real WebSockets, shared traffic, motion fan-out and player 
  const server=createServer()
  server.listen(0,'127.0.0.1')
  await once(server,'listening')
- const {room,stop}=attach(server)
+ const activity=[]
+ const {room,stop}=attach(server,{monitor:visit=>monitor(visit,row=>activity.push(row))})
  const origin='http://127.0.0.1:'+server.address().port
  async function connect(i){
   const socket=new WebSocket(origin.replace('http:','ws:')+'/api/flock',{origin})
   const events=[]
   socket.on('message',data=>events.push(JSON.parse(data)))
   await once(socket,'open')
-  socket.send(JSON.stringify({...hello(i),traffic:1}))
+  const visit={device:crypto.randomUUID(),id:crypto.randomUUID(),screen:'desktop',channel:'direct'}
+  socket.send(JSON.stringify({...hello(i),traffic:1,visit}))
   await once(socket,'message')
   return {socket,events}
  }
@@ -116,6 +119,9 @@ test('full room over real WebSockets, shared traffic, motion fan-out and player 
   const overflow=await connect(capacity)
   assert.equal(overflow.events[0].type,'rejected')
   assert.match(overflow.events[0].text,/campus is full/i)
+  const joined=activity.filter(row=>row.event==='campus'&&!row.ended)
+  assert.equal(joined.length,capacity,'Only accepted joins should count')
+  assert.equal(new Set(joined.map(row=>row.visitor)).size,capacity)
   for(const {socket,events} of users){
    const p=events[0].self
    socket.send(JSON.stringify({...move(p),z:p.z-.2}))

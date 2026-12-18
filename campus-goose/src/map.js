@@ -1,7 +1,7 @@
 import {limits,campusCount} from './spots'
 import {venues} from '../shared/arcade.js'
 import {TAU,sin,cos} from './kit'
-import {data,structures,stops,feathers,places} from './land'
+import {data,structures,stops,places} from './land'
 function disc(c,x,z,r,color){
  c.fillStyle=color;c.beginPath();c.arc(x,z,r,0,TAU);c.fill()
 }
@@ -32,14 +32,6 @@ function landscape(c){
  for(const [,l,b,p,,holes=[]] of structures)plot([p,...holes],b?'#cedee1':l>5?'#c68c69':'#d3a07b','#8a604e')
  for(const [x,z] of data.trees)disc(c,x,z,3.62,['#638638','#ca793f','#e59a29','#628c36'][Math.floor(Math.abs(x))%4])
 }
-function feather(c,x,z,s){
- c.save();c.translate(x,z);c.scale(s,s);c.rotate(.6)
- c.beginPath();c.moveTo(0,1.42);c.lineTo(0,.67);c.bezierCurveTo(-1,.33,-.6,-.68,0,-1.17)
- c.quadraticCurveTo(.49,-.89,.57,-.25);c.lineTo(.32,-.03);c.lineTo(.61,-.1);c.quadraticCurveTo(.59,.47,0,.73)
- c.lineJoin='round';c.strokeStyle='#754729';c.lineWidth=.37;c.stroke()
- c.fillStyle='#ffcb21';c.fill()
- c.strokeStyle='#ffffc6';c.lineWidth=.135;c.beginPath();c.moveTo(0,1.29);c.lineTo(0,-.67);c.stroke();c.restore()
-}
 export function setupMap(){
  let targets=[],selected,drawnWidth,drawnHeight
  const readout=document.getElementById('mapReadout')
@@ -65,7 +57,7 @@ export function setupMap(){
  // Reuse one background for the local radar and both map scales.
  const bg=document.createElement('canvas');bg.width=widthMetres;bg.height=depthMetres
  const ctx=bg.getContext('2d');ctx.translate(250-left,250-top);landscape(ctx)
- return function draw(id,pos,yaw,got,players=[]){
+ return function draw(id,pos,yaw,goal,players=[]){
   const mini=id==='mini',canvas=document.getElementById(id),c=canvas.getContext('2d')
   const wide=!mini&&map.dataset.scope==='area'
   const scale=mini?3.25:wide?Math.min(canvas.width/(right-left+240),canvas.height/(bottom-top+240)):.773
@@ -97,7 +89,6 @@ export function setupMap(){
    }
    c.fillStyle='#214262';c.font='900 33px "Nunito Variable"';c.fillText('N',732,-1080)
   }
-  if(!wide)feathers.forEach(([x,z],i)=>{if(!got.has(i))feather(c,x,z,mini?6.1:18)})
   // Draw in CSS pixels. The same pin stays legible at every canvas size.
   const width=canvas.clientWidth||canvas.width,height=width*canvas.height/canvas.width
   const ratio=canvas.width/width,k=scale/ratio
@@ -170,6 +161,15 @@ export function setupMap(){
    const label=players.length+(players.length===1?' other goose':' other geese')
    const count=document.getElementById('mapPopulation')
    if(count.textContent!==label)count.textContent=label
+  }
+  if(goal){
+   const p=project(goal),dx=p.x-me.x,dy=p.y-me.y,d=Math.hypot(dx,dy)
+   const edge=mini?width/2-11:d
+   c.save()
+   c.translate(me.x+dx*Math.min(1,edge/(d||1)),me.y+dy*Math.min(1,edge/(d||1)))
+   c.rotate(d>edge?Math.atan2(dy,dx)+Math.PI/2:0)
+   c.beginPath();c.moveTo(0,-10);c.lineTo(9,1);c.lineTo(0,d>edge?-2:10);c.lineTo(-9,1);c.closePath()
+   c.fillStyle='#ffce38';c.strokeStyle='#341d15';c.lineWidth=2.4;c.fill();c.stroke();c.restore()
   }
   c.save();c.translate(me.x,me.y);c.rotate(-yaw)
   c.scale(mini?2.2:3,mini?2.2:3)

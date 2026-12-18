@@ -1,3 +1,4 @@
+import {book,jobAction,canWear,cargo} from './jobs.js'
 import {simulation} from './traffic.js'
 import {voiceSamples,poopCooldownMs,droppingLifetimeMs,appearance,capacity,chatLimit,cleanText,playerName,radius,reasons,maxAltitude,spatialDistance} from '../src/rules.js'
 import {Matches} from './matches.js'
@@ -9,7 +10,7 @@ function describe(p,viewer,now){
  // Replay only settled droppings when another goose enters the room.
  const piles=viewer.muted.has(p.id)?[]:p.piles.filter(d=>now-d.time<droppingLifetimeMs)
   .map(({time,...d})=>({...d,age:now-time}))
- return {...state(p),name:p.name,look:p.look,piles,...(p.founder?{founder:true}:{})}
+ return {...state(p),name:p.name,look:p.look,cargo:cargo(p.wallet?.active),piles,...(p.founder?{founder:true}:{})}
 }
 const waitForPoop=(p,now)=>Math.max(0,(p.rates.poop?.[0]??-Infinity)+poopCooldownMs-now)
 const related=(a,b)=>!a.blocks.has(b.id)&&!b.blocks.has(a.id)
@@ -88,6 +89,15 @@ export class CampusRoom {
   if(saved&&msg.resume){
    Object.assign(p,saved.last,{walk:0,lastMove:now,credit:2})
   }else this.land(p,0,now)
+  p.jobs=msg.jobs===1
+  const sameOwner=saved&&saved.accountId===socket.accountId
+  const previous=sameOwner?saved.wallet:null
+  const data=socket.wallet?socket.wallet.data:previous
+  p.wallet=book(now,data??{})
+  if(socket.wallet?.storage==='guest'&&data?.day!==p.wallet.day)p.wallet=book(now)
+  if(previous?.day===p.wallet.day&&msg.resume&&previous.done.length===p.wallet.done.length)p.wallet.active=previous.active
+  if(!canWear(p.wallet,p.look.hat))p.look.hat=0
+  if(p.jobs&&p.wallet.hat)p.look.hat=p.wallet.hat
   this.sessions.delete(id)
   const visible=[]
   for(const q of this.players.values())if(related(p,q)){
@@ -100,7 +110,7 @@ export class CampusRoom {
    this.lastTraffic=this.lastTrafficPacket=now
   }
   this.players.set(id,p)
-  socket.send({type:'welcome',capacity,traffic:p.traffic?this.traffic.snapshot(p):undefined,games:this.matches.openings(p),self:describe(p,p,now),cooldown:waitForPoop(p,now),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
+  socket.send({type:'welcome',capacity,jobs:p.jobs?this.status(p,now):undefined,traffic:p.traffic?this.traffic.snapshot(p):undefined,games:this.matches.openings(p),self:describe(p,p,now),cooldown:waitForPoop(p,now),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
   return p
  }
  leave(p,now=Date.now()){
@@ -108,11 +118,66 @@ export class CampusRoom {
   this.matches.leave(p)
   this.players.delete(p.id);this.dirty.delete(p)
   for(const q of this.players.values())if(related(p,q))q.socket.send({type:'left',id:p.id})
-  this.sessions.set(p.id,{last:state(p),until:now+600000,rates:p.rates,blocks:p.blocks,muted:p.muted})
+  this.sessions.set(p.id,{accountId:p.socket.accountId,wallet:p.wallet,last:state(p),until:now+600000,rates:p.rates,blocks:p.blocks,muted:p.muted})
   for(const [id,s] of this.sessions)if(s.until<now||this.sessions.size>500)this.sessions.delete(id)
+ }
+ status(p,now){
+  return {type:'jobs',wallet:p.wallet,hat:p.look.hat,now,storage:p.socket.wallet?.storage??'session'}
+ }
+ outfit(p,look){
+  p.look=look
+  for(const q of this.players.values())if(p!==q&&related(p,q))q.socket.send({type:'outfit',id:p.id,look})
+ }
+ broadcastCargo(p,load){
+  for(const q of this.players.values())if(p!==q&&related(p,q))q.socket.send({type:'cargo',id:p.id,load})
+ }
+ quest(p,action,id,now){
+  if(!p.jobs||p.saving||p.match)return
+  if(p.socket.wallet?.storage==='offline'){
+   if(action!=='move')p.socket.send({...this.status(p,now),notice:'Wallet unavailable. Rejoin or try solo.'})
+   return
+  }
+  const draft={...p.wallet}
+  const result=jobAction(draft,action,id,p,now)
+  if(draft.day!==p.wallet.day&&p.socket.wallet?.storage==='guest'){
+   p.socket.wallet.storage='offline'
+   p.wallet=book(now);p.look.hat=0
+   this.outfit(p,p.look)
+   return p.socket.send({...this.status(p,now),notice:'New day! Rejoin campus to start your guest wallet.'})
+  }
+  if(!result){
+   if(['buy','equip','start','sync'].includes(action))p.socket.send(this.status(p,now))
+   return
+  }
+  const commit=()=>{
+   const before=cargo(p.wallet.active)
+   Object.assign(p.wallet,draft)
+   if(this.players.get(p.id)!==p)return
+   if(result.wear)this.outfit(p,{...p.look,hat:draft.hat})
+   const load=cargo(draft.active)
+   if(before!==load)this.broadcastCargo(p,load)
+   if(['start','complete','buy'].includes(result.event))p.socket.track?.(result.event,result.id)
+   p.socket.send({...this.status(p,now),notice:result.notice,event:result.event})
+  }
+  if(!result.save||!p.socket.wallet?.save)return commit()
+  p.saving=true
+  p.socket.wallet.save(draft).then(commit).catch(()=>{
+   if(this.players.get(p.id)!==p)return
+   p.wallet.active=null
+   p.socket.wallet.storage='offline'
+   this.broadcastCargo(p,'')
+   p.socket.send({...this.status(p,now),notice:'Could not save. Rejoin to refresh your wallet.'})
+  }).finally(()=>{p.saving=false})
  }
  flush(now=Date.now()){
   this.matches.tick(now)
+  for(const p of this.players.values())if(p.jobs&&(!p.checked||now-p.checked>=300)){
+   p.checked=now
+   if(p.wallet.active||!p.dayCheck||now-p.dayCheck>=15000){
+    p.dayCheck=now
+    this.quest(p,'move',null,now)
+   }
+  }
   // The room owns one simulation, even when geese aren't moving. Clients
   // that support traffic receive nearby vehicles at most four times a second.
   if(this.traffic){
@@ -162,7 +227,12 @@ export class CampusRoom {
   const say=text=>p.socket.send({type:'notice',text})
   const correct=()=>p.socket.send({type:'correct',state:state(p)})
   if(limited(p,'all',75,1000,now))return
+  if(msg.type==='jobs'){
+   if(limited(p,'jobs',6,3000,now)||!['start','cancel','buy','equip','sync'].includes(msg.action))return
+   return this.quest(p,msg.action,msg.id,now)
+  }
   if(msg.type==='arcade'){
+   if(['visit','solo','queue'].includes(msg.action))this.quest(p,'travel',null,now)
    if(msg.action!=='leave'&&limited(p,'queue',10,5000,now))return p.socket.send({type:'arcade',action:'ended',reason:'Wait a few seconds before joining again.'})
    return this.matches.receive(p,msg,now)
   }
@@ -174,9 +244,14 @@ export class CampusRoom {
    case 'outfit':{
     const look=appearance(msg.look)
     if(!look||limited(p,'outfit',4,3000,now))return
-    p.look=look
-    for(const q of this.players.values())if(p!==q&&related(p,q)){
-     q.socket.send({type:'outfit',id:p.id,look})
+    if(!canWear(p.wallet,look.hat))return
+    this.outfit(p,look)
+    if(look.hat<4&&p.wallet.hat&&!p.saving){
+     p.wallet.hat=0
+     if(p.socket.wallet?.save){
+      p.saving=true
+      p.socket.wallet.save(p.wallet).catch(()=>say('Outfit changed for this session only.')).finally(()=>{p.saving=false})
+     }
     }
     return
    }
@@ -199,10 +274,12 @@ export class CampusRoom {
     if(x<limits[0]||x>limits[2]||z<limits[1]||z>limits[3]||d>credit)return correct()
     Object.assign(p,{x,z,y,walk,heading,credit:credit-d,lastMove:now})
     this.dirty.add(p)
+    if(p.wallet.active)this.quest(p,'move',null,now)
     return
    }
    case 'travel':{
     if(Number.isInteger(msg.index)&&stops[msg.index]&&!limited(p,'travel',4,2000,now)){
+     this.quest(p,'travel',null,now)
      this.land(p,msg.index,now)
      this.dirty.add(p)
     }
@@ -213,6 +290,7 @@ export class CampusRoom {
      return p.socket.send({type:'cooldown',remaining:waitForPoop(p,now)})
     }
     // The room chooses the origin and direction using the accepted player state.
+    this.quest(p,'poop',null,now)
     const drop={id:p.id,x:p.x,z:p.z,heading:p.heading}
     p.piles=p.piles.filter(d=>now-d.time<droppingLifetimeMs)
     p.piles.push({...drop,time:now})
@@ -229,7 +307,7 @@ export class CampusRoom {
      if(chat)say('Slow down a little. Try again soon.')
      return
     }
-    if(!chat)this.matches.honk(p)
+    if(!chat){this.matches.honk(p);this.quest(p,'honk',null,now)}
     for(const q of this.players.values()){
      if(!related(p,q)||q.muted.has(p.id)||!closeBy(p,q))continue
      if(!chat){if(q!==p)q.socket.send({type:'honk',id:p.id});continue}

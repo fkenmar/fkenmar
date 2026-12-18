@@ -1,5 +1,5 @@
 import {T,world,group,mesh,box,pole,tube,canvasMat,panel,cos,sin} from './kit'
-import {blocked,barrier,footprint,stops,feathers} from './land'
+import {blocked,barrier,footprint,stops,checkpoints} from './land'
 import {crossings,kerbs,racks,platforms,flags,recycling} from './streetscape.json'
 import {logo} from './campus'
 import {flag,plazas} from './plazas'
@@ -7,7 +7,7 @@ import {flag,plazas} from './plazas'
 const steel=0x43515b,blue=0x0650a5,silver=0xb9bdbb,white=0xfaf8ec,glass=0x314553
 function clearance(x,z,r){
  return !blocked(x,z,0,r)&&!stops.some(([,a,b])=>Math.hypot(a-x,b-z)<r+12)
-  &&!feathers.some(([a,b])=>Math.hypot(a-x,b-z)<r+1.2)
+  &&!checkpoints.some(([a,b])=>Math.hypot(a-x,b-z)<r+1.2)
 }
 function solid(g,w,d,h,x=0,z=0,base=0){
  const a=g.rotation.y

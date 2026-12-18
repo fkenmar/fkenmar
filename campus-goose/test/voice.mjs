@@ -106,12 +106,14 @@ try{
  for(const [width,height] of [[320,640],[350,680],[351,660],[376,730],[441,850],[360,740],[412,915],[500,810],[568,320],[667,375],[812,375],[390,844]]){
   await b.setViewportSize({width,height})
   const overlaps=await b.evaluate(()=>{
-   const buttons=['brand','gooseHudBackpack','gamesButton','feathers','playersButton','talk','voiceButton','mapButton','pauseButton','radar']
+   const buttons=['brand','gooseHudBackpack','gamesButton','jobDock','playersButton','talk','voiceButton','mapButton','pauseButton','radar']
    const found=[]
    for(const [i,id] of buttons.entries()){
+    if(getComputedStyle(document.getElementById(id)).visibility==='hidden')continue
     const r=document.getElementById(id).getBoundingClientRect()
     if(r.x<0||r.right>innerWidth)found.push(id+' clipped')
     for(const other of buttons.slice(0,i)){
+     if(getComputedStyle(document.getElementById(other)).visibility==='hidden')continue
      const s=document.getElementById(other).getBoundingClientRect()
      if(r.x<s.right&&r.y<s.bottom&&r.right>s.x&&r.bottom>s.y)found.push([id,other])
     }

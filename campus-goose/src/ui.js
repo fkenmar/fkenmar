@@ -1,11 +1,10 @@
 import {onCampus,campusCount} from './spots'
 import {atVenue} from '../shared/arcade.js'
 import {clamp,hypot} from './kit'
-import {places,shore,feathers,stops} from './land'
+import {places,shore,stops} from './land'
 import {poopCooldownMs} from './rules'
 import {setupMap} from './map'
 import {openAudio,currentAudio,output} from './audio'
-import {pickups} from './pickups'
 const $=id=>document.getElementById(id)
 const mobile=matchMedia('(pointer:coarse)').matches
 let sound=true
@@ -30,21 +29,15 @@ function call(vol=1,note=285){
  tone(note,note*.76,.35,.094*vol,0,true)
  tone(note*1.53,note*1.095,.29,.05*vol,.018,true)
 }
-export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
- const map=setupMap(),keys=new Set(),pressed=new Set(),got=new Set()
+export function setupUI({reset,honk,poop,locked,openChat,markers,goal,onSound}){
+ const map=setupMap(),keys=new Set(),pressed=new Set()
  let x=0,z=0,lookX=0,lookY=0,drag,stick,page='',pos,yaw=0,notifyTimer,honkTimer,lastMini=-1
- const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Fly or land','Tap Fly or Land'],['Altitude','Hold ↑ or ↓'],['Call geese','Tap Honk'],['Poop','Tap Poop'],['Campus games','Tap Games']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Fly or land','F'],['Climb / descend','E / C'],['Honk','Space'],['Poop','P'],['Campus games','G'],['Play nearby','R'],['Campus map','M'],['Pause','Esc']]
+ const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Fly or land','Tap Fly or Land'],['Altitude','Hold ↑ or ↓'],['Call geese','Tap Honk'],['Poop','Tap Poop'],['Campus games','Tap Games']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Fly or land','F'],['Climb / descend','E / C'],['Honk','Space'],['Poop','P'],['Quests and shop','J'],['Campus games','G'],['Play nearby','R'],['Campus map','M'],['Pause','Esc']]
  $('guide').innerHTML=guides.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')
  function toast(msg){
   $('toast').textContent=msg;$('toast').classList.add('show')
   clearTimeout(notifyTimer);notifyTimer=setTimeout(()=>$('toast').classList.remove('show'),2400)
  }
- const update=pickups(got,()=>{
-  $('count').textContent=got.size
-  const done=got.size===feathers.length
-  toast(done?'All 12 found! Campus champion!':'Golden feather!   '+got.size+' / 12')
-  ;(done?[523,659,784,1047,1319,1568]:[880,1175,1568]).forEach((n,i)=>tone(n,n,.24,.09,i*.095))
- })
  function release(){
   keys.clear();pressed.clear();x=z=lookX=lookY=0;drag=stick=null;$('stick').firstChild.style.transform=''
  }
@@ -57,7 +50,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
   $('mapScope').hidden=$('mapPage').hidden=page!=='map';$('pausePage').hidden=page!=='pause'
   if(page==='map'){
    $('mapReadout').textContent=''
-   const redraw=()=>map('map',pos||{x:-28,z:-158},yaw,got,markers())
+   const redraw=()=>map('map',pos||{x:-28,z:-158},yaw,goal(),markers())
    const scope=wide=>{
     $('map').dataset.scope=wide?'area':'campus'
     $('campusView').setAttribute('aria-pressed',!wide)
@@ -69,7 +62,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
    $('campusView').onclick=()=>scope(false)
    scope(!!pos&&!onCampus(pos.x,pos.z))
    mapTimer=setInterval(redraw,250)
-   $('progress').textContent=got.size+' / 12 feathers'
+   $('progress').textContent=goal()?'◆ '+goal().name:''
   }
   if(page)$('close').focus()
   else document.activeElement.blur()
@@ -80,7 +73,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
   b.textContent=name;b.onclick=()=>{reset(i);show()};$('travel').appendChild(b)
  })
  $('map').addEventListener('destination',e=>$('travel').children[e.detail].click())
- for(const id of ['mapButton','radar','feathers'])$(id).onclick=()=>show('map')
+ for(const id of ['mapButton','radar'])$(id).onclick=()=>show('map')
  $('unionMeetup').onclick=()=>{reset(0);show()}
  $('pauseButton').onclick=()=>show('pause')
  $('veil').onclick=e=>{if(e.target===$('veil'))show()}
@@ -162,7 +155,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
    plopTimer=setTimeout(()=>$('plop').hidden=true,1160)
   },
   chime(win){enableAudio();tone(win?725:310,win?1100:175,.12,.057)},
-  get paused(){return !!page||$('arcade').open||$('gooseAccountDialog').open},
+  get paused(){return !!page||$('jobBoard').open||$('arcade').open||$('gooseAccountDialog').open},
   control(flying=false){
    if(locked()){release();return {x:0,z:0,lookX:0,lookY:0,turn:0}}
    const input={x:x+down('KeyD')-down('KeyA'),z:z+down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),turn:down('ArrowLeft','KeyQ')-(down('ArrowRight')||(!flying&&down('KeyE'))),sprint:down('ShiftLeft','ShiftRight')||hypot(x,z)>.91,lookX,lookY}
@@ -174,9 +167,9 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
   },
   answer(d){call(.43*clamp(1-d/17,0,1),325+Math.random()*120)},
   frame(p,y,t){
-   pos=p;yaw=y;update(p,t)
+   pos=p;yaw=y
    if(t-lastMini<.048)return
-   map('mini',pos,yaw,got,markers());lastMini=t
+   map('mini',pos,yaw,goal(),markers());lastMini=t
    let where=shore(p.x,p.z,true)??(onCampus(p.x,p.z)?'North Campus':'Amherst'),range=52
    for(const [name,x,z] of places){
     const d=hypot(x-p.x,z-p.z)

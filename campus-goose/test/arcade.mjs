@@ -64,6 +64,7 @@ try{
  await click(a,'practice')
  await live(a,0);await step(a)
  assert.equal(await a.locator('dialog[open]').count(),0)
+ assert.ok((await a.textContent('#goalHint #arcadeObjective')).trim())
  await shot(a,'ball')
  // The live map pin is a shortcut to the existing round, even on a phone.
  await tap(b,'mapButton')

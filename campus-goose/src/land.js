@@ -1,3 +1,4 @@
+import {jobs} from '../shared/jobs.js'
 import passage from './passage.json'
 import {T,scene,world,box,mesh,group,ball,canvasMat,rand,sin,cos,TAU,clamp,hypot} from './kit'
 import {groundLight} from './ground-light'
@@ -41,7 +42,7 @@ export const places=[
  ['Air Buffalo',-1170,409],['Alix Rice Peace Park',216,429],['Audubon Golf Course',1130,635],
  ['Ellicott Creek Trailway',1185,44],['Buffalo Marriott',-646,1270],['UB Buffalo',167.43,-5.52]
 ]
-export const feathers=[[-44,-154.65],[111,-174],[283,-314],[156,-45],[-172,-83],[-368,-47],[-213,-194],[7,-218],[191,-273],[-187,-352],[224,-9],[-29,-82]]
+export const checkpoints=jobs.flatMap(j=>j.steps.map(s=>[s.x,s.z]))
 export function bounds(p){
  let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity
  for(const [x,z] of p){l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,z);b=Math.max(b,z)}

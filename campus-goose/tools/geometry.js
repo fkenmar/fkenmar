@@ -3,7 +3,7 @@ import {createTraffic} from '../src/traffic'
 // Browser-side regression checks against the same data, Three.js meshes and
 // collision code used by the game. No test hooks in the shipped game.
 import {T,scene,world,batch} from '../src/kit'
-import {data,structures,places,terrain,shore,inside,edgeDist,limits,walls,blocked,stops,feathers} from '../src/land'
+import {data,structures,places,terrain,shore,inside,edgeDist,limits,walls,blocked,stops,checkpoints} from '../src/land'
 import {cap,sides,edge} from '../src/structure'
 import {campus} from '../src/buildings'
 import {venues,atVenue,landing,hoops,nest,hatchlings} from '../shared/arcade'
@@ -49,7 +49,7 @@ function checkShell(label,p,holes=[]){
  }
 }
 // Use an occupancy grid with the goose radius included. A flood from the
-// Union must reach all destinations and all twelve feather locations.
+// Union must reach all destinations and all quest checkpoints.
 function reachability(){
  const [x0,z0,x1,z1]=limits,k=2,w=(x1-x0)*k,d=(z1-z0)*k
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=d
@@ -106,7 +106,7 @@ function reachability(){
   if(game===1)for(const gate of hoops)for(let dx=-3;dx<=3;dx++)checkSite(gate.x+dx,gate.z)
   if(game===2)for(const [x,z] of hatchlings)for(let n=0;n<=10;n++)checkSite(x+(nest.x-x)*n/10,z+(nest.z-z)*n/10)
  }
- for(const [x,z] of [...stops.map(s=>s.slice(1)),...feathers,...venues.map(v=>[v.x,v.z])]){
+ for(const [x,z] of [...stops.map(s=>s.slice(1)),...checkpoints,...venues.map(v=>[v.x,v.z])]){
   check(!blocked(x,z)&&pixels[indexOfPoint(x,z)*4]===1,'Unreachable '+[x,z])
  }
 }
@@ -256,6 +256,6 @@ function verify(){
  checkDetails()
  reachability()
  checkDroppings()
- return 'Verified '+data.structures.length+' mapped outlines, roof surfaces and flight clearance, transit, stadium, parking, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, fields, hoops, gosling routes, feathers and '+(capacity*stops.length)+' arrival slots.'
+ return 'Verified '+data.structures.length+' mapped outlines, roof surfaces and flight clearance, transit, stadium, parking, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, fields, hoops, gosling routes, checkpoints and '+(capacity*stops.length)+' arrival slots.'
 }
 window.validate=verify

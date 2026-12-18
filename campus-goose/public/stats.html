@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Campus Goose · Player activity</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf3f7;color:#152e46;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:30px 18px}
+header,section,.card{background:white;border:1px solid #cedbe4;border-radius:17px;padding:20px}
+header{color:white;background:#142e4c;border:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header span{color:#ffda58;font-weight:800;letter-spacing:.09em;font-size:12px}
+button{background:#ffdc61;border:0;padding:12px 18px;border-radius:24px;color:#152e46;font-weight:800;cursor:pointer;margin-left:auto}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.7px}h2{font-size:18px;margin-bottom:10px}
+#info{padding:12px 3px;color:#435e73}a{color:#145197}
+.grid,.kpis{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{padding:16px;font-size:13px;color:#435e73;font-weight:600}.card b{display:block;color:#142e4c;font-size:26px;font-variant-numeric:tabular-nums}
+.card:first-child{background:#d5f7e6}.card:first-child b{color:#057854}
+section{margin-bottom:12px}table{width:100%;border-collapse:collapse;font-size:14px;overflow-wrap:anywhere}
+th{text-align:left;color:#456078;font-size:12px}td,th{padding:8px 3px;border-bottom:1px solid #e5edf1}td:not(:first-child),th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+#chart{height:150px;display:flex;align-items:end;gap:3px;margin:25px 0 10px}
+#chart div{flex:1;position:relative;border-radius:4px 4px 0 0;background:#2774d2;min-height:1px}#chart div:last-child{background:#069578}
+#chart span{position:absolute;bottom:100%;width:100%;text-align:center;font-size:11px}
+p,small{color:#4d667a}small{display:block;margin-top:9px}details{margin:12px 0}summary{font-weight:bold;cursor:pointer}
+@media(max-width:700px){.kpis{grid-template-columns:1fr 1fr}.grid{display:block}.card,section{padding:12px}#chart div:nth-child(even) span{display:none}h1{font-size:21px}}
+</style>
+<main>
+<header><div><span>CAMPUS GOOSE &nbsp; / &nbsp; FOUNDER</span><h1>Player activity</h1></div><button id="refresh">Refresh</button></header>
+<div id="info" role="status">Checking access…</div><div id="report"></div>
+<a href="/campus-goose/">Return to campus</a>
+</main>
+<script type="module">
+const $=s=>document.getElementById(s)
+const rate=x=>x==null?'—':x+'%'
+function table(title,rows,cols){
+ return '<section><h2>'+title+'</h2><table><thead><tr>'+Object.values(cols).map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(r=>'<tr>'+Object.keys(cols).map(c=>'<td>'+(c==='rate'?rate(r[c]):String(r[c]).replaceAll('&','&amp;').replaceAll('<','&lt;'))+'</td>').join('')+'</tr>').join('')+'</tbody></table></section>'
+}
+function draw(d){
+ const values=[
+  ['Playing now',d.live],['Live multiplayer',d.liveCampus],['Players today',d.daily.at(-1).count],['Players in 30 days',d.players],
+  ['Visits',d.visits],['Visit → play',rate(d.conversion)],['Left before playing',rate(d.bounce)],['Exited under 30s',rate(d.earlyExit)],
+  ['Multiplayer joins',d.campus],['Solo starts',d.solo],['Returning players',d.returning],['Average play',d.average==null?'—':Math.floor(d.average/60)+'m '+d.average%60+'s'],
+  ['Next-day return',rate(d.d1.rate)],['Day 7 return',rate(d.d7.rate)],['Shop visits',d.shop],['Play sessions',d.sessions]]
+ const max=Math.max(1,...d.daily.map(v=>v.count))
+ const cols={name:'Source',visits:'Visits',starts:'Plays',rate:'Conversion'}
+ const popular=rows=>[...rows].sort((a,b)=>b.count-a.count)
+ $('report').innerHTML='<div class="kpis">'+values.map(([k,n])=>'<div class="card">'+k+'<b>'+n+'</b></div>').join('')+'</div>'+
+ '<section><h2>Daily players</h2><div id="chart">'+d.daily.map(({day,count})=>'<div title="'+day+' · '+count+'" style="height:'+count/max*100+'%"><span>'+count+'</span></div>').join('')+'</div><p>'+d.daily[0].day+' to '+d.today+' · Buffalo time</p></section>'+
+ '<div class="grid">'+table('Where players came from',d.channels,cols)+table('Input type',d.devices,{...cols,name:'Input'})+
+ table('Quest activity',d.quests.sort((a,b)=>b.starts-a.starts),{name:'Quest',starts:'Starts',completed:'Finishes',rate:'Day 1'})+
+ '<div>'+table('Minigames',popular(d.games),{name:'Game',count:'Plays',rate:'Day 1'})+table('Shop purchases',popular(d.gear),{name:'Item',count:'Sales'})+'</div></div>'+
+ '<section><h2>How to read these numbers</h2><p>One player is one measured browser, which can span multiple tabs. A play session is a page visit with a confirmed campus join or solo start. Reconnects on the same page count once. One visit can use both modes. Live activity expires after 65 seconds without a heartbeat.</p>'+
+ '<small>Conversion and bounce include visits at least two minutes old. Early exits and average time cover closed sessions, estimated from first play to last signal. Activities count distinct participating visits. Quest starts and finishes can fall on different visits.</small>'+
+ '<small>Returning players played on two or more days in this window. Day 1 and day 7 measure a return exactly that many days after first observed play. Eligible browsers are '+d.d1.eligible+' and '+d.d7.eligible+' respectively. Activity tables show next-day return after the first observed session with each activity. These associations don’t establish what caused a return. A dash means no eligible observations. Browser privacy settings and cleared storage affect estimates.</small></section>'
+}
+async function refresh(){
+ if($('refresh').disabled)return
+ $('refresh').disabled=true
+ try{
+  const res=await fetch('/api/goose-stats',{cache:'no-store'})
+  if(!res.ok)throw Error(res.status===403?'Sign in to Campus Goose with the founder account, then refresh this page.':'Activity storage is unavailable. Check the server configuration.')
+  const data=await res.json()
+  draw(data)
+  $('info').textContent='Last 30 days · Updated '+new Date(data.asOf).toLocaleTimeString()
+ }catch(error){$('report').replaceChildren();$('info').textContent=error instanceof SyntaxError?'Activity storage is unavailable.':error.message}
+ finally{$('refresh').disabled=false}
+}
+$('refresh').onclick=refresh
+refresh()
+setInterval(()=>{if(!document.hidden)refresh()},60000)
+</script>
+</html>

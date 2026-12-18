@@ -54,7 +54,7 @@ export function createStudio({scene,camera,choose,finish}){
    ).join('')+'</div>'
   colors.append(row)
  }
- $('gear').innerHTML=hats.map((name,i)=>
+ $('gear').innerHTML=hats.slice(0,4).map((name,i)=>
   '<button type="button" data-part="hat" data-choice="'+i+'">'+icon(name.toLowerCase())+name+'</button>').join('')+
   '<button type="button" data-part="shades" aria-label="Sunglasses">'+icon('shades')+'Shades</button>'
  function update(){
@@ -75,7 +75,7 @@ export function createStudio({scene,camera,choose,finish}){
  }
  $('shuffle').onclick=()=>{
   if(busy)return
-  for(const [key,values] of Object.entries({...palettes,hat:hats}))look[key]=Math.floor(Math.random()*values.length)
+  for(const [key,values] of Object.entries({...palettes,hat:hats.slice(0,4)}))look[key]=Math.floor(Math.random()*values.length)
   look.shades=Math.random()<.5;update()
  }
  for(const [id,svg] of Object.entries({shuffle:'dice',turnLeft:'left',turnRight:'right',nameIcon:'edit'}))$(id).innerHTML=icon(svg)
@@ -153,7 +153,7 @@ export function createStudio({scene,camera,choose,finish}){
   camera.fov=innerWidth<innerHeight?64:56
   camera.updateProjectionMatrix()
  }
- return {show,close,get editing(){return !!original},get active(){return !stage.hidden},
+ return {show,close,wear(hat){look.hat=hat;if(original)original.hat=hat;if(!stage.hidden)update()},get editing(){return !!original},get active(){return !stage.hidden},
   fail(text){setBusy(false);$('joinError').textContent=text},
   frame(t,dt){
    const {x,y,h}=size

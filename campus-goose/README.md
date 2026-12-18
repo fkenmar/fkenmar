@@ -1,6 +1,6 @@
 # Campus Goose
 
-[Play Campus Goose](https://www.kenmar.dev/campus-goose/) on the University at Buffalo’s North Campus. Name and dress your goose, join a room with up to 50 guests or play solo, and look for 12 golden feathers around campus. No account or microphone required.
+[Play Campus Goose](https://www.kenmar.dev/campus-goose/) on the University at Buffalo’s North Campus. Name and dress your goose, join a room with up to 50 guests or play solo, and complete daily quests for coins and headwear. No account or microphone required.
 
 ## Your goose
 
@@ -18,9 +18,20 @@ Run `npm run test:loading` after building to check startup, the first multiplaye
 
 ## Exploring Amherst
 
-Open the map with **M** or tap the radar. **Around UB** shows the wider area. Tap a yellow number or its matching destination to travel. **North Campus** zooms in on the original stops, feathers and games. The map opens at the wider scale when you leave the original play area. You can also walk from campus to all nine new stops, swim in Muir Lake or follow Ellicott Creek.
+Open the map with **M** or tap the radar. **Around UB** shows the wider area. Tap a yellow number or its matching destination to travel. **North Campus** zooms in on the original stops, quest markers and games. The map opens at the wider scale when you leave the original play area. You can also walk from campus to all nine new stops, swim in Muir Lake or follow Ellicott Creek.
 
 The western route takes in University Place, Maple Ridge Centre, Anchor Bar and Sweet Home High School. To the south, explore Walter Kunz Stadium, Northtown Center and the Audubon playing fields. Muir Lake and Getzville Plaza are northeast of the academic spine.
+
+## Daily quests and headwear
+
+Tap **Quests** or press **J** to see five of fifteen missions. Finish up to three distinct quests per day. The board resets at midnight in Buffalo, including during daylight saving time. Follow the gold diamond on the radar or the full map. Land inside the marked circle for ground objectives. For aerial checkpoints, fly at least four meters high. Honk or poop when the objective calls for it.
+
+You can use the map to reach the first stop. Fast travel after the first objective drops the job. Escape and heist jobs have a patrol drone. Move at least 12 meters every 16 seconds to shake it off. Timers keep running in menus. Retries are free.
+
+Open **Quests → Shop** to preview, buy, equip or take off twelve pieces of headwear. Drag the preview to turn your goose. Coins are earned in play and have no monetary value. The shop and daily allowance are separate for each play mode.
+
+- **Join campus** uses authoritative room movement, actions and time. Account coins and purchases follow the signed-in player across devices. Guest wallets last for one Buffalo day on this browser. Clearing browser data, using another browser or switching accounts can reset the guest allowance. Active quests are temporary.
+- **Play solo** stores progress locally when browser storage is available. Offline balances never transfer to multiplayer. Local testing without the database uses temporary room wallets.
 
 ## Campus games
 
@@ -54,11 +65,27 @@ Microphone use requires HTTPS or localhost and browser support for Web Audio and
 
 The portfolio serves the game at `/campus-goose/`. Vercel Fluid compute runs a Node.js WebSocket function at `/api/flock`. Each instance has an independent room. Vercel can start another room under load or during a deployment. Connections last up to 300 seconds and the game reconnects automatically. A new instance may put you back at the Student Union. The in-game player list counts visible players in your room, including you.
 
+### Founder dashboard
+
+In the signed-in account panel choose **View player activity**, or open `/campus-goose/stats.html`. The page fetches aggregate data through `GET /api/goose-stats`, using the founder's existing access cookie and the read-own-role policy. Sign in again if the cookie expires. The dashboard refreshes every minute and spans 30 Buffalo calendar days.
+
+The production client records a page view, optional solo starts, activity tags and coarse source and input categories. Online starts are recorded by the WebSocket handler only after acceptance. Rejected joins don’t count. The game sends a heartbeat about every 25 seconds. Players count as live until disconnect or 65 seconds without a heartbeat. A measured browser is a proxy for a person. New tabs are separate visits. Reconnecting on the same page counts once. Returning browsers played on more than one day. The dashboard also shows next-day and day-seven returns among eligible first observations.
+
+A visit without play after two minutes counts as a bounce. A later start updates the visit. An early exit is a closed play session shorter than 30 seconds. The duration estimate uses the first and last signals. Sessions with multiple starts on one page can include idle time. Activity counts are distinct page visits, so a repeat attempt in the same tab doesn't inflate popularity. Acquisition and retention are observational. Local storage resets, blockers, privacy settings, different devices and incomplete signals affect the estimates.
+
+No name, chat content, audio, email, full referrer URL or position enters the new statistics table. The browser generates a random identifier that rotates after 30 days. The server stores hashes and short labels. The database prunes old rows on the next activity insert after 31 days. Global Privacy Control and Do Not Track disable measurement. The gameplay wallet is separate from analytics.
+
+### Server setup for the next release
+
+Apply `deployment/progress.sql` to the intended Supabase project after the account and role migrations. It creates the wallet, activity and cleanup tables, with direct access denied to ordinary users. Add the Supabase server secret as `GOOSE_SUPABASE_SECRET_KEY` alongside the existing `GOOSE_SUPABASE_URL` and `GOOSE_SUPABASE_PUBLISHABLE_KEY` on the server only. Never put the secret into client files or a Vite environment variable. The server uses conditional revision updates to prevent concurrent spends. A storage failure lets people explore while disabling online rewards until they rejoin. Metrics start after deployment and cannot recover historical joins. Production metrics require Vercel's `VERCEL_ENV=production`. Use isolated database credentials when testing outside production.
+
+### Existing counters
+
 In the portfolio project, open **Observability → Vercel Functions** and select `/api/goose-player`. Successful POSTs (HTTP 204) estimate daily players. The first successful online or solo start per browser each UTC day sends one empty request. Opening the wardrobe alone, rejected joins and automatic reconnects do not trigger the count. Only the date is stored for counting, with no tracking ID. Multiple devices, disabled storage, blocked requests or cleared browser data can affect the estimate. Adding daily totals gives player-days. The metric cannot identify returning people across days.
 
 The production client also includes Vercel Web Analytics for page visitors. Enable Web Analytics for the portfolio project and redeploy if prompted. Filter Pages to `/campus-goose/`. Visitors include people who leave before playing. Neither count sends game names, messages, positions or outfits. Offline builds and preview hosts skip both measurements.
 
-To build the deployable files, run `npm ci`, then `npm run release` from this folder. The resulting `release/` contains the static game, the account, player count and multiplayer functions and their dependencies under `lib/`. Run `node deployment/export.mjs /path/to/portfolio` after building to copy just those files into the portfolio checkout. The portfolio contains the account migrations and provider configuration notes in its docs folder. Update the source in this folder and regenerate the assets before updating the portfolio. The portfolio pins `ws` and configures Fluid compute and the socket timeout in `vercel.json`.
+To build the deployable files, run `npm ci`, then `npm run release` from this folder. The resulting `release/` contains the static game, the account, player count, founder dashboard and multiplayer functions and their dependencies under `lib/`. Run `node deployment/export.mjs /path/to/portfolio` after building to copy just those files into the portfolio checkout. The portfolio contains the account migrations and provider configuration notes in its docs folder. Update the source in this folder and regenerate the assets before updating the portfolio. The portfolio pins `ws` and configures Fluid compute and the socket timeout in `vercel.json`.
 
 ## Play on one computer
 
@@ -99,13 +126,13 @@ The game checks detailed building collisions on the client. A static HTML host a
 
 ## Verification
 
-Run `npm run test:all` to build and test. Run `npm run test:identity` after a build to check the sign-in, wardrobe, flight and session transitions in two local browsers. This uses a simulated account on loopback and sends no email. The browser tests expect Chromium at `/usr/bin/chromium`. The offline test opens a second player, exchanges nearby chat and checks that both views work without network requests. The room suite uses 50 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. Run `npm run test:crowd` after building for a full room with a rendered browser and 49 moving guests. It checks chat, name placement and the mobile layout. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 600 landmark arrival slots, the original walking routes, feathers and structures.
+Run `npm run test:all` to build and test. `npm run test:quests` plays a quest and buys an item in a real browser. After export, `node test/stats.mjs` checks the founder-only API with simulated requests. Run `npm run test:identity` after a build to check the sign-in, wardrobe, flight and session transitions in two local browsers. This uses a simulated account on loopback and sends no email. The browser tests expect Chromium at `/usr/bin/chromium`. The offline test opens a second player, exchanges nearby chat and checks that both views work without network requests. The room suite uses 50 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. Run `npm run test:crowd` after building for a full room with a rendered browser and 49 moving guests. It checks chat, name placement and the mobile layout. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 1,050 landmark arrival slots, the original walking routes, quest checkpoints and structures.
 
 ## Offline single-player game
 
 Open **Campus-Goose.html** in a WebGL 2 browser to play offline. The file contains the game, map data, fonts and synthesized sounds. Hardware acceleration is recommended.
 
-Use WASD to walk, Shift to run, and drag or press the left and right arrows to look around. Space honks and P poops. M opens the map, where the **Travel to** buttons take you to 21 viewpoints. Esc pauses. On a touchscreen, move the virtual stick and swipe to look. Walk into the water to swim. Return to start keeps your collected feathers. Reload to start a new hunt.
+Use WASD to walk, Shift to run, and drag or press the left and right arrows to look around. Space honks and P poops. M opens the map, where the **Travel to** buttons take you to 21 viewpoints. Esc pauses. On a touchscreen, move the virtual stick and swipe to look. Walk into the water to swim. Press J to find quests and browse the shop.
 
 ## Scale and sources
 
@@ -195,6 +222,6 @@ These photographs informed the original geometry and material designs. They are 
 
 Use Node.js 22.12 or newer. Install with `npm ci`, run `npm run dev` for development, and `npm run build` to generate both the static site in dist and the standalone HTML. Run `npm test` with Chromium at /usr/bin/chromium after building. To inspect individual destinations, `node check.mjs 0 1 2` captures views of Student Union, Baird Point and the Center for the Arts under /tmp.
 
-Run `node geometry.mjs` for the geometry and access checks alone. This test checks the play areas, swim gates, all multiplayer arrival positions, checks the location and orientation of each photographed entrance, checks the shared Capen–Norton perimeter and plaza, compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops and feathers on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
+Run `node geometry.mjs` for the geometry and access checks alone. This test checks the play areas, swim gates, all multiplayer arrival positions, checks the location and orientation of each photographed entrance, checks the shared Capen–Norton perimeter and plaza, compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops, quest checkpoints and games on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
 
 Three.js and Vercel Analytics are MIT licensed. Fredoka and Nunito are provided under the SIL Open Font License. Notices are embedded in the standalone build.

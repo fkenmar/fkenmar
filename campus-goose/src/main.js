@@ -1,3 +1,4 @@
+import {createJobs} from './jobs'
 import {createTraffic} from './traffic'
 import './style.css'
 import './studio.css'
@@ -10,16 +11,18 @@ import {createStudio} from './studio'
 import {flightControls} from './flight'
 import {createFlock} from './flock'
 import {T,scene,world,group,details,mesh,ball,tube,box,pole,batch,rand,sin,cos,TAU,clamp,hypot,abs} from './kit'
-import {terrain,time,blocked,feathers,shore,limits,stops} from './land'
+import {terrain,time,blocked,checkpoints,shore,limits,stops} from './land'
 import {campus} from './buildings'
 import {garden} from './garden'
 import {goose} from './goose'
 import {createDroppings} from './droppings'
 import {setupUI} from './ui'
-import {measureVisits,createPlayCounter} from './analytics'
+import {measureVisits,createPlayCounter,createMetrics} from './analytics'
 
 guardTaps()
 measureVisits()
+const metrics=createMetrics(window)
+document.getElementById('usage').hidden=!metrics.visit
 const countStart=createPlayCounter(window)
 
 const $=id=>document.getElementById(id)
@@ -105,19 +108,21 @@ const flock=[[-24,-151],[-22,-154],[-48,-143],[-67,-175],[127,-188],[123,-192],[
  const g=goose(scene);g.root.scale.setScalar(rand(.55,.84))
  return {...g,x,z,a:rand(0,TAU),r:i<3?.52:rand(.53,2),response:0}
 })
-for(const [x,z] of [...feathers,...stops.map(s=>s.slice(1))])if(blocked(x,z))console.error('Obstructed point',x,z)
+for(const [x,z] of [...checkpoints,...stops.map(s=>s.slice(1))])if(blocked(x,z))console.error('Obstructed point',x,z)
 // The wardrobe uses the campus backdrop without other players on its podium.
 const residents=group(scene)
 const droppings=createDroppings(residents)
 const stations=courts()
-let studio,network,games
-const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing||$('arcade').open||$('gooseAccountDialog').open,
+let studio,network,games,quests
+let style={feathers:0,scarf:0,beak:0,hat:0,shades:false}
+const ui=setupUI({reset,honk,poop,goal:()=>quests?.goal(),locked:()=>$('jobBoard').open||studio?.active||network?.typing||$('arcade').open||$('gooseAccountDialog').open,
  onSound:()=>network?.soundChanged(),openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
 const flight=flightControls(ui,()=>!games?.playing&&!games?.watching&&!games?.frozen,traffic.blocked)
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){
  flight.reset()
  games?.travel()
+ quests?.act('travel')
  network?.travel(index)
  const [,x,z,a,view]=stops[index]
  pos.set(x,0,z);yaw=a;pitch=view;heading=a+.74;walk=0;water=0;dist=4.65
@@ -137,7 +142,9 @@ function showDetails(){
 function outfit(message='',editing=false){
  if(!editing){
   games?.close()
+  metrics.leave()
   network.leave()
+  quests.leave()
   reset()
  }
  stations.hide()
@@ -149,12 +156,17 @@ function outfit(message='',editing=false){
  for(const w of wakes)w.visible=false
  studio.show(message,editing);refresh=true
 }
+quests=createJobs({ui,pos,carry:kind=>player.carry(kind),network:()=>network,look:()=>style,reset,metrics,wear(hat){
+ style={...style,hat};studio?.wear(hat)
+ player.dispose();player=goose(scene,style,true)
+}})
+if(!browserGame){$('gooseHudBackpack').hidden=true;quests.enterSolo()}
 if(browserGame){
  // Keep the account and pause panels independently maintainable in the portfolio.
  if(!window.localPlaytest){
   const load=file=>new Promise(resolve=>{
    const script=document.createElement('script')
-   script.type='module';script.src=(location.pathname==='/campus-goose'?'/campus-goose/':'./')+file+'.js?v=goose-31'
+   script.type='module';script.src=(location.pathname==='/campus-goose'?'/campus-goose/':'./')+file+'.js?v=goose-32'
    script.onload=script.onerror=resolve
    document.body.append(script)
   })
@@ -168,18 +180,22 @@ if(browserGame){
   network.join(profile,solo)
  },finish(look){
   if(!network.changeLook(look))return false
-  player.dispose();player=goose(scene,look,true)
+  quests.changedStyle(look)
+  style=look;player.dispose();player=goose(scene,look,true)
   ui.toast('Outfit saved')
   return true
  }})
- network=createFlock({traffic,scene:residents,camera,pos,ui,droppings,drop,
+ network=createFlock({quests,traffic,scene:residents,camera,pos,ui,droppings,drop,
   arcadeMessage:event=>games?.message(event),
   enter(profile,start){
    loading.joined()
    flight.reset(start.y)
    studio.close()
    countStart()
-   player.dispose();player=goose(scene,profile.look,true)
+   style=profile.look
+   player.dispose();player=goose(scene,style,true)
+   if(!network.multiplayer){quests.enterSolo();metrics.solo()}
+   else metrics.online()
    yaw=stops[0][3];pitch=.081;dist=4.65;walk=water=call=0
    pos.set(start.x,0,start.z);heading=start.heading
    ui.release();refresh=true
@@ -196,7 +212,8 @@ if(browserGame){
  $('outfitButton').onclick=()=>outfit('',true)
  outfit()
 }
-games=createArcade({ui,network,pos,stations,place(p,seat){
+games=createArcade({ui,metrics,network,pos,stations,place(p,seat){
+ quests.act('travel')
  flight.reset()
  pos.set(p.x,0,p.z);heading=yaw=p.heading
  pitch=seat<0?.3:.53;walk=water=0;dist=seat<0?6:7.8
@@ -210,12 +227,13 @@ function drop(event,peer){
 }
 function poop(){
  if(network?.multiplayer)return network.poop()
+ quests.act('poop')
  drop({x:pos.x,z:pos.z,heading})
  return true
 }
 function honk(){
  if(call>.23)return
- call=.64;ui.speak();network?.honk();games.honk()
+ call=.64;ui.speak();quests.act('honk');network?.honk();games.honk()
  for(const g of flock)if(pos.distanceTo(g.root.position)<13)g.response=rand(.9,1.32)
 }
 function move(dx,dz){
@@ -295,6 +313,7 @@ function update(dt){
  network?.frame(t,dt,heading,walk,altitude)
  games.frame(t,dt,walk,yaw,camera)
  droppings.frame(pos)
+ quests.frame(t,games.playing||games.watching||games.frozen,dt)
  ui.frame(pos,yaw,t)
 }
 let last=performance.now()
@@ -309,6 +328,7 @@ function loop(now){
   if(resizePending)resize()
   residents.visible=traffic.root.visible=!studio?.active
   if(studio?.active){
+   quests.frame(t,true,dt)
    falling(now*.001,pos)
    studio.frame(now*.001,dt)
    sky.position.copy(camera.position);clouds.position.copy(pos)
