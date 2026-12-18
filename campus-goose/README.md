@@ -130,9 +130,17 @@ To regenerate, put the following four OpenStreetMap XML extracts in the same dir
 | southwest.osm | [−78.808, 42.984 to −78.785, 43.000](https://api.openstreetmap.org/api/0.6/map?bbox=-78.808,42.984,-78.785,43.000) |
 | southeast.osm | [−78.785, 42.984 to −78.766, 43.000](https://api.openstreetmap.org/api/0.6/map?bbox=-78.785,42.984,-78.766,43.000) |
 
+### Moving traffic
+
+Stampede coaches and cars circulate on five loops through campus and Amherst. Watch the shuttle from Student Union, follow the Red Line under Ellicott or look for cars on Maple Road. Buses pause at boarding areas. Drivers yield to geese on the road and resume when the lane is clear. Geese can fly over vehicles.
+
+One simulation runs per multiplayer room. Only nearby vehicle positions are sent to each player. Solo play runs the same simulation locally. Routes follow mapped streets, with the Red Line based on [OSM relation 17641274](https://www.openstreetmap.org/relation/17641274). The other loops, fleet sizes, signal timing and schedules are illustrative. There is no live transit feed.
+
+The [driving paths](shared/lanes.js) and [Ellicott passage](src/passage.json) are © OpenStreetMap contributors, available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). To regenerate them, run `python3 tools/traffic.py /path/to/extracts` using the same four extracts and North Campus data. Run `npm run test:room` to check traffic behavior and synchronization, and `node geometry.mjs` to check road clearance.
+
 ### Streets and landmarks
 
-The [streetscape data](src/streetscape.json) is © OpenStreetMap contributors, available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Regenerate it with `python3 tools/streetscape.py /path/to/extracts` using the four files above and the matching `src/north.json`. It includes marked crossings, flagged bus shelters, bike parking, flagpoles, the running track rings and the Agrusa Hall construction boundary. The construction site is clipped to leave room at Lee Loop. Kerbs and parking rows are derived from the mapped surfaces and aisles. Stall spacing, occupancy, temporary screening, building materials, buses, bikes, signs and plantings are illustrative. The vehicles are parked.
+The [streetscape data](src/streetscape.json) is © OpenStreetMap contributors, available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Regenerate it with `python3 tools/streetscape.py /path/to/extracts` using the four files above and the matching `src/north.json`. It includes marked crossings, flagged bus shelters, bike parking, flagpoles, the running track rings and the Agrusa Hall construction boundary. The construction site is clipped to leave room at Lee Loop. Kerbs and parking rows are derived from the mapped surfaces and aisles. Stall spacing, occupancy, temporary screening, building materials, buses, bikes, signs and plantings are illustrative. Cars in marked parking bays stay parked.
 
 The buffalo and UB hedge sit on a raised bed inside the circular path south of the Center for the Arts. The stadium's south terraces follow the five segments of the mapped stand. Their individual heights, the eight running lanes and the field markings are approximations. The rest of the walking surface remains level. Transparent labels and the overhead map do not add building entrances.
 

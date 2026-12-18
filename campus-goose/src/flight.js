@@ -2,7 +2,7 @@ import {clamp} from './kit'
 import {blocked} from './land'
 import {maxAltitude} from './rules'
 
-export function flightControls(ui,canFly){
+export function flightControls(ui,canFly,trafficBlocked){
  const panel=document.createElement('div')
  panel.id='flight'
  panel.hidden=true
@@ -60,9 +60,10 @@ export function flightControls(ui,canFly){
   const target=on?(Number(up||lift)-Number(down))*6.8:-Math.min(8,2+height*2)
   velocity+=(target-velocity)*(1-Math.exp(-dt*8))
   const next=clamp(height+velocity*dt,0,maxAltitude)
-  if(next!==height&&blocked(pos.x,pos.z,next,.64)){
+  const vehicle=next<height&&trafficBlocked(pos.x,pos.z,next,.64)
+  if(vehicle||(next!==height&&blocked(pos.x,pos.z,next,.64))){
    velocity=0
-   if(!on){on=true;paint();ui.toast('Fly clear of the roof to land')}
+   if(!on){on=true;paint();ui.toast(vehicle?'Fly clear of traffic to land':'Fly clear of the roof to land')}
   }else height=next
   if(height===0&&velocity<=0&&!lift)reset()
   else if(height===maxAltitude)velocity=Math.min(0,velocity)

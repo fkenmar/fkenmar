@@ -5,7 +5,7 @@ const campus=[
  ['Student Union',-28,-159,1.84,.081],['Baird Point',282,-305,-.097,.037],['Center for the Arts',149,-16,-.159,.001],
  ['The Spine',-141,-83,1.57,.12],['Furnas Hall',-215,-169,-.84,-.208],['Capen Hall',-343,-30,.47,-.11],
  ['Lake LaSalle',116,-181,-.81,.185],['The Commons',6,-264,Math.PI,-.143],
- ['Davis Hall',-192,-357,Math.PI-.45,-.112],['Ellicott Complex',6,-920,.78,-.082],['Broadview Arena',198,-6,-1.57,.077],['Broadview Stadium',610,139,0,.14]
+ ['Davis Hall',-192,-357,Math.PI-.45,-.112],['Ellicott Complex',6,-920,.78,-.082],['Broadview Arena',201,-6,-1.57,.077],['Broadview Stadium',610,139,0,.14]
 ]
 
 // Append destinations so existing multiplayer indices remain stable.
@@ -16,15 +16,20 @@ export const stops=[...campus,
  ['Sweet Home High',-983,-992,0,.07],['Getzville Plaza',1290,-1540,-1.98,.045],['Kunz Stadium',-582,355,.625,.14]
 ]
 
+// Fit full-room arrivals on the sidewalk beside the driving lanes.
+// Row spacing, rows behind the arrival point and optional grid bearing.
+const formations={0:[1.36,1],2:[1.54,2],5:[1.9,1,1.57],8:[1.36,4,1.57]}
 export function arrival(index,slot=0){
  const [,x,z,angle]=stops[index]
  // Lake LaSalle has an obstruction on the right edge of the fifth row.
  const outer=index===6?-4:4
  const across=[0,1,-1,2,-2,3,-3,outer][slot%8]*1.36
- const forward=Math.floor(slot/8)*1.9
+ const [spacing,behind,bearing=angle]=formations[index]??[1.9,0]
+ const row=Math.floor(slot/8)
+ const forward=(row>=7-behind?row-7:row)*spacing
  return {
-  x:x+Math.cos(angle)*across-Math.sin(angle)*forward,
-  z:z-Math.sin(angle)*across-Math.cos(angle)*forward,
+  x:x+Math.cos(bearing)*across-Math.sin(bearing)*forward,
+  z:z-Math.sin(bearing)*across-Math.cos(bearing)*forward,
   heading:angle+.74
  }
 }

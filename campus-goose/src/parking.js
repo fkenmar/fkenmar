@@ -3,9 +3,9 @@ import {data,stops,footprint,blocked} from './land'
 import {baySeed} from './ground-light'
 import {bays} from './streetscape.json'
 
-const paint=[0xe4e6e2,0x9b342b,0x526576,0xbec5c9,0x313841,0x234277,0xf0e6cf]
+export const paint=[0xe4e6e2,0x9b342b,0x526576,0xbec5c9,0x313841,0x234277,0xf0e6cf]
 const tire=0x252e37,windshield=0x384e60
-function car(color,tall){
+export function car(color,tall,moving=false){
  const g=new T.Group()
  box(g,tire,0,.35,0,1.78,.32,4.02)
  box(g,color,0,.72,0,1.88,.62,4.28)
@@ -16,7 +16,14 @@ function car(color,tall){
   box(g,color,s*.84,1.27,-.14,.065,.51,.11)
   box(g,0xffefc8,s*.62,.77,2.15,.47,.19,.04)
   box(g,0xa8342a,s*.62,.77,-2.15,.47,.19,.04)
-  for(const j of [-1,1]){
+  if(moving){
+   box(g,color,s*.936,1.11,.82,.27,.115,.21)
+   box(g,0x8698a4,s*.847,1.39,tall?-.42:-.1,.023,.063,tall?3.06:2.38)
+   box(g,0x353c46,s*.94,.49,0,.042,.08,2.15)
+   for(const z of [-.86,.26])box(g,0xb3b8bb,s*.95,.92,z,.04,.059,.2)
+   box(g,0xe6c270,0,.6,s*2.18,.42,.16,.028)
+   box(g,tire,0,.46,s*2.14,1.8,.099,.094)
+  }else for(const j of [-1,1]){
    tube(g,tire,s*.91,.36,j*1.38,.35,.18,.35,8).rotation.z=Math.PI/2
    tube(g,0xa1a4ab,s*1.01,.36,j*1.38,.18,.022,.18,8).rotation.z=Math.PI/2
   }

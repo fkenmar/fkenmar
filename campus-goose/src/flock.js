@@ -44,7 +44,7 @@ function nameplate(profile,own=false){
   dispose(){clear();node.remove()}
  }
 }
-export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,correct,arcadeMessage}){
+export function createFlock({traffic,scene,camera,pos,ui,droppings,drop,enter,reject,correct,arcadeMessage}){
  const peers=new Map()
  let token=sessionKey(),generation=0,refreshing=false
  let ws,me,profile,landings=0,attempts=0,retry,lastSent=0,lastState='',running=false
@@ -73,6 +73,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   clearTimeout(retry)
   const old=ws;ws=null;old?.close()
   attempts=0;running=false;lastState=''
+  traffic.reset()
   panel.end();clear()
  }
  window.addEventListener('goose:account',({detail})=>{
@@ -90,7 +91,9 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
  }
  function event(msg){
   switch(msg.type){
+   case 'traffic':traffic.receive(msg.state);break
    case 'welcome':{
+    traffic.receive(msg.traffic)
     refreshing=false
     const rejoining=running
     attempts=0;lastState='';running=true
@@ -213,7 +216,7 @@ export function createFlock({scene,camera,pos,ui,droppings,drop,enter,reject,cor
   const socket=ws=openSocket()
   if(!window.localPlaytest)socket.binaryType='arraybuffer'
   const timeout=setTimeout(()=>{if(ws===socket&&!me)socket.close()},8000)
-  socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,flexible:!profile.account,token,resume:running})}
+  socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,traffic:1,flexible:!profile.account,token,resume:running})}
   socket.onmessage=e=>{
    if(ws!==socket)return
    if(e.data instanceof ArrayBuffer)return voice.hear(e.data)

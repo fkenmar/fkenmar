@@ -1,4 +1,4 @@
-import {T,world,group,mesh,box,pole,tube,canvasMat,panel,cos,sin,shadow} from './kit'
+import {T,world,group,mesh,box,pole,tube,canvasMat,panel,cos,sin} from './kit'
 import {blocked,barrier,footprint,stops,feathers} from './land'
 import {crossings,kerbs,racks,platforms,flags,recycling} from './streetscape.json'
 import {logo} from './campus'
@@ -24,13 +24,10 @@ function label(text,color,bg){
  })
 }
 const busBrand=label('UB STAMPEDE','#ffffff','#0053b6')
-const destination=label('NORTH CAMPUS','#ffce66','#1f252a')
-// Representative parked Stampede coaches at mapped bus stop positions.
-// Local +Z is the front and +X is the driver's side.
-function stampede(x,z,a){
- const g=group(world,x,0,z);g.rotation.y=a
- solid(g,2.54,12,3.48)
- shadow(g,0,0,4.7,15)
+// Coach body, local +Z forward. The traffic renderer adds axles and lights.
+export function stampede(name){
+ const destination=label(name,'#ffce66','#1f252a')
+ const g=new T.Group()
  box(g,0x313743,0,.55,0,2.39,.39,11.91)
  box(g,blue,0,1.13,0,2.54,1.22,12)
  box(g,glass,0,2.31,0,2.51,1.35,11.95)
@@ -41,17 +38,16 @@ function stampede(x,z,a){
   box(g,white,1.271*s,1.57,0,.035,.09,12)
   for(let j=-5;j<=5;j++)box(g,0x17222a,s*1.26,2.32,j*1.07,.08,1.34,.085)
   box(g,0x7493a3,s*1.261,2.71,0,.032,.091,11.88)
-  for(const v of [-3.91,3.71]){
-   for(const [c,u,r,d] of [[0x252830,1.18,.56,.34],[0x999e9d,1.37,.33,.05],[steel,1.41,.18,.04]]){
-    tube(g,c,s*u,.58,v,r,d,r,16).rotation.z=Math.PI/2
-   }
-  }
   panel(g,busBrand,s*1.286,1.08,1.2,3.2,.6,s*Math.PI/2)
   panel(g,logo,s*1.286,1.03,-2.44,.73,.73,s*Math.PI/2)
   box(g,0xe7e4d8,s*1.239,2.32,5.94,.1,1.33,.15)
   box(g,steel,s*1.35,2.7,5.66,.56,.061,.06)
   box(g,glass,s*1.58,2.42,5.66,.16,.59,.24)
   box(g,white,s*.91,1.06,6.01,.43,.22,.05)
+  box(g,0x93abb8,s*.63,2.47,5.985,1.15,.094,.024)
+  box(g,0x1a222c,s*.61,1.86,6.017,.84,.049,.033).rotation.z=.22
+  box(g,0xffad42,s*.99,3.08,6.024,.17,.09,.037)
+  for(const z of [-5.65,-2.65,2.65,5.65])box(g,0xffac3c,s*1.292,.81,z,.035,.082,.185)
   box(g,0xdc6538,s*1.14,1.37,6.01,.16,.11,.05)
   for(const y of [.88,1.18,1.48])box(g,0xc93523,s*1.06,y,-6.02,.15,.19,.054)
  }
@@ -62,7 +58,12 @@ function stampede(x,z,a){
  for(let j=0;j<7;j++)box(g,steel,0,1+j*.12,-6.02,1.45,.07,.05)
  box(g,steel,0,.62,6.02,2.56,.31,.13)
  box(g,0x17222a,0,2.15,5.99,.069,1.01,.08)
+ panel(g,logo,0,1.23,6.02,.48,.48)
+ box(g,0xf6c65a,0,.61,6.103,.38,.17,.032)
+ box(g,0xf6c65a,0,.69,-6.03,.38,.17,.032)
+ for(const x of [-.25,0,.25])box(g,0xffad42,x,3.08,6.024,.12,.09,.037)
  panel(g,destination,0,2.76,6.01,2.2,.37)
+ return g
 }
 const stopSign=canvasMat(160,208,c=>{
  c.fillStyle='#fffdf6';c.fillRect(0,0,160,208)
@@ -149,6 +150,16 @@ export function streetscape(){
  }
  plazas()
  for(const pt of platforms)platform(...pt)
+ // The Ellicott boarding area is on the covered section of Lee Road.
+ platform(-71,-969.38,Math.PI/2,'Ellicott Complex',false)
+ for(let z=-1000;z<=-820;z+=10){
+  const x=-74.83+(z+969.38)*.012
+  if(!blocked(x,z,4.8,.04)||blocked(x,z,4,.04))continue
+  for(const side of [-1,1]){
+   box(world,steel,x+side*2.94,4.57,z,.52,.15,3.2)
+   box(world,0xfff4c8,x+side*2.94,4.47,z,.4,.06,3)
+  }
+ }
  for(const pt of flags)flag(...pt)
  for(const pt of racks)rack(...pt)
  for(const [x,z] of recycling){
@@ -159,7 +170,4 @@ export function streetscape(){
   }
   barrier(x,z,2.37,.92,1.27)
  }
- stampede(-101.85,-191.91,Math.PI/2)
- stampede(-283.56,-19.03,-Math.PI/2)
- stampede(-74.02,-229.2,Math.PI)
 }

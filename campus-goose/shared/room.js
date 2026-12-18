@@ -1,3 +1,4 @@
+import {simulation} from './traffic.js'
 import {voiceSamples,poopCooldownMs,droppingLifetimeMs,appearance,capacity,chatLimit,cleanText,playerName,radius,reasons,maxAltitude,spatialDistance} from '../src/rules.js'
 import {Matches} from './matches.js'
 import {limits,stops,arrival} from '../src/spots.js'
@@ -93,8 +94,13 @@ export class CampusRoom {
    q.socket.send({type:'here',peer:describe(p,q,now)})
    visible.push(describe(q,p,now))
   }
+  p.traffic=msg.traffic===1
+  if(p.traffic&&!this.traffic){
+   this.traffic=simulation()
+   this.lastTraffic=this.lastTrafficPacket=now
+  }
   this.players.set(id,p)
-  socket.send({type:'welcome',capacity,games:this.matches.openings(p),self:describe(p,p,now),cooldown:waitForPoop(p,now),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
+  socket.send({type:'welcome',capacity,traffic:p.traffic?this.traffic.snapshot(p):undefined,games:this.matches.openings(p),self:describe(p,p,now),cooldown:waitForPoop(p,now),peers:visible,blocks:[...p.blocks],muted:[...p.muted]})
   return p
  }
  leave(p,now=Date.now()){
@@ -107,6 +113,20 @@ export class CampusRoom {
  }
  flush(now=Date.now()){
   this.matches.tick(now)
+  // The room owns one simulation, even when geese aren't moving. Clients
+  // that support traffic receive nearby vehicles at most four times a second.
+  if(this.traffic){
+   const players=[...this.players.values()]
+   if(!players.some(p=>p.traffic))this.traffic=null
+   else{
+    this.traffic.advance(Math.max(0,Math.min(.4,(now-this.lastTraffic)/1000)),players)
+    this.lastTraffic=now
+    if(now-this.lastTrafficPacket>=250){
+     this.lastTrafficPacket=now
+     for(const p of players)if(p.traffic)p.socket.send({type:'traffic',state:this.traffic.snapshot(p)})
+    }
+   }
+  }
   // A hidden tab may stop rendering midway through a stride.
   for(const p of this.players.values())if(p.walk&&now-p.lastMove>650){
    p.walk=0;this.dirty.add(p)

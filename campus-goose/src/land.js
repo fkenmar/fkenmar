@@ -1,3 +1,4 @@
+import passage from './passage.json'
 import {T,scene,world,box,mesh,group,ball,canvasMat,rand,sin,cos,TAU,clamp,hypot} from './kit'
 import {groundLight} from './ground-light'
 import {bays} from './streetscape.json'
@@ -7,6 +8,8 @@ export const data={...north,parking:amherst.parking,stands:amherst.stands,fields
 for(const key of ['structures','lake','lines','roads','lots','paving','trees','woods','lamps','seats']){
  data[key]=north[key].concat(amherst[key])
 }
+
+data.roads.push([passage.road])
 
 // Norton joins Capen at the northeast corner and partway along its east wall.
 // Use the same perimeter for the map, the exterior shell and collisions.

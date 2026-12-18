@@ -1,3 +1,5 @@
+import {tracks,simulation,pose} from '../shared/traffic.js'
+import {createTraffic} from '../src/traffic'
 // Browser-side regression checks against the same data, Three.js meshes and
 // collision code used by the game. No test hooks in the shipped game.
 import {T,scene,world,batch} from '../src/kit'
@@ -82,7 +84,8 @@ function reachability(){
  const badSlots=[]
  for(const [index,stop] of stops.entries())for(let i=0;i<capacity;i++){
   const {x,z}=arrival(index,i)
-  if(blocked(x,z)||pixels[4*indexOfPoint(x,z)]!==1)badSlots.push([stop[0],i])
+  const inLane=tracks.some(t=>t.points.some(p=>(p.x-x)**2+(p.z-z)**2<3.2**2))
+  if(inLane||blocked(x,z)||pixels[4*indexOfPoint(x,z)]!==1)badSlots.push([stop[0],i])
  }
  check(!badSlots.length,'Inaccessible spawn slots '+JSON.stringify(badSlots))
  for(const [game,v] of venues.entries()){
@@ -155,6 +158,39 @@ function checkDroppings(){
  drops.frame(pos,1400)
  check(!group.children.length,'Lake drop still floating')
 }
+function checkTraffic(){
+ const sim=simulation(),traffic=createTraffic()
+ for(const track of tracks){
+  const bus=sim.vehicles.find(v=>v.bus&&v.track===track)
+  for(let s=0;s<track.length;s++){
+   bus.s=s;pose(bus)
+   for(const offset of [-5.4,0,5.4]){
+    const x=bus.x+offset*bus.dx,z=bus.z+offset*bus.dz
+    if(blocked(x,z,1.36,1.38)||blocked(x,z,3.5,.35)){
+     const w=walls.find(w=>blocked(x,z,1.36,1.38,[w])||blocked(x,z,3.5,.35,[w]))
+     throw Error('Obstruction on '+track.label+' at '+[x,z]+' near '+[w.x,w.z,w.h])
+    }
+   }
+  }
+ }
+ const pos={x:-93,z:-184,y:0}
+ traffic.frame(.1,pos)
+ const coach=traffic.root.children[0],start=coach.position.clone()
+ check(coach.visible&&traffic.blocked(start.x,start.z,1)&&!traffic.blocked(start.x,start.z,4.6),'Coach collision height')
+ traffic.frame(1,pos)
+ check(start.distanceTo(coach.position)>4&&!traffic.blocked(start.x-4,start.z,1),'Coach did not advance')
+ const wheel=coach.getObjectByName('axles').children[0],angle=wheel.rotation.x
+ traffic.receive([50,0,1200,-1])
+ traffic.frame(.1,pos)
+ check(coach.getObjectByName('brakes').visible&&wheel.rotation.x===angle,'Brake lights or wheel spin at stop')
+ traffic.receive([80,0,1200,320])
+ traffic.frame(.2,pos)
+ check(!coach.getObjectByName('brakes').visible&&wheel.rotation.x>angle,'Wheels after restart')
+ traffic.receive([110]);traffic.frame(.1,pos)
+ check(!coach.visible,'Stale vehicle after player travel')
+ traffic.reset()
+ traffic.root.removeFromParent()
+}
 function checkDetails(){
  // Check rendered tops and flight boundaries independently after batching.
  const ray=new T.Raycaster()
@@ -172,7 +208,8 @@ function checkDetails(){
   check(Math.abs(actual-h)<.17,'Roof at '+[x,z]+' expected '+h+' got '+actual)
   check(blocked(x,z,h-.1,.03)&&!blocked(x,z,h+.62,.03),'Wrong flight clearance at '+[x,z])
  }
- check(blocked(-101.85,-191.91,2)&&!blocked(-101.85,-191.91,4.5),'Stampede bus clearance')
+ check(!blocked(-101.85,-191.91,2),'Static bus still blocking Student Union')
+ checkTraffic()
  check(blocked(167.43,-5.52,2)&&!blocked(167.43,-5.52,4.1),'Buffalo mound clearance')
  check(inside(610,93,track[1])&&lanes.length===7,'Running track missing')
  check(!blocked(610,181)&&blocked(610,192)&&!blocked(610,192,8),'South stand curve')

@@ -1,3 +1,4 @@
+import {createTraffic} from './traffic'
 import './style.css'
 import './studio.css'
 import './community.css'
@@ -78,6 +79,7 @@ const {sky,clouds}=terrain()
 campus()
 const falling=garden()
 batch(world,true)
+const traffic=createTraffic()
 let player=goose(scene,true)
 const pos=new T.Vector3()
 // A flattened silhouette follows the goose while static scenery shares a cached shadow map.
@@ -111,7 +113,7 @@ const stations=courts()
 let studio,network,games
 const ui=setupUI({reset,honk,poop,locked:()=>studio?.active||network?.typing||$('arcade').open||$('gooseAccountDialog').open,
  onSound:()=>network?.soundChanged(),openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
-const flight=flightControls(ui,()=>!games?.playing&&!games?.watching&&!games?.frozen)
+const flight=flightControls(ui,()=>!games?.playing&&!games?.watching&&!games?.frozen,traffic.blocked)
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){
  flight.reset()
@@ -170,7 +172,7 @@ if(browserGame){
   ui.toast('Outfit saved')
   return true
  }})
- network=createFlock({scene:residents,camera,pos,ui,droppings,drop,
+ network=createFlock({traffic,scene:residents,camera,pos,ui,droppings,drop,
   arcadeMessage:event=>games?.message(event),
   enter(profile,start){
    loading.joined()
@@ -219,10 +221,13 @@ function honk(){
 function move(dx,dz){
  const xx=pos.x+dx,zz=pos.z+dz
  if(xx<limits[0]||xx>limits[2]||zz<limits[1]||zz>limits[3]||blocked(xx,zz,flight.height))return
+ // Allow a goose caught by a late network update to walk clear.
+ if(traffic.blocked(xx,zz,flight.height)&&!traffic.blocked(pos.x,pos.z,flight.height))return
  pos.x=xx;pos.z=zz
 }
 function update(dt){
  t+=dt;time.value=t
+ traffic.frame(dt,pos)
  const altitude=flight.update(dt,pos)
  const input=ui.control(flight.on)
  if(games.frozen)input.x=input.z=input.turn=input.lookX=input.lookY=0
@@ -276,7 +281,8 @@ function update(dt){
  const dir=new T.Vector3(sin(yaw)*cos(angle),sin(angle),cos(yaw)*cos(angle))
  let safe=games.playing?8.6:4.65+skyView*2.1
  for(let d=.12;d<safe;d+=.16){
-  if(blocked(focus.x+dir.x*d,focus.z+dir.z*d,focus.y+dir.y*d,.29)){safe=d-.17;break}
+  const x=focus.x+dir.x*d,z=focus.z+dir.z*d,y=focus.y+dir.y*d
+  if(blocked(x,z,y,.29)||traffic.blocked(x,z,y,.29)){safe=d-.17;break}
  }
  dist=safe<dist?safe:Math.min(safe,dist+dt*7)
  camera.position.copy(focus).addScaledVector(dir,Math.max(.035,dist))
@@ -301,7 +307,7 @@ function loop(now){
  }
  if(!ui.paused||refresh){
   if(resizePending)resize()
-  residents.visible=!studio?.active
+  residents.visible=traffic.root.visible=!studio?.active
   if(studio?.active){
    falling(now*.001,pos)
    studio.frame(now*.001,dt)

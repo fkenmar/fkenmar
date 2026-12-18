@@ -8,7 +8,7 @@
     "build": "vite build && node standalone.mjs",
     "preview": "vite preview",
     "test:multiplayer": "node test/play.mjs",
-    "test:room": "node --test test/room.test.js test/analytics.test.js",
+    "test:room": "node --test test/room.test.js test/traffic.test.js test/analytics.test.js",
     "test:loading": "node test/loading.mjs",
     "test:identity": "node deployment/export.mjs && node test/identity.mjs",
     "test:voice": "node --test test/voice.test.js && node test/voice.mjs",

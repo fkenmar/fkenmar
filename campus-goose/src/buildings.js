@@ -1,3 +1,4 @@
+import passage from './passage.json'
 import profiles from './roof-profiles.json'
 import {membrane,unionRoof} from './roofs'
 import roofHeights from './roof-heights.json'
@@ -566,12 +567,21 @@ function capen(p){
  pole(g,dark,[-8.6,7.15,.28],[-7.95,7.35,.28],.075)
  pole(g,dark,[-8.6,7.15,.29],[-8.87,8.09,.29],.05)
 }
-function academicCenter(p){
+// Lee Road continues below Ellicott. The upper storeys span the road,
+// while only the separated lower wings meet the ground.
+function coveredRoad(p,id,top,levels,trimColor){
+ const base=4.65
+ for(const r of passage[id]){
+  shell(r,base,'lobby',1,0,(i,a,b,w)=>w<7?'plain':undefined)
+  trim(r,base,trimColor)
+ }
+ shell(p,top-base,'dorm',levels,base,(i,a,b,w)=>w<4?'plain':undefined)
+ trim(p,top,trimColor,base,false)
+}
+function academicCenter(p,id){
  // Low cross-campus wings, courtyards and the covered walks around the
  // inside of Ellicott. Keep the six residential towers distinct above them.
- shell(p,3.56,'lobby',1,0,(i,a,b,w)=>w<8?'plain':undefined)
- shell(p,7.52,'dorm',2,3.56,(i,a,b,w)=>w<6?'plain':undefined)
- trim(p,11.08,0xe2c9a6)
+ coveredRoad(p,id,11.08,2,0xe2c9a6)
  for(const [x,z,w,d] of [[-63,-944,15,92],[3,-1007,101,14]]){
   const r=rect(x,z,w,d)
   shell(r,2.11,'dark',1,11.08)
@@ -596,10 +606,13 @@ function academicCenter(p){
 }
 function housing(p,id,holes){
  const level=3.14
- shell(p,level,'lobby',1,0,(i,a,b,w)=>w<7?'plain':undefined,holes)
- shell(p,level*3,'dorm',3,level,(i,a,b,w)=>w<3?'plain':undefined,holes)
- trim(p,4*level,0xd2b69a)
- for(const ring of holes)trim(ring,4*level,0xd2b69a)
+ if(passage[id])coveredRoad(p,id,4*level,3,0xd2b69a)
+ else{
+  shell(p,level,'lobby',1,0,(i,a,b,w)=>w<7?'plain':undefined,holes)
+  shell(p,level*3,'dorm',3,level,(i,a,b,w)=>w<3?'plain':undefined,holes)
+  trim(p,4*level,0xd2b69a)
+  for(const ring of holes)trim(ring,4*level,0xd2b69a)
+ }
  for(const [quad,n,r] of data.towers){
   if(quad!==id)continue
   const base=(n===2?4:n===4?6:10)*level,h=n===1?2.2:n*level
@@ -624,8 +637,8 @@ function housing(p,id,holes){
    }
   }
  }
- for(let i=0;i<p.length;i++){
-  const g=facade(p,i)
+ for(const r of passage[id]??[p])for(let i=0;i<r.length;i++){
+  const g=facade(r,i)
   if(g.width<11)continue
   const count=Math.ceil(g.width/5.4)
   for(let j=0;j<=count;j++)box(g,0x995738,(j/count-.5)*(g.width-.63),1.6,0,.61,3.2,.52)
@@ -796,7 +809,7 @@ function link(p,id,name){
   '641916124':[[-183,-97],[-162,-97],[-196.1,-109.8]],
   '641685320':[[-498.1,-41],[-497.9,-20]],
   '640399734':[[12,-16.2]],'641242677':[[-214.6,-9.7]],
-  '641917478':[[-53,-40.26],[-30,-40.95]],
+  '641917478':[[-53,-40.26],[-28,-40.95]],
   '1111243842':[[-274.46,-93],[-274.46,-72]]
  }[id]||[]
  for(const [x,z] of piers){
@@ -933,7 +946,7 @@ export function campus(){
   else if(name==='Broadview Arena')arena(p)
   else if(name==='Clemens Hall')clemens(p)
   else if(name==='Knox Lecture Hall')knox(p)
-  else if(name==='Academic Center')academicCenter(p)
+  else if(name==='Academic Center')academicCenter(p,id)
   else if(name==='Greiner Hall')greiner(p)
   else if(['Furnas Hall','Bonner Hall','Bell Hall','Jarvis Hall','Ketter Hall'].includes(name))engineering(name,p,levels)
   else if(name.endsWith(' Quadrangle'))housing(p,id,holes)

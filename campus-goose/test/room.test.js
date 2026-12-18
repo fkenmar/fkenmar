@@ -93,7 +93,7 @@ test('only reported messages from the selected sender and last 90 seconds are sa
  assert.deepEqual(reports[0].messages.map(m=>m.text),['recent'])
 })
 
-test('full room over real WebSockets, motion fan-out and player limit',{timeout:15000},async()=>{
+test('full room over real WebSockets, shared traffic, motion fan-out and player limit',{timeout:15000},async()=>{
  const server=createServer()
  server.listen(0,'127.0.0.1')
  await once(server,'listening')
@@ -104,7 +104,7 @@ test('full room over real WebSockets, motion fan-out and player limit',{timeout:
   const events=[]
   socket.on('message',data=>events.push(JSON.parse(data)))
   await once(socket,'open')
-  socket.send(JSON.stringify(hello(i)))
+  socket.send(JSON.stringify({...hello(i),traffic:1}))
   await once(socket,'message')
   return {socket,events}
  }
@@ -128,6 +128,17 @@ test('full room over real WebSockets, motion fan-out and player limit',{timeout:
    }
    assert(!seen.has(events[0].self.id))
   }
+  // All 50 players are near Student Union. Compare the same bus on
+  // a shared tick after everyone has joined, regardless of join order.
+  const since=Math.max(...users.map(u=>u.events[0].traffic[0]))
+  const snapshots=await Promise.all(users.map(async({socket,events})=>{
+   const latest=()=>events.find(e=>e.type==='traffic'&&e.state[0]>since)
+   while(!latest())await once(socket,'message')
+   return latest().state.slice(0,4)
+  }))
+  assert.equal(snapshots[0][1],0)
+  assert.ok(snapshots[0][2]>users[0].events[0].traffic[2])
+  for(const state of snapshots)assert.deepEqual(state,snapshots[0])
  }finally{stop();server.close()}
 })
 
@@ -207,4 +218,24 @@ test('guest altitude reaches peers, survives reconnect and resets on travel',()=
  assert.equal(resumed.of('landed')[0].state.y,0)
  room.flush(700)
  assert.equal(b.of('tick').at(-1).changes[0].y,0)
+})
+
+test('nearby players share moving traffic, including on idle ticks and late joins',()=>{
+ const room=new Room()
+ const a=join(room,1,0,{traffic:1}),old=join(room,2)
+ const initial=a.of('welcome')[0].traffic
+ assert.ok(initial.length>4&&initial.length<1+room.traffic.vehicles.length*3)
+ room.flush(160)
+ assert.equal(a.of('traffic').length,0)
+ room.flush(300)
+ const b=join(room,3,300,{traffic:1})
+ const state=a.of('traffic')[0].state
+ assert.deepEqual(state,b.of('welcome')[0].traffic)
+ assert.notEqual(initial[2],state[2])
+ room.flush(600)
+ assert.deepEqual(a.of('traffic')[1],b.of('traffic')[0])
+ assert.equal(old.of('traffic').length,0)
+ room.leave(a.player,650);room.leave(b.player,650)
+ room.flush(700)
+ assert.equal(room.traffic,null)
 })
