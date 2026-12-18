@@ -143,13 +143,16 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,goal,onSound}){
  return {
   openAudio,get sound(){return sound},
   release,toast,cooldown,dismiss:()=>show(),
-  plop(distance,own){
-   const volume=clamp(1-distance/14,0,1)
+  plop(distance,own,label='PLOP!',power=0){
+   const delay=label==='PLOP!'?.36:0
+   const volume=Math.max(own?.48:0,clamp(1-distance/(14+power*12),0,1))
    if(volume){
-    tone(260,72,.13,.145*volume,.36)
-    tone(385,142,.088,.065*volume,.465)
+    tone(260,72-power*27,.13+power*.08,.145*volume,delay)
+    tone(385,142,.088,.065*volume,delay+.105)
+    if(power)tone(label==='SPLASH!'?720:175,80,.22,.08*volume*power,delay+.04)
    }
    if(!own)return
+   $('plop').textContent=label
    $('plop').hidden=false
    clearTimeout(plopTimer)
    plopTimer=setTimeout(()=>$('plop').hidden=true,1160)

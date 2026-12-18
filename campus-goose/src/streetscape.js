@@ -1,6 +1,6 @@
-import {T,world,group,mesh,box,pole,tube,canvasMat,panel,cos,sin} from './kit'
+import {T,world,group,mesh,box,pole,tube,canvasMat,panel,cos,sin,marking} from './kit'
 import {blocked,barrier,footprint,stops,checkpoints} from './land'
-import {crossings,kerbs,racks,platforms,flags,recycling} from './streetscape.json'
+import {crossings,kerbs,dividers,racks,platforms,flags,recycling} from './streetscape.json'
 import {logo} from './campus'
 import {flag,plazas} from './plazas'
 
@@ -136,6 +136,20 @@ function rack(x,z,n){
  solid(g,(count-1)*.81+.28,.81,.95)
 }
 export function streetscape(){
+ // Continue the dash spacing through bends on mapped divided roads.
+ for(const line of dividers){
+  let offset=0
+  for(let i=1;i<line.length;i++){
+   const [x,z]=line[i-1],[u,v]=line[i],w=Math.hypot(u-x,v-z)
+   for(let d=offset;d<w;d+=10){
+    const end=Math.min(w,d+3.2),start=Math.max(d,0)
+    if(end<=start)continue
+    const mid=(start+end)/(2*w)
+    marking(world,x+(u-x)*mid,.022,z+(v-z)*mid,.165,end-start,Math.atan2(u-x,v-z))
+   }
+   offset=(offset-w)%10
+  }
+ }
  for(const line of kerbs)for(let i=1;i<line.length;i++){
   const [x,z]=line[i-1],[u,v]=line[i],w=Math.hypot(u-x,v-z)
   if(w>.25)box(world,0xbebbb1,(x+u)/2,.057,(z+v)/2,.22,.124,w+.035).rotation.y=Math.atan2(u-x,v-z)
@@ -144,9 +158,9 @@ export function streetscape(){
   const g=group(world,x,.029,z);g.rotation.y=a
   if(!lines){
    const n=Math.ceil(w/.94)
-   for(let j=0;j<n;j++)box(g,0xf0ecdd,w*((j+.5)/n-.5),0,0,w/n*.54,.01,3.28)
+   for(let j=0;j<n;j++)marking(g,w*((j+.5)/n-.5),0,0,w/n*.54,3.28)
   }
-  for(const s of [-1,1])box(g,0xe4e2d6,0,0,s*1.74,w,.01,.16)
+  for(const s of [-1,1])marking(g,0,0,s*1.74,w,.16)
  }
  plazas()
  for(const pt of platforms)platform(...pt)

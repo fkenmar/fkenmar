@@ -1,5 +1,5 @@
-import {T,scene,world,details,box,tube,batch,cos,sin} from './kit'
-import {data,stops,footprint,blocked} from './land'
+import {T,scene,details,box,tube,batch,cos,sin,whitePaint} from './kit'
+import {stops,footprint,blocked} from './land'
 import {baySeed} from './ground-light'
 import {bays} from './streetscape.json'
 
@@ -34,17 +34,9 @@ export function car(color,tall,moving=false){
 
 // Share geometry across the parked cars and cull whole sections of each lot.
 export function parking(){
- const cinema=[]
- for(const z of [758,766.9]){
-  for(let i=0;i<=15;i++){
-   box(world,0xe5e3cf,-1571.5+3*i,.027,z,.1,.012,4.96)
-  }
-  cinema.push([-1570,z,0],[-1540,z,0])
- }
- const paintLine=new T.MeshLambertMaterial({color:0xf2eddb})
  const stripe=new T.PlaneGeometry(.103,4.75).rotateX(-Math.PI/2)
  const models=paint.map((c,i)=>car(c,i%3===2))
- models.push(new T.Mesh(stripe,paintLine))
+ models.push(new T.Mesh(stripe,whitePaint))
  const cells=new Map(),transform=new T.Object3D()
  function put(index,x,y,z,a){
   const size=index===paint.length?130:290
@@ -60,11 +52,6 @@ export function parking(){
   if(corners.some(([u,v])=>blocked(u,v,0,.17)))return
   footprint(corners,1.59)
   put(index%paint.length,x,0,z,a)
- }
- for(const [i,[x,z,a]] of [...data.parking,...cinema].entries()){
-  if(blocked(x,z,0,2.5))continue
-  park(x,z,a,i)
-  for(const s of [-1,1])put(paint.length,x+s*1.46*cos(a),.029,z-s*1.46*sin(a),a)
  }
  for(const [x,z,a,n] of bays){
   for(let i=0;i<=n;i++){

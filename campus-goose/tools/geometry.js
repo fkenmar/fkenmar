@@ -12,6 +12,7 @@ import {capacity,droppingLifetimeMs} from '../src/rules'
 import {createDroppings} from '../src/droppings'
 import {garden} from '../src/garden'
 import profiles from '../src/roof-profiles.json'
+import survey from '../src/amherst-roofs.json'
 import {bays,lanes,track} from '../src/streetscape.json'
 
 function check(ok,msg){if(!ok)throw new Error(msg)}
@@ -47,6 +48,25 @@ function checkShell(label,p,holes=[]){
   const mid=a.lerp(c,.5).addScaledVector(n,.001)
   check(!inside(mid.x,mid.z,p)||holes.some(h=>inside(mid.x,mid.z,h)),'Inverted wall '+label)
  }
+}
+// A seemingly valid skeleton can contain a crossed valley after rounding.
+// Check the same projected triangulation used by the renderer on every face.
+function checkPitched(id,p,holes){
+ const [,,ridges,faces]=survey.slopes[id]
+ const points=[p,...holes].flat().concat(ridges)
+ let sum=0
+ for(const face of faces){
+  const loop=face.map(i=>new T.Vector2(points[i][0],-points[i][1]))
+  let surface=0
+  for(const tri of T.ShapeUtils.triangulateShape(loop,[])){
+   const size=T.ShapeUtils.area(tri.map(i=>loop[i]))
+   check(size>0,'Invalid roof triangle '+id)
+   surface+=size
+  }
+  check(Math.abs(surface-Math.abs(T.ShapeUtils.area(loop)))<.001,'Overlapping slope '+id)
+  sum+=surface
+ }
+ check(Math.abs(sum-area(p)+holes.reduce((n,h)=>n+area(h),0))<.01,'Incomplete roof '+id)
 }
 // Use an occupancy grid with the goose radius included. A flood from the
 // Union must reach all destinations and all quest checkpoints.
@@ -157,6 +177,37 @@ function checkDroppings(){
  check(group.children[0]?.position.y<0,'Lake drop should splash at the water surface')
  drops.frame(pos,1400)
  check(!group.children.length,'Lake drop still floating')
+ pos.set(origin.x,19,origin.z)
+ let sound=0
+ const high=drops.add({...origin,y:19},0,()=>sound++)
+ const low=drops.add({...origin,y:4},0)
+ const replay=drops.add({...origin,y:19,age:440},440)
+ drops.frame(pos,560)
+ check(high.pile.position.y>17&&high.pile.position.y<19.5&&!high.stain.visible,'Incorrect airborne origin')
+ check(replay.pile.position.equals(high.pile.position),'Replayed airborne drop teleported')
+ check(!sound,'Sound before contact')
+ drops.frame(pos,1400)
+ check(low.stain.visible&&!high.stain.visible&&high.pile.position.y>8,'Fall time ignores height')
+ drops.frame(pos,2300)
+ check(high.stain.visible&&high.pile.scale.x>low.pile.scale.x&&high.pile.scale.y<low.pile.scale.y,'Height-independent splat')
+ check(high.bits.length>low.bits.length&&sound===1,'Burst or contact sound missing')
+ drops.frame(pos,2900)
+ const m=new T.Matrix4()
+ check(sound===1&&high.bits.every(({i})=>{
+  high.spray.getMatrixAt(i,m)
+  return m.elements[13]<.02
+ }),'Impact never settled')
+ drops.clear()
+ const lake=drops.add({...origin,x:242,z:-436,y:28},0)
+ pos.set(242,28,-436);drops.frame(pos,1600)
+ check(lake.pile.visible&&!lake.stain.visible&&lake.root.parent,'Lake drop disappeared in midair')
+ drops.frame(pos,2700)
+ check(lake.path.wet&&lake.stain.visible&&!lake.pile.visible,'High lake drop failed to splash')
+ const moving=drops.add({...origin,y:15,walk:1},0)
+ check(moving.root.position.z<origin.z-5,'Lost horizontal momentum')
+ const roof=drops.add({...origin,x:-1179.79,z:1220.85,y:26},0)
+ check(Math.abs(roof.root.position.y-19.97)<.12,'Fell through the office roof')
+ drops.clear()
 }
 function checkTraffic(){
  const sim=simulation(),traffic=createTraffic()
@@ -200,7 +251,9 @@ function checkDetails(){
   [-177,-170,profiles.bell[0]],[-171,-251,profiles.jarvis[0]],
   [-525,0,profiles.cooke[0]],[-497.5,0,profiles.cooke[3]],[-470,28,profiles.hochstetter[2]],
   [190,-137,profiles.arts[1]],[217,-140,profiles.arts[2]],
-  [305,15,profiles.arena[0]],[304,-80,profiles.arena[2]]
+  [305,15,profiles.arena[0]],[304,-80,profiles.arena[2]],
+  [-666.64,1238.26,28.31],[-1179.79,1221.53,19.97],[-983.85,-1045.7,8.54],
+  [199,560,9.22],[-334.557,394.055,8.76],[-325.522,380.754,7.42]
  ]
  for(const [x,z,h] of samples){
   ray.set(new T.Vector3(x,70,z),new T.Vector3(0,-1,0))
@@ -224,6 +277,7 @@ function verify(){
  check(quads.length===6&&data.towers.length===18,'Incomplete Ellicott')
  for(const [n,,bridge,p,id,holes=[]] of data.structures){
   checkShell(n||id,p,holes)
+  if(survey.slopes[id])checkPitched(id,p,holes)
   if(!bridge)continue
   // Cast upwards from the pedestrian level after static geometry batching.
   let x,z

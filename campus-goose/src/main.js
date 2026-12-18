@@ -222,13 +222,19 @@ games=createArcade({ui,metrics,network,pos,stations,place(p,seat){
 function drop(event,peer){
  const bird=peer||player
  bird.squat()
- ui.plop(hypot(event.x-pos.x,event.z-pos.z),!peer)
- droppings.add(event)
+ if(event.y>.25){
+  droppings.add(event,performance.now(),(point,wet,power)=>{
+   ui.plop(point.distanceTo(pos),!peer,wet?'SPLASH!':'SPLAT!',power)
+  })
+ }else{
+  ui.plop(hypot(event.x-pos.x,event.z-pos.z),!peer)
+  droppings.add(event)
+ }
 }
 function poop(){
  if(network?.multiplayer)return network.poop()
  quests.act('poop')
- drop({x:pos.x,z:pos.z,heading})
+ drop({x:pos.x,z:pos.z,heading,y:flight.height,walk})
  return true
 }
 function honk(){

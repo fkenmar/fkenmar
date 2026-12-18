@@ -12,6 +12,7 @@ src = Path(__file__).resolve().parents[1] / 'src'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('maps', type=Path)
 nodes, ways, relations, landmarks = read_osm(parser.parse_args().maps)
+amherst = json.loads((src / 'amherst.json').read_text())
 campus = json.loads((src / 'north.json').read_text())
 out = defaultdict(list)
 center = sh.box(-807, -1140, 766, 259)
@@ -19,7 +20,7 @@ extent = sh.box(-1810, -1670, 1440, 1340)
 
 
 def area(key):
-    return sh.union_all([sh.Polygon(p, holes).buffer(0) for p, *holes in campus[key]])
+    return sh.union_all([sh.Polygon(p, holes).buffer(0) for p, *holes in campus[key]+amherst[key]])
 
 
 roads = area('roads')
@@ -27,6 +28,8 @@ walks = area('paving')
 lots = area('lots')
 streets = []
 aisles = []
+outer = []
+arterial = []
 for points, tags in ways.values():
     kind = tags.get('highway')
     if not kind or len(points) < 2 or tags.get('tunnel') or tags.get('area') == 'yes':
@@ -35,7 +38,15 @@ for points, tags in ways.values():
     if tags.get('service') == 'parking_aisle':
         if center.covers(line):
             aisles.append(line)
-    elif kind in ('primary', 'secondary', 'tertiary', 'residential', 'service', 'unclassified'):
+        elif extent.intersects(line):
+            outer.append(line)
+    elif kind in ('motorway', 'trunk') or (kind in ('primary','secondary') and tags.get('oneway') == 'yes'):
+        # Draw lane dividers only on mapped one-way carriageways. Keep
+        # divided roads distinct from two-way streets and ramps.
+        count = int(tags.get('lanes', 3))
+        if 2 <= count <= 5:
+            arterial.append((line, count))
+    if kind in ('primary', 'secondary', 'tertiary', 'residential', 'service', 'unclassified') and tags.get('service') != 'parking_aisle':
         streets.append(line)
 
 # Preserve both surveyed rings of the UB Stadium track, with lane lines
@@ -96,27 +107,33 @@ for key, tags in landmarks.items():
             continue
         a = math.atan2(nearest.x-x, nearest.y-z)
         out['platforms'].append([x, z, round(a, 4), tags['name'], int(tags.get('shelter') == 'yes')])
-    if center.contains(pt):
-        if tags.get('amenity') == 'bicycle_parking':
-            out['racks'].append([x, z, int(tags.get('capacity', '6'))])
-        if tags.get('amenity') == 'recycling':
-            out['recycling'].append([x, z])
-        if tags.get('man_made') == 'flagpole':
-            out['flags'].append([x, z])
+    if tags.get('amenity') == 'bicycle_parking':
+        out['racks'].append([x, z, int(tags.get('capacity', '6'))])
+    if tags.get('amenity') == 'recycling':
+        out['recycling'].append([x, z])
+    if tags.get('man_made') == 'flagpole':
+        out['flags'].append([x, z])
 
 # Short breaks where walking routes meet the kerb. Do not run it through
 # parking areas, paths or across junctions.
-lane = roads.boundary.intersection(center).difference(lots.buffer(.5))
+for line, count in arterial:
+    for lane_id in range(1, count):
+        curve = line.offset_curve((lane_id-count/2)*3.6)
+        for segment in sh.get_parts(curve.intersection(extent.difference(center)).intersection(roads)):
+            if segment.length > 8:
+                out['dividers'].append([[round(x, 2), round(z, 2)] for x,z in segment.simplify(.25).coords])
+lane = roads.boundary.intersection(extent).difference(lots.buffer(.5))
 gaps = sh.union_all([walks.buffer(.4), sh.MultiPoint(crossings).buffer(6.5)])
 for part in sh.get_parts(lane.difference(gaps).simplify(.23)):
     if part.length > 4:
         out['kerbs'].append([[round(x, 2), round(z, 2)] for x, z in part.coords])
 
 # Reject stalls crossing mapped grass islands, sidewalks or turns in the road.
-usable = lots.difference(roads).difference(walks)
+structures = sh.union_all([sh.Polygon(row[3], row[5]).buffer(.55) for row in amherst['structures']])
+usable = lots.difference(roads).difference(walks).difference(structures)
 sh.prepare(usable)
 occupied = defaultdict(list)
-for aisle in aisles:
+for aisle in aisles + outer:
     for (x, z), (u, v) in zip(aisle.coords, list(aisle.coords)[1:]):
         length = math.hypot(u-x, v-z)
         if length < 13:

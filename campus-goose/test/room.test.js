@@ -187,6 +187,24 @@ test('droppings use accepted coordinates, respect mute/block and expire for new 
  assert.equal(newA.of('welcome')[0].cooldown,0)
 })
 
+test('flight drops take altitude and speed from accepted movement and replay midair',()=>{
+ const room=new Room()
+ const a=join(room,1),b=join(room,2)
+ const owner=a.player
+ room.receive(owner,{...move(owner),y:17,walk:1},100)
+ room.receive(owner,{type:'poop',y:27,walk:0},120)
+ const [drop]=b.of('poop')
+ assert.equal(drop.y,17)
+ assert.equal(drop.walk,1)
+ assert.deepEqual(a.of('poop'),[drop])
+ const late=join(room,3,820).of('welcome')[0].peers.find(q=>q.id===owner.id)
+ const {type,...origin}=drop
+ assert.deepEqual(late.piles,[{...origin,age:700}])
+ room.receive(owner,{type:'travel',index:2},930)
+ room.receive(owner,{type:'poop',y:27},4300)
+ assert.equal(b.of('poop')[1].y,undefined)
+})
+
 test('friends travel to Amherst, walk together and stay within the larger map',()=>{
  const room=new Room()
  const a=join(room,1),b=join(room,2)

@@ -114,6 +114,19 @@ try{
  await b.waitForTimeout(180)
  assert(b.events.some(e=>e.type==='honk'))
  assert(b.events.some(e=>e.type==='tick'&&e.changes[0].walk>.1))
+ await wait(a,()=>!document.querySelector('#poopKey').disabled)
+ await click(a,'#flyButton')
+ for(let i=0;i<5;i++){
+  await a.waitForTimeout(80)
+  await step(a)
+ }
+ await a.keyboard.press('p')
+ await a.waitForTimeout(300)
+ const airborne=p=>p.events.filter(e=>e.type==='poop'&&e.y>1)
+ assert.equal(airborne(a).length,1)
+ assert.deepEqual(airborne(b),airborne(a))
+ await step(a);await step(b)
+ console.log('Flying goose and mobile observer received the same airborne drop')
  await click(a,'#mapButton')
  await a.locator('#travel button').nth(9).evaluate(el=>el.click())
  await step(a)
@@ -138,8 +151,16 @@ try{
  await click(b,'.blocked button')
  await count(a,2);await count(b,2)
  await click(b,'#exitSocial')
+ // A sees the new peer as soon as the server admits B. B's welcome can
+ // still be in transit on its own socket at that point.
+ const welcome=b.waitForEvent('websocket').then(ws=>ws.waitForEvent('framereceived',{
+  predicate:e=>JSON.parse(e.payload).type==='welcome',
+  timeout:12000
+ }))
  await b.evaluate(()=>window.connection.close())
  await count(a,1);await count(a,2)
+ await welcome
+ await count(b,2)
  assert.equal(b.events.filter(e=>e.type==='welcome').length,2)
  assert.equal(await b.getAttribute('#voiceButton','data-mode'),'listen')
  // A new window with a same-origin opener inherits its tab key.

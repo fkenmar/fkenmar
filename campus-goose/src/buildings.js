@@ -1,3 +1,5 @@
+import survey from './amherst-roofs.json'
+import {pitchedRoof,roofPlant,rinkRoof} from './amherst-roofs'
 import passage from './passage.json'
 import profiles from './roof-profiles.json'
 import {membrane,unionRoof} from './roofs'
@@ -12,6 +14,9 @@ import {data,structures,footprint,barrier,bounds,inside} from './land'
 
 const white=0xeeeae0,teal=0x376574,brick=0x904f39,glass=0x345666,dark=0x283842
 const styles={
+ clapboard:['#ddd1b9',.36,.51],sage:['#a6b2a4',.36,.51],bluegray:['#a3afbd',.4,.51],
+ russet:['#a3634a',.4,.53],buff:['#c7ac85',.44,.51],ribbon:['#c8bda9',.96,.58],
+ metal:['#c3c7c5',0,0],
  brick:['#94583e',.5,.43],enamel:['#e6e4df',0,0],dorm:['#a86a46',.48,.53],
  gray:['#8b776d',.49,.52],limestone:['#dbd8c9',.86,.32],ochre:['#bd764c',.55,.51],
  sandstone:['#b69a73',.52,.52],lobby:['#26404a',.98,.64],warm:['#b2623f',.58,.49],plain:['#8c5241',0,0],patina:['#89af9f',0,0],tan:['#be9e7a',.34,.44],rust:['#ac7355',1,.46],
@@ -39,6 +44,27 @@ function cladding(key){
    c.fillRect(x+1,y+1,31,31)
   }
   if(key==='knox')for(let x=0;x<w;x+=4){c.fillStyle='#3f302c44';c.fillRect(x,0,1.8,h)}
+  if(key==='metal'){
+   for(let j=0;j<w;j+=24){
+    c.fillStyle='#c4c8c8';c.fillRect(j,0,24,h)
+    c.fillStyle='#989ea1';c.fillRect(j,0,4,h)
+    c.fillStyle='#d9dddd';c.fillRect(j+4,0,3,h)
+   }
+  }
+  const siding=['clapboard','bluegray','sage'].includes(key)
+  const sash=siding||key==='russet'||key==='buff'
+  if(siding||key==='ribbon'){
+   c.fillStyle=base;c.fillRect(0,0,w,h)
+   const step=siding?19.2:96
+   for(let y=0;y<h;y+=step){
+    c.fillStyle='#17282847';c.fillRect(0,y,w,2.4)
+    c.fillStyle='#ffffff4a';c.fillRect(0,y+3,w,1.8)
+   }
+  }
+  if(key==='ribbon'){
+   c.fillStyle='#243948';c.fillRect(0,64,w,246)
+   c.fillStyle='#ddd1be';c.fillRect(0,315,w,12)
+  }
   if(!width)return
   for(let i=0;i<2;i++){
    const a=w/2*width,b=h*height,x=w*(i+.5)/2-a/2,y=h*.49-b/2
@@ -61,6 +87,21 @@ function cladding(key){
     c.strokeStyle='#c2ad93';c.lineWidth=3;c.strokeRect(x-1,y-1,a+2,b+2)
    }
    if(key==='steel'||key==='glass'||key==='house'||key==='plaza'||key==='lobby'){c.fillStyle='#243641';c.fillRect(x,y+b*.29,a,6)}
+   if(sash){
+    if(siding){
+     for(const u of [x-43,x+a+12]){
+      c.fillStyle=key==='clapboard'?'#3c4b42':'#323d4f';c.fillRect(u,y-5,32,b+11)
+      for(let j=6;j<b-2;j+=7){c.fillStyle='#15142554';c.fillRect(u+4,y+j,24,2)}
+     }
+    }
+    c.fillStyle='#1826327a';c.fillRect(x,y,a,19)
+    c.fillStyle='#fff5e4';c.fillRect(x,y+b*.49,a,6)
+    c.fillStyle='#f5ead7';c.fillRect(x+a*.5-2,y,4,b)
+    c.strokeStyle='#eee6d7';c.lineWidth=8;c.strokeRect(x-1,y-2,a+2,b+4)
+    c.fillStyle='#50352259';c.fillRect(x-13,y+b+8,a+27,7)
+    c.fillStyle='#fcf2dd';c.fillRect(x-12,y+b+4,a+24,6)
+    c.fillStyle='#e4d6bd';c.fillRect(x-9,y-11,a+18,6)
+   }
    c.fillStyle='#dfdbca';c.fillRect(x-2,y+b,a+4,4)
   }
  },true)
@@ -91,11 +132,11 @@ function solid(g,c,x,y,z,w,h,d){
 function bays(type,w){
  return Math.max(1,Math.round(w/({concrete:3,glass:2.5,steel:2.6,lobby:2.5,knox:4,dorm:3.15}[type]||3.52)))
 }
-function shell(p,h,key,levels=1,base=0,custom,holes=[]){
+function shell(p,h,key,levels=1,base=0,custom,holes=[],openTop=false){
  // Register each volume at its real base and roof, including stepped roofs
  // and penthouses. Camera and flight collisions follow the rendered mesh.
  footprint(p,base+h,base,holes)
- mesh(world,cap(p,holes),key==='plaza'||key==='patina'?0x73a39b:membrane,0,base+h,0)
+ if(!openTop)mesh(world,cap(p,holes),key==='plaza'||key==='patina'?0x73a39b:membrane,0,base+h,0)
  if(base)mesh(world,cap(p,holes,true),0xa8a196,0,base,0)
  const faces=sides(p,holes,h,base,levels,(i,a,b,w,j)=>custom?.(i,a,b,w,j)??key,
   (type,w)=>styles[type][1]===0?w/8:bays(type,w)*.5)
@@ -840,13 +881,18 @@ const storefronts={
  '236504981':[[1,0,17,'Center for Tomorrow',0x174387]]
 }
 function neighborhood(p,holes,id,kind,levels,measured){
- const home=['house','residential','detached','apartments'].includes(kind)
- const shop=['restaurant','retail','commercial'].includes(kind)
+ const slope=survey.slopes[id],tiers=survey.steps[id],units=survey.plant[id]
+ const rink=id==='97047590'
+ const home=['house','residential','detached','apartments'].includes(kind)||kind==='yes'&&slope
+ const shop=['restaurant','retail'].includes(kind)
  const utility=['shed','garage','garages','warehouse','industrial','service'].includes(kind)
- const signs=storefronts[id]
- const hotel=kind==='hotel'
- const floors=levels||(shop||utility||signs?1:measured?Math.max(1,Math.round(measured/3.45)):hotel?4:2)
- const h=measured||(kind==='school'?6.6:utility?3.5:shop?5.4:floors*3.5)
+ const signs=storefronts[id],hotel=kind==='hotel'
+ const office=kind==='office'||kind==='commercial'&&levels>1
+ // The 2019 returns here precede the current apartment buildings.
+ const newer=id.startsWith('10954811')
+ const roof=rink?7.55:newer?15:slope?.[0]??tiers?.[0]??survey.flat[id]??measured
+ const floors=tiers?1:levels||(shop||utility||signs?1:roof?Math.max(1,Math.round(roof/3.35)):hotel?4:2)
+ const h=roof||(kind==='school'?6.6:utility?3.5:shop?5.4:floors*3.5)
  const {x,z,w,d,a,area}=axis(p)
  if(kind==='roof'){
   const base=Math.max(h-.55,3.6)
@@ -858,23 +904,63 @@ function neighborhood(p,holes,id,kind,levels,measured){
   return
  }
  const variation=Number(id)%3
- const style=utility?'pale':home?['house','tan','dorm'][variation]:hotel?'sandstone':
-  kind==='office'?'steel':shop?'plaza':kind==='school'?'brick':['gray','ochre','concrete'][variation]
+ const smallHome=home&&area<380
+ const style=utility?'metal':smallHome?['clapboard','sage','bluegray'][variation]:
+  home?['russet','buff','house'][variation]:hotel?'sandstone':
+  office?'ribbon':shop?'plaza':kind==='school'?'brick':rink?'metal':['gray','ochre','concrete'][variation]
  const roofRise=Math.min(h*.27,d*.23,3.4)
- const gable=home&&d<19&&w<48&&!holes.length&&Math.abs(T.ShapeUtils.area(p.map(([x,y])=>({x,y}))))>area*.92
+ const gable=!slope&&!tiers&&home&&d<19&&w<48&&!holes.length&&Math.abs(T.ShapeUtils.area(p.map(([x,y])=>({x,y}))))>area*.92
  const eave=gable?h-roofRise*.65:h
  if(signs&&floors>1){
   shell(p,4.6,'plain')
   shell(p,h-4.6,'warm',floors-1,4.6,(i,a,b,w)=>w<1.6?'pale':w<10?'sandstone':undefined)
  }else{
-  shell(p,eave,style,floors,0,(i,a,b,w)=>w<2.5?'pale':signs?.some(row=>row[0]===i)?'plain':undefined,holes)
+  shell(p,eave,style,floors,0,(i,a,b,w)=>w<2.5?'pale':signs?.some(row=>row[0]===i)?'plain':undefined,holes,!!slope)
  }
- if(gable){
+ if(slope)pitchedRoof(p,holes,slope,variation)
+ else if(gable){
   const g=group(world,x,eave-.03,z);g.rotation.y=a
   pitched(g,w+.2,d+.12,roofRise,0xc59f7b)
   footprint(p,eave+roofRise,eave)
- }else if(signs||hotel||h>=12){
-  trim(p,h,0xede4d4)
+ }else if(rink)rinkRoof(p)
+ if(tiers){
+  let base=h,previous=h
+  for(const [top,wing,courts] of tiers[1]){
+   if(top>previous){base=previous;previous=top}
+   const height=top-base
+   const material=height<2.4?'metal':hotel?'buff':office?'ribbon':kind==='school'?'plain':home?'russet':'pale'
+   shell(wing,height+.025,material,Math.max(1,Math.round(height/3.45)),base-.025,
+    (i,a,b,w)=>w<2?'pale':undefined,courts)
+   trim(wing,top,0xe9e3d6,base,false)
+  }
+ }
+ if(units)roofPlant(units,h,a)
+ // Raised fascias, cornices and floor bands make the actual setbacks
+ // readable at walking height as well as from above.
+ for(let i=0;i<p.length;i++){
+  const {w:width}=edge(p,i)
+  if(width<.38)continue
+  const face=facade(p,i),pitch=slope||gable
+  box(face,pitch?0xf3ecdc:0xd4d2c7,0,eave-.05,0,width+.1,.23,pitch?.52:.34)
+  if(width<2.5)continue
+  box(face,0x80766b,0,.19,0,width+.04,.38,.135)
+  if(pitch){
+   box(face,0x554b45,0,eave-.21,.045,width,.11,.3)
+   if(width>5)box(face,0xe4decc,width/2-.09,eave/2,.06,.135,eave,.135)
+  }else if(!utility){
+   box(face,0x554e47,0,eave-.3,.07,width,.16,.21)
+   if(office||hotel||floors>2)for(let j=1;j<floors;j++){
+    const y=signs?4.6+(j-1)*(h-4.6)/(floors-1):j*h/floors
+    box(face,0xe7dfcf,0,y,.06,width,.18,.25)
+   }
+   if(office||shop||signs&&floors>1){
+    const n=Math.max(1,Math.round(width/7.1))
+    const base=signs?Math.min(4.62,h):0
+    if(h-base>.5)for(let j=0;j<=n;j++){
+     box(face,0xd6c8ad,width*(j/n-.5),(h+base)/2,.085,.3,h-base,.28)
+    }
+   }
+  }
  }
  if(!signs)return
  // Set the base behind the shop windows back visually with a dark band,

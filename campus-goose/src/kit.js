@@ -36,6 +36,14 @@ const plane=new T.PlaneGeometry()
 export function panel(g,c,x,y,z,w,h,turn=0){
  const m=mesh(g,plane,c,x,y,z,w,h,1);m.rotation.y=turn;m.receiveShadow=false;return m
 }
+// The road surface uses a depth offset over grass. Keep painted lines
+// in front of it even at grazing angles when flying.
+const stripe=new T.PlaneGeometry().rotateX(-Math.PI/2)
+export const whitePaint=new T.MeshLambertMaterial({color:0xf1eddc,polygonOffset:true,polygonOffsetFactor:-2.3})
+const yellowPaint=new T.MeshLambertMaterial({color:0xedd481,polygonOffset:true,polygonOffsetFactor:-2.3})
+export function marking(g,x,y,z,w,d,a=0,yellow=false){
+ mesh(g,stripe,yellow?yellowPaint:whitePaint,x,y,z,w,1,d).rotation.y=a
+}
 const shade=canvasMat(64,64,ctx=>{
  const gr=ctx.createRadialGradient(32,32,0,32,32,32)
  gr.addColorStop(0,'#210f21a0');gr.addColorStop(.48,'#35192867');gr.addColorStop(1,'#36223600')
@@ -57,7 +65,7 @@ export function batch(root,stat=false){
   // Classifying them by object origin groups every roof on campus together.
   if(!geo.boundingSphere)geo.computeBoundingSphere()
   const [x,y,z]=v.copy(geo.boundingSphere.center).applyMatrix4(m).toArray()
-  const texture=o.material.map?o.material:null
+  const texture=o.material.map||o.material.polygonOffset?o.material:null
   const small=stat&&!texture&&y<.63&&Math.max(o.scale.x,o.scale.y,o.scale.z)<=1.01
   const size=texture?120:48
   const key=stat?[Math.floor(x/size),Math.floor(z/size),small,texture?.id].join('|'):0
@@ -91,7 +99,7 @@ export function batch(root,stat=false){
   for(const [key,data] of [['position',p],['normal',n]])geo.setAttribute(key,new T.Float32BufferAttribute(data,3))
   geo.setAttribute(texture?'uv':'color',new T.Float32BufferAttribute(c,texture?2:3))
   geo.setIndex(i)
-  const o=mesh(root,geo,texture||mat);o.castShadow=stat&&!small
+  const o=mesh(root,geo,texture||mat);o.castShadow=stat&&!small&&!texture?.polygonOffset
   if(small){geo.computeBoundingSphere();details.push(o)}
  }
 }

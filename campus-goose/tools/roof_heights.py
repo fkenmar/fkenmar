@@ -27,7 +27,7 @@ SELECTED = {
 }
 
 
-def tiles(cache, window=(X-690, Y-110, X+476, Y+474), max_depth=math.inf):
+def tiles(cache, window=(X-690, Y-110, X+476, Y+474), max_depth=math.inf, relevant=None):
     west, south, east, north = window
     def fetch(path):
         target = cache / path.split("/")[-1]
@@ -49,7 +49,7 @@ def tiles(cache, window=(X-690, Y-110, X+476, Y+474), max_depth=math.inf):
                 continue
             if count == -1:
                 yield from visit(key)
-            elif depth >= 5:  # Skip the sparse regional overview tiles.
+            elif depth >= 5 and (relevant is None or relevant(depth, x, y, size)):
                 yield fetch(f"ept-data/{key}.laz")
 
     yield from visit("0-0-0-0")

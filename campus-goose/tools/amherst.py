@@ -250,6 +250,11 @@ def average(values):
 
 ids = (count(ground) >= 3) & (n >= 6) & (average(h*h)-average(h)**2 > 2.25)
 trees = sh.points(average(x)[ids], average(z)[ids])
+# An upper return from each uneven cluster estimates the crown. Limit
+# its height to a plausible range where branches overlap in the cell.
+peak = np.zeros(size)
+np.maximum.at(peak, cell[high], h[high]-low[cell[high]])
+heights = np.minimum(peak, average(h)-low+5)[ids]
 clear = sh.union_all([outside.boundary.buffer(8), merged['roads'], merged['paving'],
                       merged['lots'], merged['woods'], original('woods'), original('lake'),
                       *[sh.Polygon(p, holes) for p, *holes in output['lake']],
@@ -258,9 +263,10 @@ clear = sh.union_all([outside.boundary.buffer(8), merged['roads'], merged['pavin
 clear = clear.buffer(3)
 near = sh.STRtree(sh.points(old['trees']+output['trees']))
 sh.prepare(clear)
-for pt in trees[sh.contains(outside, trees) & ~sh.contains(clear, trees)]:
+keep = sh.contains(outside, trees) & ~sh.contains(clear, trees)
+for pt, height in zip(trees[keep], heights[keep]):
     if not len(near.query(pt, predicate='dwithin', distance=9)):
-        output['stands'].append((round(pt.x, 1), round(pt.y, 1)))
+        output['stands'].append((round(pt.x, 1), round(pt.y, 1), round(float(height), 1)))
 
 output['credit'] = old['credit'] + ' · Roof estimates from USGS 3DEP, NY_3County_2019'
 print({k: len(v) for k, v in output.items()})

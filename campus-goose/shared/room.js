@@ -7,7 +7,7 @@ import {limits,stops,arrival} from '../src/spots.js'
 const closeBy=(a,b)=>spatialDistance(a,b)<=radius
 const state=p=>({id:p.id,x:p.x,z:p.z,heading:p.heading,walk:p.walk,y:p.y})
 function describe(p,viewer,now){
- // Replay only settled droppings when another goose enters the room.
+ // Replay at the original age, including a drop still in flight.
  const piles=viewer.muted.has(p.id)?[]:p.piles.filter(d=>now-d.time<droppingLifetimeMs)
   .map(({time,...d})=>({...d,age:now-time}))
  return {...state(p),name:p.name,look:p.look,cargo:cargo(p.wallet?.active),piles,...(p.founder?{founder:true}:{})}
@@ -292,6 +292,7 @@ export class CampusRoom {
     // The room chooses the origin and direction using the accepted player state.
     this.quest(p,'poop',null,now)
     const drop={id:p.id,x:p.x,z:p.z,heading:p.heading}
+    if(p.y>0)Object.assign(drop,{y:p.y,walk:p.walk})
     p.piles=p.piles.filter(d=>now-d.time<droppingLifetimeMs)
     p.piles.push({...drop,time:now})
     for(const q of this.players.values()){

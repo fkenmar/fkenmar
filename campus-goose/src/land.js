@@ -1,6 +1,6 @@
 import {jobs} from '../shared/jobs.js'
 import passage from './passage.json'
-import {T,scene,world,box,mesh,group,ball,canvasMat,rand,sin,cos,TAU,clamp,hypot} from './kit'
+import {T,scene,world,box,mesh,group,ball,canvasMat,rand,sin,cos,TAU,clamp,hypot,marking} from './kit'
 import {groundLight} from './ground-light'
 import {bays} from './streetscape.json'
 import north from './north.json'
@@ -60,7 +60,7 @@ function register(b){
  }
 }
 export function barrier(x,z,w,d,h=6){register({x,z,w,d,h,base:0})}
-export function footprint(p,h,base=0,holes=[]){register({...bounds(p),p,h,base,holes})}
+export function footprint(p,h,base=0,holes=[],top){register({...bounds(p),p,h,base,holes,top})}
 export function inside(x,z,p){
  let hit=false
  for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -90,6 +90,7 @@ export function blocked(x,z,y=0,pad=.62,obstacles=walls){
  }
  for(const b of obstacles){
   if(Math.abs(x-b.x)>b.w*.5+pad||Math.abs(z-b.z)>b.d*.5+pad||y>b.h+pad||y+pad<b.base)continue
+  if(b.top&&y>b.top(x,z,pad)+pad)continue
   if(b.holes?.some(loop=>inside(x,z,loop)&&edgeDist(x,z,loop)>pad))continue
   if(!b.p||inside(x,z,b.p)||edgeDist(x,z,b.p)<pad)return true
  }
@@ -220,7 +221,7 @@ export function terrain(){
  }
  for(const line of data.lines)for(let i=1;i<line.length;i++){
   const [x,z]=line[i-1],[u,v]=line[i]
-  box(world,0xedd481,(x+u)/2,.019,(z+v)/2,.115,.006,hypot(u-x,v-z)).rotation.y=Math.atan2(u-x,v-z)
+  marking(world,(x+u)/2,.019,(z+v)/2,.145,hypot(u-x,v-z),Math.atan2(u-x,v-z),true)
  }
  // Sidewalk edges, paving around the entrance and the Commons courtyard
  const walk=tile('paving',5.8,'#d8ccba')

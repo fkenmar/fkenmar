@@ -10,10 +10,16 @@ const foliage=[
  [0x375d37,0x4c7134,0x628438,0x7b9b43]
 ]
 const bark=0x614332
+const crown=new T.IcosahedronGeometry(1)
 function prototype(k,far){
  const g=new T.Group(),c=foliage[k]
- tube(g,bark,0,2.51,0,.27,5.04,.13,7)
- if(far)ball(g,c[2],0,6.61,0,3.35,3.77,3.55)
+ tube(g,bark,0,2.51,0,.27,5.04,.13,far?5:7)
+ if(far){
+  // Give the horizon the same layered crowns as the nearby foliage.
+  mesh(g,crown,c[1],-1.1,5.92,.5,3.06,2.8,3.44)
+  mesh(g,crown,c[2],1.34,6.41,-.42,2.97,2.89,3.37)
+  mesh(g,crown,c[3],-.21,8.28,-.08,2.74,2.22,2.64)
+ }
  else{
   for(let i=0;i<9;i++){
    const a=i*2.4,u=cos(a),v=sin(a),h=rand(4.5,5.91)+i*.24
@@ -72,11 +78,13 @@ export function garden(){
   }
  }
  // High, irregular LiDAR returns outside the surveyed tree rows.
- for(const [x,z] of data.stands){
-  const s=.85+.43*cos(z*.87+x),k=Math.floor(Math.abs(x*3))%foliage.length
-  dummy.position.set(x,0,z);dummy.scale.set(s*1.4,s*1.18,s*1.4);dummy.updateMatrix()
+ for(const [x,z,height] of data.stands){
+  const s=Math.min(1.8,height/11)*(.91+.15*cos(z*.87+x))
+  const k=Math.floor(Math.abs(x*3))%foliage.length
+  dummy.position.set(x,0,z);dummy.rotation.y=x+z
+  dummy.scale.set(s,height/10.46,s);dummy.updateMatrix()
   props.push({x,z,s,k,matrix:dummy.matrix.clone()})
-  barrier(x,z,.52*s,.52*s,s*5.3)
+  barrier(x,z,.46*s,.46*s,height*.45)
  }
  const counts=foliage.map((_,i)=>props.filter(p=>p.k===i).length)
  const sets=foliage.map((_,i)=>[false,true].map(far=>{
