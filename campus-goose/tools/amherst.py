@@ -6,7 +6,7 @@ from collections import defaultdict
 import json
 import math
 from pathlib import Path
-import xml.etree.ElementTree as et
+from osm import read_osm
 
 import numpy as np
 import shapely as sh
@@ -24,24 +24,7 @@ seen = {s[4] for s in old['structures']}
 output = defaultdict(list)
 
 
-def tags(item):
-    return {t.get('k'): t.get('v') for t in item.findall('tag')}
-
-
-nodes, ways, rels, landmarks = {}, {}, {}, {}
-for region in ['northwest', 'northeast', 'southwest', 'southeast']:
-    osm = et.parse(args.maps / (region + '.osm'))
-    for node in osm.findall('node'):
-        key = node.get('id')
-        nodes[key] = (round((float(node.get('lon'))+78.785)*81540, 2),
-                      round((43-float(node.get('lat')))*111090, 2))
-        if node.find('tag') is not None:
-            landmarks[key] = tags(node)
-    for w in osm.findall('way'):
-        ways[w.get('id')] = ([nodes[n.get('ref')] for n in w.findall('nd')], tags(w))
-    for rel in osm.findall('relation'):
-        rels[rel.get('id')] = (tags(rel), [(n.get('ref'), n.get('role'))
-                               for n in rel.findall('member') if n.get('type') == 'way'])
+nodes, ways, rels, landmarks = read_osm(args.maps)
 
 
 def polygons(g, tolerance=.18, minimum=1):

@@ -1,4 +1,6 @@
 import {T,scene,world,box,mesh,group,ball,canvasMat,rand,sin,cos,TAU,clamp,hypot} from './kit'
+import {groundLight} from './ground-light'
+import {bays} from './streetscape.json'
 import north from './north.json'
 import amherst from './amherst.json'
 export const data={...north,parking:amherst.parking,stands:amherst.stands,fields:amherst.fields,golf:amherst.golf}
@@ -34,7 +36,7 @@ export const places=[
  ['Flint Village',-355,316],['Hadley Village',-859,154],['Flickinger Court',-1284,-598],
  ['Crofts Hall',-836,556],['Center for Tomorrow',-644,871],['Creekside Village',-517,-1221],
  ['Air Buffalo',-1170,409],['Alix Rice Peace Park',216,429],['Audubon Golf Course',1130,635],
- ['Ellicott Creek Trailway',1185,44],['Buffalo Marriott',-646,1270]
+ ['Ellicott Creek Trailway',1185,44],['Buffalo Marriott',-646,1270],['UB Buffalo',167.43,-5.52]
 ]
 export const feathers=[[-44,-154.65],[111,-174],[283,-314],[156,-45],[-172,-83],[-368,-47],[-213,-194],[7,-218],[191,-273],[-187,-352],[224,-9],[-29,-82]]
 export function bounds(p){
@@ -114,6 +116,12 @@ function tile(kind,width,base){
     c.strokeStyle='#ffffef49';c.lineWidth=.45;c.strokeRect(i*128+1,j*128+1,126,126)
    }
   }
+  if(kind==='roads'||kind==='lots'){
+   for(let i=0;i<6;i++){
+    c.fillStyle='rgba(47,44,40,.03)'
+    c.fillRect(0,i*86,512,18+i*7)
+   }
+  }
   const lawn=kind==='grass'
   for(let i=0;i<34000;i++){
    c.fillStyle=i%2?'rgba(255,244,211,'+(lawn?.13:.107)+')':'rgba(36,25,14,.095)'
@@ -159,7 +167,19 @@ export function terrain(){
    ball(g,cloud,j*6,r*.29,rand(-1,1),r*1.6,r*.92,r,0)
   }
  }
- const lawn=tile('grass',9,'#8da950')
+ const ao=groundLight(structures,data.trees,data.stands,bays)
+ const lawn=tile('grass',10.8,'#80a25b')
+ lawn.aoMap=ao
+ // Broad changes in lawn colour stop the small grass tile repeating at altitude.
+ lawn.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   #include <map_fragment>
+   vec2 lawnUV = vMapUv;
+   float hue = sin(lawnUV.y*.97 + sin(lawnUV.x*.8))*cos(.6*lawnUV.x-lawnUV.y*.7);
+   float mow = smoothstep(-.3,.3,sin(lawnUV.y*6.283));
+   diffuseColor.rgb *= vec3(.97,1.,.93)+hue*vec3(.155,.093,.038)+mow*.054;
+  `)
+ }
  const [left,top,right,bottom]=limits
  surface([[[left-900,top-900],[right+900,top-900],[right+900,bottom+900],[left-900,bottom+900]],...data.lake.map(l=>l[0])],lawn,0)
  const water=new T.ShaderMaterial({uniforms:{time},vertexShader:`
@@ -188,8 +208,9 @@ export function terrain(){
    const side=bank.groups[1];bank.setDrawRange(side.start,side.count);o.material.side=T.DoubleSide
   }
  }
- const mats={lots:tile('lots',6,'#868688'),roads:tile('roads',5,'#696b70'),paving:tile('paving',7.6,'#d4c9b8')}
+ const mats={lots:tile('lots',6,'#868688'),roads:tile('roads',5,'#626569'),paving:tile('paving',7.6,'#d2c9bb')}
  for(const [k,y] of [['lots',.006],['roads',.014],['paving',.022]]){
+  mats[k].aoMap=ao
   mats[k].polygonOffset=true;mats[k].polygonOffsetFactor=k==='paving'?-3:k==='roads'?-2:-1
   for(const p of data[k])surface(p,mats[k],y)
  }
@@ -197,17 +218,10 @@ export function terrain(){
   const [x,z]=line[i-1],[u,v]=line[i]
   box(world,0xedd481,(x+u)/2,.019,(z+v)/2,.115,.006,hypot(u-x,v-z)).rotation.y=Math.atan2(u-x,v-z)
  }
- for(const [x,z,a] of [[-54,-172,-.73],[-32,-82,0],[-32,-43,0],[-32,13,0],[-89,-194,1.55]]){
-  const g=group(world,x,.023,z);g.rotation.y=-a
-  for(let i=-5;i<=5;i++)box(g,0xf0ebdb,i*.86,0,0,.43,.006,3.5)
- }
  // Sidewalk edges, paving around the entrance and the Commons courtyard
  const walk=tile('paving',5.8,'#d8ccba')
+ walk.aoMap=ao
  walk.polygonOffset=true;walk.polygonOffsetFactor=-3
  for(const p of [[[-3,-254],[14,-254],[14,-204],[-3,-204]],[[-49,-163],[-44,-154.65],[-66,-144],[-71,-149]]])surface([p],walk,.023)
- for(const [a,b,x,z] of [[-58,-169,-47,-159],[-47,-159,-40,-148],[-40,-148,-37,-136],[-37,-136,-37,-88],[-26,-134,-26,-93],[-27,-134,-30,-147],[-30,-147,-36,-158],[-36,-158,-48,-171]]){
-  const u=x-a,v=z-b
-  box(world,0xbebcb1,a+u/2,.051,b+v/2,.28,.115,hypot(u,v)).rotation.y=Math.atan2(u,v)
- }
  return {sky,clouds}
 }

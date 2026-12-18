@@ -67,8 +67,8 @@ canvas.addEventListener('webglcontextrestored',()=>{
 })
 scene.background=new T.Color(0xa3e0ff)
 scene.fog=new T.FogExp2(0xd3e6f4,.00235)
-scene.add(new T.HemisphereLight(0xfff9fc,0xf4e5db,2.04))
-const sun=new T.DirectionalLight(0xfff1d7,2.18)
+scene.add(new T.HemisphereLight(0xf2f7ff,0xe0d6c6,1.92))
+const sun=new T.DirectionalLight(0xffedd1,2.38)
 sun.position.set(53,71,33);scene.add(sun,sun.target)
 sun.castShadow=true
 sun.shadow.mapSize.set(2048,2048)
@@ -123,6 +123,15 @@ function reset(index=0){
 }
 reset()
 const browserGame=window.localPlaytest||['http:','https:'].includes(location.protocol)
+function showDetails(){
+ // Cull by the nearest point of the batch, so low parts of bicycles and
+ // benches stay attached as the camera crosses between chunks.
+ for(const o of details){
+  const b=o.boundingSphere||o.geometry.boundingSphere
+  const range=o.isInstancedMesh?(lowRes?190:365):(lowRes?29:54)
+  o.visible=b.center.distanceToSquared(pos)<(range+b.radius)**2
+ }
+}
 function outfit(message='',editing=false){
  if(!editing){
   games?.close()
@@ -131,7 +140,7 @@ function outfit(message='',editing=false){
  }
  stations.hide()
  falling(0,pos)
- for(const o of details)o.visible=o.geometry.boundingSphere.center.distanceToSquared(pos)<1040
+ showDetails()
  ui.dismiss()
  player.root.visible=cast.visible=false
  for(const g of flock)g.root.visible=false
@@ -259,7 +268,7 @@ function update(dt){
   if(p.distanceToSquared(pos)<1200)g.pose(t+i,.36,clamp(-edge*1.41,0,1),g.response<.38?clamp(g.response*6,0,1):0,dt)
  }
  falling(t,pos)
- for(const o of details)o.visible=o.geometry.boundingSphere.center.distanceToSquared(pos)<(lowRes?520:1040)
+ showDetails()
  const lead=games.playing?2:0
  const focus=new T.Vector3(pos.x-sin(yaw)*lead,pos.y+1.29-water*.32,pos.z-cos(yaw)*lead)
  const skyView=clamp(altitude/4,0,1)

@@ -130,11 +130,21 @@ To regenerate, put the following four OpenStreetMap XML extracts in the same dir
 | southwest.osm | [−78.808, 42.984 to −78.785, 43.000](https://api.openstreetmap.org/api/0.6/map?bbox=-78.808,42.984,-78.785,43.000) |
 | southeast.osm | [−78.785, 42.984 to −78.766, 43.000](https://api.openstreetmap.org/api/0.6/map?bbox=-78.785,42.984,-78.766,43.000) |
 
+### Streets and landmarks
+
+The [streetscape data](src/streetscape.json) is © OpenStreetMap contributors, available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Regenerate it with `python3 tools/streetscape.py /path/to/extracts` using the four files above and the matching `src/north.json`. It includes marked crossings, flagged bus shelters, bike parking, flagpoles, the running track rings and the Agrusa Hall construction boundary. The construction site is clipped to leave room at Lee Loop. Kerbs and parking rows are derived from the mapped surfaces and aisles. Stall spacing, occupancy, temporary screening, building materials, buses, bikes, signs and plantings are illustrative. The vehicles are parked.
+
+The buffalo and UB hedge sit on a raised bed inside the circular path south of the Center for the Arts. The stadium's south terraces follow the five segments of the mapped stand. Their individual heights, the eight running lanes and the field markings are approximations. The rest of the walking surface remains level. Transparent labels and the overhead map do not add building entrances.
+
 ### Roof heights from LiDAR
 
 The [USGS 3DEP New York Three County 2019 point cloud](https://usgs-lidar-public.s3.amazonaws.com/NY_3County_2019/ept.json) provides estimates for nine main roofs. The [measurements in meters](src/roof-heights.json) drive the wall heights and collision geometry for Alfiero, Baird, Bell, Bonner, Furnas, Jarvis, Ketter, Slee and Talbert. A roof measurement is the median elevation within a two-meter inset of its footprint minus the median ground elevation within ten meters outside. The script checks sample counts and requires a majority of returns near a common roof level.
 
 To reproduce the estimates, install `numpy`, `laspy[lazrs]` and `shapely>=2`, then run `python3 tools/roof_heights.py /tmp/ub-lidar`. The first run downloads the selected tiles. The game ships only the resulting heights. The survey predates recent construction. Complex roof setbacks, materials, windows and entrances still require independent references.
+
+A second pass uses [35 measurements across 17 buildings](src/roof-profiles.json), including the raised core between Cooke and Hochstetter. Run `python3 tools/roof_profiles.py /tmp/ub-lidar` with the same dependencies and cache. Each measurement takes the median of a hand-selected roof patch relative to ground returns on the same part of campus. The script rejects sparse or inconsistent samples. The Union roof follows the curved façade with a swept cross section. Terraces at Capen and the stage volumes at the Center for the Arts use distinct elevations. Roof edges, vents, roof pitches and setbacks are modeled interpretations of the samples. The survey does not establish the current appearance of every building.
+
+Run `node geometry.mjs` to compare rendered roof heights with collision boundaries, check the transit and stadium geometry, and verify walking routes and arrival points after a map change.
 
 ## Exterior doors
 
@@ -161,6 +171,7 @@ These photographs informed the original geometry and material designs. They are 
 - [Baldy Hall](https://www.buffalo.edu/content/dam/www/facilities/Buildingphotos/baldy/3X5A4823.jpg)
 - [Capen Hall](https://photos.smugmug.com/Years/2023/230343-Campus-Views-Drone-Aerial-North-Campus/i-4XHh7Gx/0/33fe5b8b/XL/PANO_0001-Pano.1-XL.jpg)
 - [Furnas Hall](https://www.buffalo.edu/content/dam/www/facilities/Buildingphotos/furnas/1524579163465.png)
+- [UB buffalo and topiary opposite the Center for the Arts](https://bnmc.org/wp-content/uploads/2022/01/university-at-buffalo-938x625.jpg)
 - [Arena](https://ubbulls.com/common/controls/image_handler.aspx?thumb_id=0&image_path=/images/2019/6/28/alumniarena.jpg)
 - [Ellicott Complex from above](https://adflegal.org/wp-content/uploads/2025/10/university-at-buffalo-aerial-shot-1.jpg)
 - [Ellicott entrance](https://ed.buffalo.edu/content/shared/university/news/ub-reporter-articles/stories/2023/03/ellicott-front-door/_jcr_content/teaser.img.512.auto.jpg/1680030581772.jpg)

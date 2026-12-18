@@ -9,6 +9,8 @@ import {arrival} from '../src/spots'
 import {capacity,droppingLifetimeMs} from '../src/rules'
 import {createDroppings} from '../src/droppings'
 import {garden} from '../src/garden'
+import profiles from '../src/roof-profiles.json'
+import {bays,lanes,track} from '../src/streetscape.json'
 
 function check(ok,msg){if(!ok)throw new Error(msg)}
 function area(p){
@@ -153,6 +155,30 @@ function checkDroppings(){
  drops.frame(pos,1400)
  check(!group.children.length,'Lake drop still floating')
 }
+function checkDetails(){
+ // Check rendered tops and flight boundaries independently after batching.
+ const ray=new T.Raycaster()
+ const samples=[
+  [-115,-124,profiles.union[0]],[-115,-159.67,profiles.union[2]],
+  [-370,-103,profiles.capen[3]],[-390,-108,profiles.capen[2]],
+  [-177,-170,profiles.bell[0]],[-171,-251,profiles.jarvis[0]],
+  [-525,0,profiles.cooke[0]],[-497.5,0,profiles.cooke[3]],[-470,28,profiles.hochstetter[2]],
+  [190,-137,profiles.arts[1]],[217,-140,profiles.arts[2]],
+  [305,15,profiles.arena[0]],[304,-80,profiles.arena[2]]
+ ]
+ for(const [x,z,h] of samples){
+  ray.set(new T.Vector3(x,70,z),new T.Vector3(0,-1,0))
+  const actual=ray.intersectObject(world,true)[0]?.point.y
+  check(Math.abs(actual-h)<.17,'Roof at '+[x,z]+' expected '+h+' got '+actual)
+  check(blocked(x,z,h-.1,.03)&&!blocked(x,z,h+.62,.03),'Wrong flight clearance at '+[x,z])
+ }
+ check(blocked(-101.85,-191.91,2)&&!blocked(-101.85,-191.91,4.5),'Stampede bus clearance')
+ check(blocked(167.43,-5.52,2)&&!blocked(167.43,-5.52,4.1),'Buffalo mound clearance')
+ check(inside(610,93,track[1])&&lanes.length===7,'Running track missing')
+ check(!blocked(610,181)&&blocked(610,192)&&!blocked(610,192,8),'South stand curve')
+ check(bays.reduce((sum,row)=>sum+row[3],0)>5000,'Parking coverage')
+ check(scene.children.some(m=>m.isInstancedMesh&&m.castShadow&&m.count>0&&m.boundingSphere),'Missing parked cars')
+}
 function verify(){
  terrain();campus();garden();checkExteriors();batch(world,true);scene.updateMatrixWorld(true)
  const ray=new T.Raycaster()
@@ -190,8 +216,9 @@ function verify(){
   const [,,,p,id,holes]=row
   check(!holes?.length||holes.every(r=>inside(r[0][0],r[0][1],p)),'Invalid courtyard '+id)
  }
+ checkDetails()
  reachability()
  checkDroppings()
- return 'Verified '+data.structures.length+' mapped outlines, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, fields, hoops, gosling routes, feathers and '+(capacity*stops.length)+' arrival slots.'
+ return 'Verified '+data.structures.length+' mapped outlines, roof surfaces and flight clearance, transit, stadium, parking, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, fields, hoops, gosling routes, feathers and '+(capacity*stops.length)+' arrival slots.'
 }
 window.validate=verify

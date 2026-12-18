@@ -193,6 +193,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,onSound}){
    if(p.x>-404&&p.x<-334&&p.z<-14&&p.z>-45)where='Capen Hall'
    if(p.x>-29&&p.x<34&&p.z<-886&&p.z>-969)where='Ellicott Complex'
    if(p.x>185&&p.x<240&&p.z>-25&&p.z<23)where='Broadview Arena'
+   if(p.x>515&&p.x<707&&p.z>1&&p.z<225)where='Broadview Stadium'
    if($('location').textContent!==where)$('location').textContent=where
   }
  }

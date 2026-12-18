@@ -1,5 +1,7 @@
 import {world,group,box,tube,panel,canvasMat,cos,sin} from './kit'
-import {data,stops,footprint,barrier,blocked} from './land'
+import {barrier} from './land'
+import {parking} from './parking'
+import {streetscape} from './streetscape'
 
 // Surveyed traffic signal nodes on the main routes. Each group of lights
 // shares one mast and street blade to keep the approaches readable.
@@ -11,8 +13,6 @@ const signals=[
  [294,322,'Amherst Manor Dr',-.11],[927,-888,'North Forest Rd',-.55],
  [1360,-721,'Stahl Rd',1.85],[496,-1194,'Audubon Pkwy',.84]
 ]
-const paint=[0xf8f4eb,0xc7402d,0x49627a,0xbfc7ce,0x344148,0x294670,0xf0e6cf]
-const tire=0x252e37,windshield=0x384e60
 export function streets(){
  for(const [x,z,label,a] of signals){
   const sign=canvasMat(512,96,c=>{
@@ -33,32 +33,6 @@ export function streets(){
    panel(g,sign,5.93,6.51,.15,3.45,.7)
   }
  }
- // Two rows at the cinema, between the mapped east-west parking aisles.
- const cinema=[]
- for(const z of [758,766.9]){
-  for(let i=0;i<=15;i++){
-   box(world,0xe5e3cf,-1571.5+3*i,.027,z,.1,.012,4.96)
-  }
-  cinema.push([-1570,z,0],[-1540,z,0])
- }
- for(const [i,[x,z,a]] of [...data.parking,...cinema].entries()){
-  if(stops.some(([,u,v])=>Math.hypot(u-x,v-z)<15)||blocked(x,z,0,2.5))continue
-  const g=group(world,x,0,z);g.rotation.y=a
-  const color=paint[i%paint.length],tall=i%3===2
-  box(g,tire,0,.35,0,1.78,.32,4.02)
-  box(g,color,0,.72,0,1.88,.62,4.28)
-  box(g,windshield,0,1.22,tall?-.42:-.1,1.69,.54,tall?3.12:2.43)
-  box(g,color,0,1.52,tall?-.42:-.1,1.72,.12,tall?3.18:2.48)
-  for(const s of [-1,1]){
-   box(g,color,s*.84,1.27,-.14,.065,.51,.11)
-   box(g,0xffefc8,s*.62,.77,2.15,.47,.19,.04)
-   box(g,0xa8342a,s*.62,.77,-2.15,.47,.19,.04)
-   box(g,0xf4eecd,s*1.46,.024,0,.08,.009,4.82)
-   for(const j of [-1,1]){
-    tube(g,tire,s*.91,.36,j*1.38,.35,.18,.35,8).rotation.z=Math.PI/2
-   }
-  }
-  footprint([[-.94,-2.14],[.94,-2.14],[.94,2.14],[-.94,2.14]].map(([u,v])=>
-   [x+u*cos(a)+v*sin(a),z-u*sin(a)+v*cos(a)]),1.59)
- }
+ streetscape()
+ parking()
 }

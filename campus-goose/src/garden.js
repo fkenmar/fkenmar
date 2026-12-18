@@ -32,6 +32,23 @@ const leafGeo=new T.ShapeGeometry(leafShape)
 const fall=[0xffb20b,0xf36a16,0xf09213,0xffcc25,0xdf4112]
 export function garden(){
  const mat=new T.MeshLambertMaterial({vertexColors:true})
+ // Fade the whole tree when its crown blocks the flight camera, avoiding
+ // a sliced trunk. Keep the shadow pass and physical trees unchanged.
+ mat.onBeforeCompile=shader=>{
+  const varying='varying float obstruction;\n'
+  shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   vec3 crown=(modelViewMatrix*instanceMatrix*vec4(0.,6.35,0.,1.)).xyz;
+   crown.z+=clamp(-crown.z,0.,6.8);
+   float scaleX=length(instanceMatrix[0].xyz);
+   obstruction=smoothstep(2.3,3.7,cameraPosition.y)*
+    (1.-smoothstep(4.3,5.2,length(crown)/scaleX));
+  `)
+  shader.fragmentShader=varying+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+   #include <clipping_planes_fragment>
+   if (obstruction > 0. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))) < obstruction) discard;
+  `)
+ }
  const dummy=new T.Object3D()
  // Leave a clear envelope around façades and skybridges. Do not let
  // neighbouring trees shrink one another as their trunk colliders are added.
