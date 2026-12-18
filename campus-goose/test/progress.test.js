@@ -46,10 +46,10 @@ test('first launch, reconnect, guest return, retention cohorts, live counts and 
 })
 test('a single room owns purchases, stale updates fail, unpaid gear cannot be injected',async()=>{
  const saved=[]
- const client=await openWallet(crypto.randomUUID(),null,async(path,opts)=>{
-  if(!opts)return [{revision:1,data:{...book(now),coins:50}}]
-  assert(path.includes('revision=eq.1'))
-  saved.push(opts.body);return [opts.body]
+ const client=await openWallet(crypto.randomUUID(),null,async(op,params)=>{
+  if(op==='read')return [{revision:1,data:{...book(now),coins:50}}]
+  assert.equal(params.previous,1)
+  saved.push(params);return [params]
  })
  const room=new Room(),sent=[]
  const p=room.join({wallet:client,send:m=>sent.push(m)},{name:'Oak',token:'0'.repeat(32),jobs:1,look:{...classic,hat:10}},now)
@@ -59,7 +59,7 @@ test('a single room owns purchases, stale updates fail, unpaid gear cannot be in
  assert.equal(saved.length,1);assert.equal(saved[0].data.coins,10)
  assert.equal(saved[0].data.active,undefined)
  assert.equal(sent.at(-1).hat,4)
- const stale=await openWallet(crypto.randomUUID(),null,async(path,opts)=>opts?[]:[{revision:1}])
+ const stale=await openWallet(crypto.randomUUID(),null,async op=>op==='save'?[]:[{revision:1}])
  await assert.rejects(()=>stale.save(book(now)),/Wallet changed/)
 })
 test('disabled on previews and opted-out browsers',()=>{

@@ -1,17 +1,18 @@
 // Only the trusted HTTP and socket handlers call this module. Anonymous and
 // signed-in Data API clients have no direct wallet or analytics privileges.
-import {createHash} from 'node:crypto'
+import {createHash,createPrivateKey,sign} from 'node:crypto'
 import {campusDay} from '../shared/jobs.js'
 
-export async function database(path,{method='GET',body,prefer}={}){
- const url=process.env.GOOSE_SUPABASE_URL,key=process.env.GOOSE_SUPABASE_SECRET_KEY
+export async function database(op,params){
+ const url=process.env.GOOSE_SUPABASE_URL,key=process.env.GOOSE_STORAGE_SIGNING_KEY
  if(!/^https:\/\/[\w-]+\.supabase\.co$/.test(url)||!key)throw Error('Storage not configured')
- const headers={apikey:key,'Content-Type':'application/json'}
- if(!key.startsWith('sb_secret_'))headers.Authorization='Bearer '+key
- if(prefer)headers.Prefer=prefer
- const res=await fetch(url+'/rest/v1/'+path,{method,headers,body:body&&JSON.stringify(body),signal:AbortSignal.timeout(3500),cache:'no-store'})
+ const body=JSON.stringify({at:Date.now(),op,params})
+ const privateKey=createPrivateKey({key:Buffer.from(key,'base64'),type:'pkcs8',format:'der'})
+ const signature=sign('sha256',Buffer.from(body),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64')
+ const headers={'Content-Type':'application/json','X-Goose-Signature':signature}
+ const res=await fetch(url+'/functions/v1/goose-storage',{method:'POST',headers,body,signal:AbortSignal.timeout(4900),cache:'no-store',redirect:'error'})
  if(!res.ok)throw Error('Storage request failed '+res.status)
- if(res.status!==204&&prefer!=='resolution=merge-duplicates,return=minimal')return res.json()
+ if(res.status!==204)return res.json()
 }
 const hash=s=>createHash('sha256').update(s).digest('hex')
 export const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(s)
@@ -19,16 +20,13 @@ export async function openWallet(accountId,guest,request=database){
  const account=uuid(accountId)
  if(!account&&!uuid(guest))return
  const owner=account?'user-'+accountId:'guest-'+hash(guest)
- const path='goose_wallets?owner=eq.'+owner
- const [row]=await request(path+'&select=revision,data')
+ const [row]=await request('read',{owner})
  let revision=row?.revision??0
  return {storage:account?'account':'guest',data:row?.data,async save({coins,done,day,hat,owned}){
   // A conditional write prevents two rooms spending the same coins. The
   // first insert is protected by the primary key. Never persist a live run.
-  const body={data:{coins,done,day,hat,owned},revision:revision+1}
-  if(!account)body.expires=new Date(Date.now()+2*86400000).toISOString()
-  const rows=await request(revision?path+'&revision=eq.'+revision:'goose_wallets',{
-   method:revision?'PATCH':'POST',body:revision?body:{owner,...body},prefer:'return=representation'})
+  const expires=account?null:new Date(Date.now()+2*86400000).toISOString()
+  const rows=await request('save',{owner,previous:revision,data:{coins,done,day,hat,owned},expires})
   if(rows?.length!==1)throw Error('Wallet changed')
   revision++
  }}
@@ -43,9 +41,7 @@ export function activity(v,event,ended=false,now=Date.now()){
  return {visitor,visit:hash(visitor+v.id),event,screen:v.screen,channel:v.channel,ended,
   seen:new Date(now).toISOString(),day:campusDay(now)}
 }
-export const writeActivity=row=>database('goose_activity?on_conflict=visit,event,day',{
- method:'POST',body:row,prefer:'resolution=merge-duplicates,return=minimal'
-})
+export const writeActivity=row=>database('record',row)
 export function monitor(v,publish=writeActivity){
  if(!validVisit(v))return
  const sent=new Set()

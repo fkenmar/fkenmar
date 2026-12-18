@@ -17,8 +17,7 @@ async function report(){
  // PostgREST caps individual responses. Keep the ordering stable as pages
  // arrive, bound the date range, and only return aggregates to the owner.
  for(;;){
-  const batch=await database('goose_activity?select=visit,visitor,event,first_seen,seen,ended,channel,screen,day&day=gte.'+since+
-   '&first_seen=lte.'+new Date(now).toISOString()+'&order=first_seen,visit,event,day&limit=1000&offset='+rows.length)
+  const batch=await database('report',{since,through:now,offset:rows.length})
   if(!batch.length)break
   rows.push(...batch)
  }
