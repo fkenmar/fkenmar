@@ -38,7 +38,7 @@ export default async function stats(req,res){
    req.headers['x-campus-goose']!=='metrics'||Number(req.headers['content-length'])>1024)return finish(403)
   const {visit,event,ended}=req.body??{}
   // Only the socket service can publish campus joins or online heartbeats.
-  if(!validVisit(visit)||typeof event!=='string'||!(/^(view|solo|shop|game-[012]|(?:start|complete)-(?:[0-9]|1[0-4])|buy-(?:[4-9]|1[0-5]))$/.test(event)))return finish(400)
+  if(!validVisit(visit)||typeof event!=='string'||!(/^(view|solo|shop|game-[0-7]|(?:start|complete)-(?:[0-9]|1[0-4])|buy-(?:[4-9]|1[0-5]))$/.test(event)))return finish(400)
   await writeActivity(activity(visit,event,ended===true))
   finish(204)
  }catch{finish(503)}

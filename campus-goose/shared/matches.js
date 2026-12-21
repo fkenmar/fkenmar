@@ -1,4 +1,4 @@
-import {venues,atVenue,landing,advance,honkAt,freshGame,readyMs,distanceTo} from './arcade.js'
+import {venues,atVenue,landing,advance,honkAt,freshGame,readyMs,roundMs,distanceTo} from './arcade.js'
 import {capacity} from '../src/rules.js'
 
 const send=(p,event)=>p.socket.send({type:'arcade',...event})
@@ -8,8 +8,9 @@ export class Matches {
   this.players=players;this.related=related;this.dirty=dirty
   this.waiting=new Map();this.active=new Map();this.next=0
  }
- visible(p,m){return m.players.every(q=>this.related(p,q))}
+ visible(p,m){return !p.oldGames&&m.players.every(q=>this.related(p,q))}
  openings(p){
+  if(p.oldGames)return []
   return venues.map((_,i)=>{
    const m=this.active.get(i)
    if(m)return this.visible(p,m)?'live':'busy'
@@ -42,11 +43,14 @@ export class Matches {
   if(this.waiting.delete(p)){ended(p,'Search closed');this.announce()}
   if(p.match)this.finish(p.match,'Round closed')
  }
- honk(p){
+ honk(p,now){
   const m=p.match
-  if(m)honkAt(m.state,m.players.indexOf(p),p)
+  // A honk can arrive after the buzzer and before the next room tick.
+  if(!m||now<m.start||now>=m.start+roundMs)return
+  honkAt(m.state,m.players.indexOf(p),p)
  }
  receive(p,msg,now){
+  if(p.oldGames)return ended(p,'Reload Campus Goose to play the new games.')
   if(msg.action==='leave'){this.leave(p);return}
   const game=msg.game
   if(!Number.isInteger(game)||game<0||game>=venues.length||p.match||this.waiting.has(p))return
@@ -65,7 +69,7 @@ export class Matches {
   const players=seat?[seat,p]:[p]
   const m={players,game,id:++this.next,state:freshGame(game,players.length),start:now+readyMs,sent:0}
   this.active.set(game,m)
-  players.forEach((q,i)=>{q.socket.track?.('game',game);q.match=m;this.place(q,game,i,now)})
+  players.forEach((q,i)=>{q.socket.track?.('game',game+3);q.match=m;this.place(q,game,i,now)})
   this.announce();this.publish(m,now)
  }
  publish(m,now){
@@ -83,7 +87,6 @@ export class Matches {
    if(m.players.some(p=>!atVenue(p,m.game))){this.finish(m,'Left the playing area');continue}
    const before=m.state.event
    advance(m.state,m.players,now-m.start)
-   if(m.state.kind==='reset'&&m.state.event!==before)m.players.forEach((q,i)=>this.place(q,m.game,i,now))
    if(m.state.done||now-m.sent>=95||before!==m.state.event)this.publish(m,now)
    if(m.state.done)this.finish(m)
   }

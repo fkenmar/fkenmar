@@ -10,7 +10,8 @@ export const catalog=[
  ['Flower crown',115,'#ec6a97'],['Bunny ears',125,'#ffb2bb'],['Halo',150,'#ffd448']
 ].map(([name,price,color],i)=>({id:i+4,name,price,color}))
 export const gear=id=>catalog.find(item=>item.id===id)
-const spots=stops.map(([name,x,z])=>({name,x,z}))
+// The original 21 travel points have fixed quest IDs, followed by quest-only locations.
+const spots=stops.slice(0,21).map(([name,x,z])=>({name,x,z}))
 spots.push({name:'Union plaza',x:-44,z:-154.65},{name:'the field',x:61,z:-131},
  {name:'the lake',x:191,z:-273},{name:'the library',x:-172,z:-83},
  {name:'the bike racks',x:-187,z:-352},{name:'the lakeshore',x:111,z:-174},

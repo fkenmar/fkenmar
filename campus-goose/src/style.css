@@ -142,6 +142,11 @@ button,a{touch-action:manipulation}
 #panel #travel::before{content:'Travel to'}
 #panel #travel button[data-number]{display:flex;align-items:center;gap:6px;text-align:left;padding:7px}
 #travel button[data-number]::before{content:attr(data-number);flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#ffda54;border:1.5px solid #142e4b;font-size:13px}
+@media(min-width:701px) and (min-height:621px){
+ #panel #travel{max-height:calc(96dvh - 100px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7595b4 transparent;align-content:start;padding:3px}
+ #panel #travel:has([data-number]:not([hidden]))::before{position:sticky;top:-3px;z-index:1;background:#132942;padding:3px}
+ #panel #travel button{scroll-margin-top:36px}
+}
 @media(max-width:700px),(max-height:620px){
  #panel:has(#mapPage:not([hidden])){width:min(96vw,490px);padding:12px}
  #mapScope{margin-bottom:9px}

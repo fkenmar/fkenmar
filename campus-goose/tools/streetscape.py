@@ -11,12 +11,21 @@ from osm import read_osm
 src = Path(__file__).resolve().parents[1] / 'src'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('maps', type=Path)
-nodes, ways, relations, landmarks = read_osm(parser.parse_args().maps)
+parser.add_argument('--expand', action='store_true')
+args = parser.parse_args()
+nodes, ways, relations, landmarks = read_osm(args.maps, args.expand)
 amherst = json.loads((src / 'amherst.json').read_text())
 campus = json.loads((src / 'north.json').read_text())
 out = defaultdict(list)
 center = sh.box(-807, -1140, 766, 259)
 extent = sh.box(-1810, -1670, 1440, 1340)
+
+
+if args.expand:
+    extent = sh.box(-3260, -1670, 1840, 1980)
+    district = json.loads((src / 'district.json').read_text())
+    for key in ['structures','roads','paving','lots']:
+        amherst[key] += district[key]
 
 
 def area(key):

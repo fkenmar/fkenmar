@@ -35,7 +35,9 @@
  #campusLoading:has(#reloadCampus:not([hidden])) .loadTrack{display:none}
  #reloadCampus{min-height:36px;padding:5px 15px;margin-top:4px;font-size:16px}
 }
+#campusLoading[style*="--progress"] .loadTrack:after{animation:none;width:var(--progress);transition:width .35s ease}
 @media(prefers-reduced-motion:reduce){
+ #campusLoading[style*="--progress"] .loadTrack:after{transition:none}
  .loadGoose,.loadTrack:after{animation:none}
  .loadTrack:after{width:100%;background:repeating-linear-gradient(110deg,#ffda53 0 12px,#ffec97 12px 22px)}
 }

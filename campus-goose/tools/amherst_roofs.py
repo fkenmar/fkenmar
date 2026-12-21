@@ -30,7 +30,7 @@ steps = {
 }
 
 
-def samples(cache):
+def samples(cache, expanded=False):
     tree = sh.STRtree(polys)
     def relevant(depth, x, y, size):
         if depth <= 9:
@@ -41,6 +41,9 @@ def samples(cache):
 
     window = (X-2590, Y-2040, X+2100, Y+2410)
     extent = (-1860, -1750, 1520, 1470)
+    if expanded:
+        window = (X-4675, Y-2870, X+2670, Y+2410)
+        extent = (-3320, -1750, 1900, 2050)
     paths = sorted(tiles(cache, window, 10, relevant))
     arrays = [points(path, extent).astype(np.float32) for path in paths]
     cloud = np.column_stack(arrays)
@@ -215,13 +218,18 @@ def generate(crops):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
+    parser.add_argument('--expand', action='store_true', help='Fit the adjoining districts using 3DEP depth 10')
     args = parser.parse_args()
+    if args.expand:
+        rows = json.loads((SRC / 'district.json').read_text())['structures']
+        polys = [sh.Polygon(s[3], s[5]) for s in rows]
+    name = 'district-roofs' if args.expand else 'amherst-roofs'
     cache = args.cache
     cache.mkdir(exist_ok=True, parents=True)
-    subset = cache / "amherst-roofs.npz"
+    subset = cache / (name+'.npz')
     if not subset.exists():
-        np.savez(subset, **samples(cache))
+        np.savez(subset, **samples(cache, args.expand))
     with np.load(subset) as crops:
         result = generate(crops)
     print({k: len(v) for k, v in result.items()})
-    (SRC / 'amherst-roofs.json').write_text(json.dumps(result, separators=(',', ':'))+'\n')
+    (SRC / (name+'.json')).write_text(json.dumps(result, separators=(',', ':'))+'\n')

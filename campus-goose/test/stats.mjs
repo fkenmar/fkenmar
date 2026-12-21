@@ -68,10 +68,19 @@ assert.equal((await call('POST',{visit,event:'campus'})).statusCode,400)
 assert.equal((await call('POST',{visit,event:'anything else'})).statusCode,400)
 assert.equal((await call('POST',{visit,event:'view'})).statusCode,204)
 assert.equal((await call('POST',{visit,event:'solo'})).statusCode,204)
+// A cached build may still report a retired game. Its visit must never
+// count as a play of a new event, even across multiple in-session rounds.
+for(const event of ['game-0','game-2','game-4','game-6','game-6','game-7']){
+ assert.equal((await call('POST',{visit,event})).statusCode,204)
+}
+assert.equal((await call('POST',{visit,event:'game-8'})).statusCode,400)
 rows.push({...activity(visit,'campus',false),first_seen:new Date().toISOString()})
 const response=await call('GET',null,'__Secure-goose-access=owner')
 assert.equal(response.statusCode,200)
 const report=JSON.parse(response.body)
 assert.deepEqual([report.live,report.campus,report.solo,report.sessions],[1,1,1,1])
+assert.deepEqual(report.games.map(g=>[g.name,g.count]),[
+ ['Oozefest',0],['Cardboard Regatta',1],['Wing Fest',0],['Bills Kickoff',1],['Homecoming Beat',1]
+])
 for(const secret of ['visitor',rows[0].visit,rows[0].visitor,visit.id,'sb_secret_fixture'])assert(!response.body.includes(secret))
 console.log('Founder-only aggregate report, anonymous views, solo play and trusted joins passed.')

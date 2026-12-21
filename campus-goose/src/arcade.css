@@ -14,7 +14,7 @@
 #gamesButton{position:relative}
 #playHere{position:fixed;left:50%;translate:-50% 0;bottom:17%;white-space:nowrap;padding:0 18px;background:#102f52}
 .socialOpen #playHere,body:has(#veil:not([hidden])) #playHere{display:none}
-#arcade{width:435px;padding:26px;scrollbar-width:thin}
+#arcade{width:456px;padding:23px;scrollbar-width:thin}
 #arcade:focus{outline:none}
 #arcade .dismiss{z-index:2}
 #arcade #arcadeContent button{padding:0}
@@ -22,14 +22,17 @@
 #arcadeTitle{margin:3px 0;font-size:32px}
 .arcadeHeading{display:flex;align-items:center;gap:11px;text-align:left}
 #arcade .arcadeHeading svg{background:#cbe9ff;border-radius:22px;padding:4px;width:60px;height:60px}
-#arcade .gameList{display:grid;gap:12px}
-#arcade .gameList button{display:grid;grid-template-columns:70px 1fr 25px;align-items:center;text-align:left;gap:12px;border:2px solid #142e4b;background:white;padding:10px!important;border-radius:21px;box-shadow:0 3px #142e4b}
+#arcade .gameList{display:grid;gap:10px}
+#arcade .gameList button{display:grid;grid-template-columns:60px 1fr 21px;align-items:center;text-align:left;gap:12px;border:2px solid #142e4b;background:white;padding:8px!important;border-radius:21px;box-shadow:0 3px #142e4b}
 #arcade .gameList button:hover{filter:none;background:#fff5cf}
-#arcade .gameList button>span,.gameMedal{display:grid;place-items:center;background:var(--game);border-radius:17px;width:70px;height:70px;box-shadow:inset 0 -5px #11294524}
+#arcade .gameList button>span,.gameMedal{display:grid;place-items:center;background:var(--game);border-radius:17px;width:60px;height:60px;box-shadow:inset 0 -5px #11294524}
 #arcade .gameList span svg,#arcade .gameMedal svg{width:86%;height:86%;filter:drop-shadow(0 3px 0 #17365329)}
 #arcade .gameList strong{display:block;font:600 23px/1.25 Fredoka}
-#arcade .gameList em{font:900 13px 'Nunito Variable';color:#1362b6}
+#arcade .gameList em{display:block;font:900 13px 'Nunito Variable';color:#1362b6}
+#arcade .gameList button.available{background:#edfdf0;border-color:#075e4a}
 #arcade .gameList button.available em{color:#00754c}
+#arcade .gameList button>svg{color:#1c456b}
+#arcade .gameList button:active{transform:translateY(2px);box-shadow:0 1px #142e4b}
 #arcade button:focus-visible{outline:3px solid #1464c5;outline-offset:3px}
 @media(max-width:930px),(pointer:coarse){
  #gamesButton kbd,#playHere kbd{display:none}
@@ -50,10 +53,10 @@
 }
 @media(max-width:490px),(max-height:600px){
  #arcade{padding:20px 14px;max-height:95dvh}
- #arcade .gameList button{gap:9px;grid-template-columns:60px 1fr 21px}
- #arcade .gameList button>span{width:60px;height:60px}
+ #arcade .gameList button{gap:9px;grid-template-columns:53px 1fr 18px}
+ #arcade .gameList button>span{width:53px;height:53px}
  #arcadeTitle{font-size:26px}
- #arcade .gameList strong{font-size:21px}
+ #arcade .gameList strong{font-size:clamp(16px,5.1vw,21px)}
  #arcade .gameList small,#arcade small{font-size:10px}
  #arcade .arcadeHeading svg{width:46px;height:46px}
 }
@@ -140,4 +143,25 @@ body:has(#fieldWaiting:not([hidden])) #gamesButton{visibility:hidden}
  #goalHint{bottom:9%;max-width:52vw}
  #fieldCount{top:40%;font-size:48px}
  #fieldScore[data-mode=nearby] #fieldBar{top:auto;bottom:8%;width:49vw}
+}
+
+/* Keep timing targets directly above the player's next action, away from
+   the joystick and the camera-drag region. */
+#goalHint:has(#gameMeter:not([hidden])){flex-wrap:wrap;justify-content:center;width:272px;border-radius:19px;gap:8px;padding:13px 16px}
+#gameMeter{flex:1 0 100%;min-width:0}
+#gameMeter[data-kind=kick] .drumGauge,#gameMeter[data-kind=beat] .kickGauge{display:none}
+.kickGauge{position:relative;height:11px;background:#bd4261;border-radius:5px}
+.kickGauge b{position:absolute;top:-1px;bottom:-1px;left:50%;translate:-50% 0;width:var(--goal-zone);background:#38bf82}
+.kickGauge b:before,.kickGauge b:after{content:'';background:#ffda54;position:absolute;bottom:0;width:3px;height:17px;border-radius:3px}
+.kickGauge b:before{left:0}
+.kickGauge b:after{right:0}
+.kickGauge i{position:absolute;top:50%;translate:-50% -50%;height:19px;width:10px;border-radius:45%;background:#fff;border:2px solid #132f4c}
+#gameMeter.onTime .kickGauge b{background:#70ed9a}
+.drumGauge{display:flex;justify-content:center;gap:8px}
+.drumGauge b{display:grid;place-items:center;height:25px;width:36px;font:600 17px Fredoka;border-radius:7px;background:#3d5a79}
+.drumGauge b.lit{background:#ffda54;color:#112e4e}
+.drumGauge b:last-child{border:2px solid #72f3b4}
+.drumGauge b:last-child.lit{background:#72f3b4}
+@media(max-height:460px){
+ #goalHint:has(#gameMeter:not([hidden])){max-width:42vw;gap:5px;padding:9px 12px}
 }

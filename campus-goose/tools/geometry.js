@@ -6,13 +6,16 @@ import {T,scene,world,batch} from '../src/kit'
 import {data,structures,places,terrain,shore,inside,edgeDist,limits,walls,blocked,stops,checkpoints} from '../src/land'
 import {cap,sides,edge} from '../src/structure'
 import {campus} from '../src/buildings'
-import {venues,atVenue,landing,hoops,nest,hatchlings} from '../shared/arcade'
+import {districtDetails} from '../src/district'
+import {venues,atVenue,landing,buoys,sauces,counter,tees,drums} from '../shared/arcade'
 import {arrival} from '../src/spots'
 import {capacity,droppingLifetimeMs} from '../src/rules'
 import {createDroppings} from '../src/droppings'
 import {garden} from '../src/garden'
 import profiles from '../src/roof-profiles.json'
 import survey from '../src/amherst-roofs.json'
+import district from '../src/district-roofs.json'
+Object.assign(survey.slopes,district.slopes)
 import {bays,lanes,track} from '../src/streetscape.json'
 
 function check(ok,msg){if(!ok)throw new Error(msg)}
@@ -123,8 +126,10 @@ function reachability(){
    check(atVenue(p,game)&&!blocked(p.x,p.z)&&(shore(p.x,p.z)<0)===(game===1),'Invalid sideline '+v.name+' '+slot)
   }
   if(game===0)for(let x=-9;x<=9;x++)for(let z=-14;z<=14;z++)checkSite(x,z)
-  if(game===1)for(const gate of hoops)for(let dx=-3;dx<=3;dx++)checkSite(gate.x+dx,gate.z)
-  if(game===2)for(const [x,z] of hatchlings)for(let n=0;n<=10;n++)checkSite(x+(nest.x-x)*n/10,z+(nest.z-z)*n/10)
+  if(game===1)for(const gate of buoys)for(let dx=-3;dx<=3;dx++)checkSite(gate.x+dx,gate.z)
+  if(game===2)for(const {x,z} of sauces)for(let n=0;n<=10;n++)checkSite(x+(counter.x-x)*n/10,z+(counter.z-z)*n/10)
+  if(game===3)for(const {x,z} of tees)checkSite(x,z)
+  if(game===4)for(const {x,z} of drums)checkSite(x,z)
  }
  for(const [x,z] of [...stops.map(s=>s.slice(1)),...checkpoints,...venues.map(v=>[v.x,v.z])]){
   check(!blocked(x,z)&&pixels[indexOfPoint(x,z)*4]===1,'Unreachable '+[x,z])
@@ -253,7 +258,9 @@ function checkDetails(){
   [190,-137,profiles.arts[1]],[217,-140,profiles.arts[2]],
   [305,15,profiles.arena[0]],[304,-80,profiles.arena[2]],
   [-666.64,1238.26,28.31],[-1179.79,1221.53,19.97],[-983.85,-1045.7,8.54],
-  [199,560,9.22],[-334.557,394.055,8.76],[-325.522,380.754,7.42]
+  [199,560,9.22],[-334.557,394.055,8.76],[-325.522,380.754,7.42],
+  // Best Buy, Target, Trader Joe's and Wegmans. Stay clear of the roof plant.
+  [-2495,213,7.67],[-2702,202,6.78],[-2995,234,6.38],[-2560,1167,8.04]
  ]
  for(const [x,z,h] of samples){
   ray.set(new T.Vector3(x,70,z),new T.Vector3(0,-1,0))
@@ -266,11 +273,11 @@ function checkDetails(){
  check(blocked(167.43,-5.52,2)&&!blocked(167.43,-5.52,4.1),'Buffalo mound clearance')
  check(inside(610,93,track[1])&&lanes.length===7,'Running track missing')
  check(!blocked(610,181)&&blocked(610,192)&&!blocked(610,192,8),'South stand curve')
- check(bays.reduce((sum,row)=>sum+row[3],0)>5000,'Parking coverage')
+ check(bays.reduce((sum,row)=>sum+row[3],0)>25000,'Parking coverage')
  check(scene.children.some(m=>m.isInstancedMesh&&m.castShadow&&m.count>0&&m.boundingSphere),'Missing parked cars')
 }
 function verify(){
- terrain();campus();garden();checkExteriors();batch(world,true);scene.updateMatrixWorld(true)
+ terrain();campus();districtDetails();garden();checkExteriors();batch(world,true);scene.updateMatrixWorld(true)
  const ray=new T.Raycaster()
  let bridges=0
  const quads=data.structures.filter(([n])=>n.endsWith(' Quadrangle'))
@@ -310,6 +317,6 @@ function verify(){
  checkDetails()
  reachability()
  checkDroppings()
- return 'Verified '+data.structures.length+' mapped outlines, roof surfaces and flight clearance, transit, stadium, parking, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, fields, hoops, gosling routes, checkpoints and '+(capacity*stops.length)+' arrival slots.'
+ return 'Verified '+data.structures.length+' mapped outlines, roof surfaces and flight clearance, transit, stadium, parking, droppings on land and water, Capen–Norton, three photographed door locations, '+data.towers.length+' Ellicott tiers, '+bridges+' elevated spans, courtyard, walking routes and all destinations, fields, tradition games, checkpoints and '+(capacity*stops.length)+' arrival slots.'
 }
 window.validate=verify

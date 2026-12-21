@@ -9,7 +9,7 @@ from osm import read_osm
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('maps', type=Path)
-nodes, ways, relations, pois = read_osm(parser.parse_args().maps)
+nodes, ways, relations, pois = read_osm(parser.parse_args().maps, expanded=True)
 root = Path(__file__).resolve().parents[1]
 north = json.loads((root/'src/north.json').read_text())
 
@@ -34,6 +34,24 @@ east = [641937458, 12272471, 180513254, 672030005, 672127506, 1412957687,
 northwest = [-12316199, -123416140, 12281231, 987572028, 987572030, 987572031,
              639780236, 80965176, 1270290961, 123416128, 624341251, 1270290958,
              1270290956, 639131284, 378057234, -1289239428, -1289239429, -12287737]
+# The two retail loops use the separate northbound and southbound
+# carriageways of Niagara Falls Boulevard. A connector at each end
+# joins just the southbound path to the two-way portions of the route.
+southbound = [931177493, 1314278796, 1067730399, 1314278795, 1067730400,
+              1067730401, 1067730402, 121646806, 1314278787, 1314278788, 396886947]
+northbound = [1476640748, 52323473, 1314278789, 1314278790, 1314278791,
+              1314278793, 1314278792, 1314278805, 1314278804, 1314278806, 1314278794]
+maple = [-1314278874, -1314278873, -1314278870, -1314278872, -1314278871,
+         -1314278869, -1314278868, -672030014, -1314278863, -1314278861,
+         -1314278866, -1314278862, -1314278865, -1314278864, -1314278860]
+bailey = [806152939, 806152938, 1314278843, 1314278842, 1314278841,
+          1314278839, 1314278840, 1314278814, 1314278738, 1314278813,
+          672030032, 1314278811, 1314278810, 1314278812, 1314278803,
+          1314278802, 1314278801, 1314278800, 1314278799, 1314278798, 912262182]
+ridge = [1534516630, 119218770, 976742329, 1314278797, 806152963, 1380169435, 516572653]
+retail = maple + bailey + ridge
+boulevard = southbound + [-1314278819] + retail + [1067730389]
+ridge_lea = northbound + [-way for way in reversed(retail)]
 # Roundabouts and separated carriageways already have individual centrelines.
 single = {987057294, 1287566167, 1287566168, 641937458, 12272471, 987572032}
 stops = [(nodes[k], t['name']) for k, t in pois.items()
@@ -44,7 +62,32 @@ def mix(a, b, t):
     return tuple(x+(y-x)*t for x, y in zip(a, b))
 
 
-def path(label, ids):
+def boulevard_lane(points, tags, key):
+    # Where a turn pocket opens, the OSM centreline of the carriageway
+    # can run along the stripe. Move to the middle through lane, or the
+    # inside left-turn lane on the approach to Maple Road.
+    if key == 396886947:
+        offset = -3.6
+    elif tags.get('lanes') == '4':
+        offset = -1.8 if tags.get('turn:lanes', '').endswith('right') else 1.8
+    else:
+        return points
+    line = sh.LineString(points)
+    lane = [points[0]]
+    count = math.ceil(line.length/4)
+    for i in range(1, count):
+        d = line.length*i/count
+        a, b = line.interpolate(d-1), line.interpolate(d+1)
+        p = line.interpolate(d)
+        # Taper into the adjoining through lanes over several car lengths.
+        t = min(1, d/13, (line.length-d)/13)
+        shift = offset*t*t*(3-2*t)/a.distance(b)
+        lane.append((p.x-(b.y-a.y)*shift, p.y+(b.x-a.x)*shift))
+    lane.append(points[-1])
+    return lane
+
+
+def path(label, ids, platforms_by_side=()):
     segments = []
     for key in ids:
         p, tags = ways[str(abs(key))]
@@ -54,6 +97,8 @@ def path(label, ids):
             p = p[::-1]
         if label == 'Audubon' and key == 639780236:
             p = p[:p.index(ways['80965176'][0][0])+1]
+        if key in southbound or key in northbound:
+            p = boulevard_lane(p, tags, key)
         if segments:
             assert segments[-1][1] == p[0], (key, segments[-1][1], p[0])
         offset = 0 if one or abs(key) in single else 1.6 if tags['highway'] == 'service' else 2.05
@@ -104,6 +149,12 @@ def path(label, ids):
                 result.pop()
         result.append(p)
     platforms = [[*pt, name] for pt, name in stops if line.distance(sh.Point(pt)) < .1]
+    # Out here the bus stops are mapped at the curb, separately for
+    # each direction. Project these nodes onto the corresponding lane.
+    for key in platforms_by_side:
+        assert pois[key].get('highway') == 'bus_stop'
+        assert line.distance(sh.Point(nodes[key])) < 15
+        platforms.append([*nodes[key], pois[key]['name']])
     halt = [nodes[k] for k, t in pois.items() if t.get('highway') == 'stop'
             and line.distance(sh.Point(nodes[k])) < .1]
     print(label, round(line.length), len(result), [n for _, _, n in platforms])
@@ -111,7 +162,9 @@ def path(label, ids):
 
 
 routes = [path('Shuttle', campus), path('Red Line', red), path('Flint', west),
-          path('Maplemere', east), path('Audubon', northwest)]
+          path('Maplemere', east), path('Audubon', northwest),
+          path('Boulevard', boulevard, ['9802611212', '9802611203', '9607345112', '9607345113']),
+          path('Ridge Lea', ridge_lea, ['9607345114', '9607345111', '9607345110'])]
 credit = '// Derived from OpenStreetMap contributors, ODbL 1.0. Generated by tools/traffic.py.\n'
 (root/'shared/lanes.js').write_text(credit+'export const lanes='+json.dumps(routes, separators=(',', ':'))+'\n')
 

@@ -1,6 +1,8 @@
 # Campus Goose
 
-[Play Campus Goose](https://www.kenmar.dev/campus-goose/) on the University at Buffalo’s North Campus. Name and dress your goose, join a room with up to 50 guests or play solo, and complete daily quests for coins and headwear. No account or microphone required.
+Explore the University at Buffalo’s North Campus and nearby neighborhoods in Amherst and Tonawanda. Name and dress your goose, join a room with up to 50 players or play solo, and complete daily quests for coins and headwear. No account or microphone required.
+
+[Play the public release](https://www.kenmar.dev/campus-goose/) or open **Campus-Goose.html** for the single-player build in this checkout. The two versions can differ between deployments.
 
 ## Your goose
 
@@ -16,11 +18,15 @@ The loading screen covers startup and campus joins until WebGL draws the first f
 
 Run `npm run test:loading` after building to check startup, the first multiplayer frame, a 320-pixel phone resize, WebGL loss and restoration, failed joins and offline fallback.
 
-## Exploring Amherst
+## Exploring campus and the Buffalo suburbs
 
-Open the map with **M** or tap the radar. **Around UB** shows the wider area. Tap a yellow number or its matching destination to travel. **North Campus** zooms in on the original stops, quest markers and games. The map opens at the wider scale when you leave the original play area. You can also walk from campus to all nine new stops, swim in Muir Lake or follow Ellicott Creek.
+Press **M** or tap the radar. **North Campus** shows 12 campus destinations. **Around UB** has another 15 stops, each with a yellow number. Tap a number or its matching name to travel. The map opens at the wider scale when you leave the campus area. You can reach all 27 destinations on foot.
 
-The western route takes in University Place, Maple Ridge Centre, Anchor Bar and Sweet Home High School. To the south, explore Walter Kunz Stadium, Northtown Center and the Audubon playing fields. Muir Lake and Getzville Plaza are northeast of the academic spine.
+- **West** · Pass University Place, Maple Ridge and Anchor Bar on the way to North Bailey and Niagara Falls Boulevard. Explore The Boulevard, Trader Joe’s, Boulevard Mall and Wegmans, then head north to Liberty Square or Sweet Home High.
+- **South** · Visit Walter Kunz Stadium, Northtown Center and Audubon Fields.
+- **Northeast** · Swim in Muir Lake, follow Ellicott Creek or fly to Getzville Plaza.
+
+Try the same route at ground level and in flight. Window trim and other residential details appear as you get close. Over a ten-minute cycle, sunlight warms toward evening and returns to daylight. Clouds drift, flocks pass overhead and the lake reflects the changing sky. Listen for tire noise as cars pass, crowd sounds near the stadium, water at the shoreline and stronger wind as you climb. **Pause → Sound** toggles game audio and nearby voices together.
 
 ## Daily quests and headwear
 
@@ -33,19 +39,23 @@ Open **Quests → Shop** to preview, buy, equip or take off twelve pieces of hea
 - **Join campus** uses authoritative room movement, actions and time. Account coins and purchases follow the signed-in player across devices. Guest wallets last for one Buffalo day on this browser. Clearing browser data, using another browser or switching accounts can reset the guest allowance. Active quests are temporary.
 - **Play solo** stores progress locally when browser storage is available. Offline balances never transfer to multiplayer. Local testing without the database uses temporary room wallets.
 
-## Campus games
+## UB and Buffalo traditions
 
-Play right on the campus map. Walk up to a floating controller and choose **Play** or press **R**. To go straight there, open **Games** with **G** or select a gamepad on the map. Use the usual movement controls, **Shift** to sprint and **Space** to honk. On a phone, push the stick to its edge to sprint and tap **Honk** to call.
+Tap **Games** or press **G** to open **Traditions**. Choose an event to travel to it, or tap a blue gamepad on the map. If you walk up to an event sign, tap **Play** or press **R** nearby. All five events use your goose’s usual controls. Run with **Shift** and honk with **Space**. On a phone, push the stick to its edge to sprint and tap **Honk**.
 
-| Game | Where to go | How to score |
+| Event | Location | How to score |
 |---|---|---|
-| Gooseball | Special Events Field | Run into the ball to dribble. Honk close to it to shoot toward the opposite goal. First to three goals wins. |
-| LaSalle Splash | Lake LaSalle | Swim through all seven hoops in order. The next hoop glows gold. |
-| Gosling Roundup | Baird Point | Honk near goslings, then lead them back to the straw nest. Bring home all seven in solo play or four in a race. |
+| Oozefest | Special Events Field | Honk to serve the volleyball. Run to the landing circle in the mud and honk as the ball drops. Return five shots solo or score three points in a duel. |
+| Cardboard Regatta | Lake LaSalle | Steer your cardboard boat alongside the glowing buoy and honk to take its pennant. Collect all seven in order. |
+| Wing Fest | Baird Point | Honk at the requested Mild, Hot or Inferno stand. Walk back to the serving counter to deliver the wings. Fill four orders. |
+| Bills Kickoff | Broadview Stadium | Stand by your football. Honk when the moving marker enters the green zone between the posts. Make three field goals as the marker speeds up. |
+| Homecoming Beat | Kunz Stadium | Step onto the lit drum pad and honk on beat four when the meter turns green. Hit seven notes. |
 
-**Play solo** works offline. In a room, even solo rounds are visible to other guests. Each location can host one round at a time, for up to a minute. The highest score wins if time runs out in a two-player game. To compete, choose **Find opponent**. A friend in the same room can open **Games**, select your game and choose **Join opponent** within 90 seconds. Leaving the area or disconnecting closes the round.
+These are fan games inspired by local traditions. The locations and rules are designed for play.
 
-**Watch a friend** by walking up to the game, choosing **Watch** near the field, selecting **Live · Watch now** under **Games**, or tapping a red gamepad on the map. The sideline camera follows the action. Press **×** to return to your goose without interrupting the round. Spectators can cheer with a honk. Only the competitors can move the ball, score or lead goslings.
+Choose **Play solo** to practice, even offline. In a room, other players can see your solo round. Each location hosts one round at a time for up to a minute. For a head-to-head match, choose **Find opponent**. A player in the same room has 90 seconds to open **Games**, select your event and choose **Join opponent**. If time runs out, the higher score wins. Equal scores tie. Leaving the area or disconnecting ends a round.
+
+To watch, tap **Watch** near an active event, choose **Live · Watch now** under **Games** or tap a red gamepad on the map. The sideline camera follows the action. You can honk from the sidelines without affecting the score. Tap **×** to return to your goose.
 
 The map refreshes while open. Pink markers with white rims indicate other players. A number shows how many geese are grouped there. Tap a pink marker on the full map to read the names. The blue arrow marks your position.
 
@@ -71,7 +81,7 @@ In the signed-in account panel choose **View player activity**, or open `/campus
 
 The production client records a page view, optional solo starts, activity tags and coarse source and input categories. Online starts are recorded by the WebSocket handler only after acceptance. Rejected joins don’t count. The game sends a heartbeat about every 25 seconds. Players count as live until disconnect or 65 seconds without a heartbeat. A measured browser is a proxy for a person. New tabs are separate visits. Reconnecting on the same page counts once. Returning browsers played on more than one day. The dashboard also shows next-day and day-seven returns among eligible first observations.
 
-A visit without play after two minutes counts as a bounce. A later start updates the visit. An early exit is a closed play session shorter than 30 seconds. The duration estimate uses the first and last signals. Sessions with multiple starts on one page can include idle time. Activity counts are distinct page visits, so a repeat attempt in the same tab doesn't inflate popularity. Acquisition and retention are observational. Local storage resets, blockers, privacy settings, different devices and incomplete signals affect the estimates.
+A visit without play after two minutes counts as a bounce. A later start updates the visit. An early exit is a closed play session shorter than 30 seconds. The duration estimate uses the first and last signals. Sessions with multiple starts on one page can include idle time. Activity counts are distinct page visits, so a repeat attempt in the same tab doesn't inflate popularity. The dashboard counts the five tradition games separately from retired events, so older plays do not inflate the new totals. Acquisition and retention are observational. Local storage resets, blockers, privacy settings, different devices and incomplete signals affect the estimates.
 
 No name, chat content, audio, email, full referrer URL or position enters the new statistics table. The browser generates a random identifier that rotates after 30 days. The server stores hashes and short labels. The database prunes old rows on the next activity insert after 31 days. Global Privacy Control and Do Not Track disable measurement. The gameplay wallet is separate from analytics.
 
@@ -107,9 +117,9 @@ npm run dev
 Open the printed local URL in two separate tabs. Enter different names, pick outfits and press **Join campus**. Both geese appear at the Student Union. Drag the model or use the arrows to see the outfit from different angles. The dice randomizes the outfit and leaves the name alone. **Play solo** works without joining a room. If a tab pauses when it goes into the background, press Esc to resume.
 
 - **Poop** with P or tap Poop next to Honk. On the ground your goose squats and leaves a dropping behind it. In flight it falls from the tail, carrying forward speed. A longer fall makes a wider splat. Roofs, awnings and walls can catch it, and water makes a splash. Drag the camera down to watch it land. The cooldown lasts four seconds. Droppings on land disappear 30 seconds after release or when their owner leaves. They never block a path.
-- **Nearby chat** opens with Enter or the Chat button. Press Enter or tap the send icon to speak. Other players within 20 meters at send time see a bubble above the goose and a message in the chat panel. Distance is measured across the ground. Buildings do not block chat. Names use up to 16 characters and messages up to 140.
+- **Nearby chat** opens with Enter or the Chat button. Press Enter or tap the send icon to speak. Other players within 20 meters at send time see a bubble above the goose and a message in the chat panel. Distance includes altitude. Buildings do not block chat. Names use up to 16 characters and messages up to 140.
 - **Players** shows the other guests and their distance. Mute silences their voice and hides their messages, honks and droppings. Block hides both players from each other, including their positions. The same panel can undo both actions. Report opens a reason selector and requires confirmation before saving anything.
-- **Change outfits** with **Pause → Change outfit**. Save to show other players the new outfit without leaving your spot. Cancel restores your old outfit. **Leave campus** returns to the start screen. The guest name and outfit are stored in this browser. Feather progress is individual to the current page.
+- **Change outfits** with **Pause → Change outfit**. Save to show other players the new outfit without leaving your spot. Cancel restores your old outfit. **Leave campus** returns to the start screen. The guest name and outfit are stored in this browser.
 - **Quick test** Send a message at the Student Union, then open the map and travel to Ellicott. A goose at the Student Union should no longer receive chat or honks. Travel to the same landmark on both clients to meet again.
 
 ![Two players talking at the Student Union](Playtest.jpg)
@@ -126,17 +136,17 @@ The game checks detailed building collisions on the client. A static HTML host a
 
 ## Verification
 
-Run `npm run test:all` to build and test. `npm run test:quests` plays a quest and buys an item in a real browser. After export, `node test/stats.mjs` checks the founder-only API with simulated requests. Run `npm run test:identity` after a build to check the sign-in, wardrobe, flight and session transitions in two local browsers. This uses a simulated account on loopback and sends no email. The browser tests expect Chromium at `/usr/bin/chromium`. The offline test opens a second player, exchanges nearby chat and checks that both views work without network requests. The room suite uses 50 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. Run `npm run test:crowd` after building for a full room with a rendered browser and 49 moving guests. It checks chat, name placement and the mobile layout. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 1,050 landmark arrival slots, the original walking routes, quest checkpoints and structures.
+Run `npm run test:all` to build and test. `npm run test:quests` plays a quest and buys an item in a real browser. After export, `node test/stats.mjs` checks the founder-only API with simulated requests. Run `npm run test:identity` after a build to check the sign-in, wardrobe, flight and session transitions in two local browsers. This uses a simulated account on loopback and sends no email. The browser tests expect Chromium at `/usr/bin/chromium`. The offline test opens a second player, exchanges nearby chat and checks that both views work without network requests. The room suite uses 50 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. Run `npm run test:crowd` after building for a full room with a rendered browser and 49 moving guests. It checks chat, name placement and the mobile layout. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 1,350 landmark arrival slots, the original walking routes, quest checkpoints and structures.
 
 ## Offline single-player game
 
-Open **Campus-Goose.html** in a WebGL 2 browser to play offline. The file contains the game, map data, fonts and synthesized sounds. Hardware acceleration is recommended.
+Open **Campus-Goose.html** in a WebGL 2 browser to play offline. This file opens directly on campus with the default goose. It includes the map, quests, shop, all five solo events, fonts and synthesized sounds. For the wardrobe or a second player on the same device, use **Campus-Goose-Playtest.html**. Hardware acceleration is recommended.
 
-Use WASD to walk, Shift to run, and drag or press the left and right arrows to look around. Space honks and P poops. M opens the map, where the **Travel to** buttons take you to 21 viewpoints. Esc pauses. On a touchscreen, move the virtual stick and swipe to look. Walk into the water to swim. Press J to find quests and browse the shop.
+Use WASD to walk, Shift to run, and drag or press the left and right arrows to look around. Space honks and P poops. M opens the map with 27 destinations across its two views. G opens the five tradition games. Esc pauses. On a touchscreen, move the virtual stick and swipe to look. Walk into the water to swim. Press J to find quests and browse the shop.
 
 ## Scale and sources
 
-The game uses a local plane centered at 43° N, 78.785° W. One unit represents about one meter. East is +X and south is +Z. Each degree of longitude converts to 81,540 meters and each degree of latitude to 111,090 meters. The playable area around UB North and Amherst spans 3,250 m east to west by 3,010 m north to south, approximately 9.78 square kilometers. The dashed border on the overview marks the movement limits.
+The game uses a local plane centered at 43° N, 78.785° W. One unit represents about one meter. East is +X and south is +Z. Each degree of longitude converts to 81,540 meters and each degree of latitude to 111,090 meters. The playable area spans 5,100 m east to west by 3,650 m north to south, about 18.62 square kilometers. The [movement limits](src/spots.js) run from −3,260 to 1,840 on X and −1,670 to 1,980 on Z. The dashed border on the overview marks the movement limits.
 
 - [UB Facilities North Campus map](https://www.buffalo.edu/content/dam/www/administrative-services/facilities/Campus-Maps/North%20Campus%20Map.pdf) provided the campus layout reference.
 - [OpenStreetMap North Campus](https://www.openstreetmap.org/#map=16/43.0029/-78.7869) supplied building outlines, lake rings, paths, parking areas, roads, bridges, trees and campus furniture. © OpenStreetMap contributors. The adapted database [src/north.json](src/north.json) is available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [attribution and license](https://www.openstreetmap.org/copyright).
@@ -144,15 +154,27 @@ The game uses a local plane centered at 43° N, 78.785° W. One unit represents 
 
 The model includes six Ellicott quadrangles, the Evans courtyard, raised links at Governors, and the covered walks along Baldy and Lockwood. Capen Hall and Norton Hall share a continuous exterior, collision boundary and map outline. One World Café is inside Capen. The clock and glazed wall face the plaza.
 
-### Amherst data
+### Amherst and Tonawanda data
 
-The adapted [Amherst database](src/amherst.json) is © OpenStreetMap contributors and available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). It adds 877 mapped structures. The base map has 552 single-height estimates from USGS 3DEP. The higher-density survey pass below supersedes these where available. Remaining structures use mapped floor counts or building-type estimates. Storefronts and signs are approximations based on mapped locations. Cars, equipment, traffic signals, road widths and parking bays are illustrative. The flat terrain simplifies highway interchanges and bridge crossings.
+The [inner map](src/amherst.json), [outer map](src/district.json), [inner roof profiles](src/amherst-roofs.json), [outer roof profiles](src/district-roofs.json) and [commercial and roadside features](src/boulevard.json) use data © OpenStreetMap contributors under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Roof and tree estimates use the [2019 USGS 3DEP New York Three County survey](https://usgs-lidar-public.s3.amazonaws.com/NY_3County_2019/ept.json).
 
-To regenerate, put the following four OpenStreetMap XML extracts in the same directory. Install NumPy, Shapely 2.1 or newer and `laspy[lazrs]`. Run `python3 tools/amherst.py /path/to/extracts /tmp/ub-lidar`. The script reuses [the original map](src/north.json), downloads missing USGS tiles, filters dominant roof returns above nearby ground and samples likely tree stands outside individually mapped rows. The game loads only the processed data. Crown heights approximate the upper returns in 8,111 tree clusters. Each cluster represents a stand of trees and can span multiple trunks.
+| Map layer outside North Campus | Inner area | Outer area |
+|---|---:|---:|
+| Building footprints | 877 | 1,482 |
+| Initial LiDAR height estimates | 552 | 1,031 |
+| Fitted pitched roofs | 592 | 1,024 |
+| Refined flat roofs | 128 | 202 |
+| Buildings split into roof levels | 18 | 0 |
+| Roofs with modeled equipment | 47 | 115 |
+| Tree clusters | 8,111 | 11,547 |
 
-The [Amherst roof profiles](src/amherst-roofs.json) combine those OpenStreetMap footprints (ODbL 1.0) with the 2019 USGS returns. For 592 pitched roofs the importer estimates eaves and peaks and constructs intervening hips, valleys and ridges from the outline. It separates 18 buildings into roof levels and refines a further 128 flat roofs. Roof equipment is modeled at clusters of elevated returns. The Northtown rink uses a fitted ridge profile. These are reconstructions. Roof shapes, exterior finishes, shop layouts and post-2019 changes can differ from current buildings.
+The initial pass estimates a dominant roof height above nearby ground. A higher-density pass supersedes those estimates where possible, so the rows overlap. It estimates eaves and peaks, builds hips, valleys and ridges from the footprint, and places rooftop equipment at clusters of elevated returns. The Northtown rink has a fitted ridge profile. Other buildings use mapped floor counts or estimates by building type. Each tree cluster can span several trunks.
 
-To rebuild the profiles, also install SciPy and `py_straight_skeleton==0.1.0`. Run `python3 tools/amherst_roofs.py /tmp/ub-lidar` after the base map. The first pass downloads higher-density tiles near buildings and caches the sampled points in `amherst-roofs.npz`. Remove this intermediate file when changing the footprints or survey. Regenerate the streetscape below. Before using a refreshed extract, verify the referenced wall indices and creek banks, rebuild, then run `node geometry.mjs` and `npm run test:area`.
+The game uses mapped shop locations and nearby parking areas to choose storefront walls. Signs, windows, finishes and shop layouts are interpretations. A business label does not establish an entrance. The survey predates recent construction, and level ground simplifies highway interchanges and bridge crossings.
+
+### Regenerating the wider map
+
+The game ships processed data. To rebuild it, start with the matching `src/north.json` and save all eleven OpenStreetMap XML extracts below in one directory. The four compass files cover the inner area. The expanded pass also reads the seven west, south and east files.
 
 | File | OSM bounding box |
 |---|---|
@@ -160,24 +182,45 @@ To rebuild the profiles, also install SciPy and `py_straight_skeleton==0.1.0`. R
 | northeast.osm | [−78.785, 43.000 to −78.766, 43.016](https://api.openstreetmap.org/api/0.6/map?bbox=-78.785,43.000,-78.766,43.016) |
 | southwest.osm | [−78.808, 42.984 to −78.785, 43.000](https://api.openstreetmap.org/api/0.6/map?bbox=-78.808,42.984,-78.785,43.000) |
 | southeast.osm | [−78.785, 42.984 to −78.766, 43.000](https://api.openstreetmap.org/api/0.6/map?bbox=-78.785,42.984,-78.766,43.000) |
+| w1.osm | [−78.826, 42.991 to −78.807, 43.004](https://api.openstreetmap.org/api/0.6/map?bbox=-78.826,42.991,-78.807,43.004) |
+| w2.osm | [−78.826, 43.003 to −78.807, 43.016](https://api.openstreetmap.org/api/0.6/map?bbox=-78.826,43.003,-78.807,43.016) |
+| w3.osm | [−78.826, 42.981 to −78.807, 42.992](https://api.openstreetmap.org/api/0.6/map?bbox=-78.826,42.981,-78.807,42.992) |
+| s1.osm | [−78.808, 42.981 to −78.785, 42.988](https://api.openstreetmap.org/api/0.6/map?bbox=-78.808,42.981,-78.785,42.988) |
+| s2.osm | [−78.785, 42.981 to −78.761, 42.988](https://api.openstreetmap.org/api/0.6/map?bbox=-78.785,42.981,-78.761,42.988) |
+| e1.osm | [−78.767, 42.987 to −78.761, 43.001](https://api.openstreetmap.org/api/0.6/map?bbox=-78.767,42.987,-78.761,43.001) |
+| e2.osm | [−78.767, 43.000 to −78.761, 43.016](https://api.openstreetmap.org/api/0.6/map?bbox=-78.767,43.000,-78.761,43.016) |
+
+Install NumPy, SciPy, Shapely 2.1 or newer, `laspy[lazrs]` and `py_straight_skeleton==0.1.0`. Run the commands below from the game directory, replacing `/path/to/extracts` with the XML directory. The first run downloads USGS tiles to a shared cache. If the footprints or survey change, use a fresh cache or clear the affected intermediate `amherst-roofs.npz` and `district-roofs.npz` files before refitting the roofs.
+
+```sh
+python3 tools/amherst.py /path/to/extracts /tmp/ub-lidar
+python3 tools/amherst_roofs.py /tmp/ub-lidar
+python3 tools/amherst.py /path/to/extracts /tmp/ub-lidar --expand
+python3 tools/amherst_roofs.py /tmp/ub-lidar --expand
+python3 tools/streetscape.py /path/to/extracts --expand
+python3 tools/district.py /path/to/extracts
+python3 tools/traffic.py /path/to/extracts
+```
+
+Current extracts can change building outlines, road IDs and route relations. Recheck wall indices, creek banks, traffic paths and stop positions before using refreshed data. Run `npm run build`, `node geometry.mjs`, `npm run test:area` and `npm run test:room` to check the result.
 
 ### Moving traffic
 
-Stampede coaches and cars circulate on five loops through campus and Amherst. Watch the shuttle from Student Union, follow the Red Line under Ellicott or look for cars on Maple Road. Buses pause at boarding areas. Drivers yield to geese on the road and resume when the lane is clear. Geese can fly over vehicles.
+Coaches and cars circulate on seven loops. Watch the Shuttle at Student Union or follow the Red Line under Ellicott. Flint, Maplemere and Audubon cover the inner area. The Boulevard and Ridge Lea loops serve the western shopping district along Niagara Falls Boulevard, North Bailey Avenue, Maple Road and Ridge Lea Road. Buses pause at stops. Drivers yield to geese on the road and resume when the lane is clear. Geese can fly over vehicles.
 
 One simulation runs per multiplayer room. Only nearby vehicle positions are sent to each player. Solo play runs the same simulation locally. Routes follow mapped streets, with the Red Line based on [OSM relation 17641274](https://www.openstreetmap.org/relation/17641274). The other loops, fleet sizes, signal timing and schedules are illustrative. There is no live transit feed.
 
-The [driving paths](shared/lanes.js) and [Ellicott passage](src/passage.json) are © OpenStreetMap contributors, available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). To regenerate them, run `python3 tools/traffic.py /path/to/extracts` using the same four extracts and North Campus data. Run `npm run test:room` to check traffic behavior and synchronization, and `node geometry.mjs` to check road clearance.
+The [driving paths](shared/lanes.js) and [Ellicott passage](src/passage.json) are © OpenStreetMap contributors, available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ### Streets and landmarks
 
-The [streetscape data](src/streetscape.json) is © OpenStreetMap contributors, available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Regenerate it with `python3 tools/streetscape.py /path/to/extracts` using the four files above and the matching `src/north.json`. It includes marked crossings, flagged bus shelters, bike parking, flagpoles, the running track rings and the Agrusa Hall construction boundary. The construction site is clipped to leave room at Lee Loop. Curbs and 10,413 parking spaces across campus and Amherst are derived from mapped surfaces and aisles. Lane counts and centerlines guide the stripes on divided roads. Stall spacing, occupancy, temporary screening, building materials, buses, bikes, signs and plantings are illustrative. Cars in marked parking bays stay parked.
+The [streetscape data](src/streetscape.json) is © OpenStreetMap contributors, available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). It includes marked crossings, flagged bus shelters, bike parking, flagpoles, the running track rings and the Agrusa Hall construction boundary. The construction site is clipped to leave room at Lee Loop. The generator derives curbs and 26,516 parking spaces from mapped surfaces and aisles. Lane counts and centerlines guide the stripes on divided roads. Stall spacing, occupancy, temporary screening, building materials, buses, bikes, signs and plantings are illustrative. Cars in marked parking bays stay parked.
 
 The buffalo and UB hedge sit on a raised bed inside the circular path south of the Center for the Arts. The stadium's south terraces follow the five segments of the mapped stand. Their individual heights, the eight running lanes and the field markings are approximations. The rest of the walking surface remains level. Transparent labels and the overhead map do not add building entrances.
 
 ### Roof heights from LiDAR
 
-The [USGS 3DEP New York Three County 2019 point cloud](https://usgs-lidar-public.s3.amazonaws.com/NY_3County_2019/ept.json) provides estimates for nine main roofs. The [measurements in meters](src/roof-heights.json) drive the wall heights and collision geometry for Alfiero, Baird, Bell, Bonner, Furnas, Jarvis, Ketter, Slee and Talbert. A roof measurement is the median elevation within a two-meter inset of its footprint minus the median ground elevation within ten meters outside. The script checks sample counts and requires a majority of returns near a common roof level.
+On North Campus, the [USGS 3DEP New York Three County 2019 point cloud](https://usgs-lidar-public.s3.amazonaws.com/NY_3County_2019/ept.json) provides estimates for nine main roofs. The [measurements in meters](src/roof-heights.json) drive the wall heights and collision geometry for Alfiero, Baird, Bell, Bonner, Furnas, Jarvis, Ketter, Slee and Talbert. A roof measurement is the median elevation within a two-meter inset of its footprint minus the median ground elevation within ten meters outside. The script checks sample counts and requires a majority of returns near a common roof level.
 
 To reproduce the estimates, install `numpy`, `laspy[lazrs]` and `shapely>=2`, then run `python3 tools/roof_heights.py /tmp/ub-lidar`. The first run downloads the selected tiles. The game ships only the resulting heights. The survey predates recent construction. Complex roof setbacks, materials, windows and entrances still require independent references.
 
@@ -195,7 +238,7 @@ Only the three locations below have modeled exterior doors. Each location is tie
 | Center for the Arts | South side between the white columns | [UB College of Arts and Sciences](https://arts-sciences.buffalo.edu/content/arts-sciences/art/research/_jcr_content/par/image_2136259322.img.680.auto.jpg/1640280954601.jpg) |
 | Broadview Arena | West side under the blue marquee | [UB Athletics](https://images.sidearmdev.com/resize?url=https%3A%2F%2Fdxbhsrqyrr690.cloudfront.net%2Fsidearm.nextgen.sites%2Fubbulls.com%2Fimages%2F2022%2F1%2F20%2FALUMNI_ARENA_ENTRANCE_20211004_0055_web.jpg&height=300&type=webp) |
 
-The architecture is a stylized reconstruction. Floor counts come from map data when available. Heights, tower setbacks, exterior details, materials, door dimensions, path widths, trees and furniture are approximate. The data uses separate two-dimensional outlines for the stepped Ellicott towers, estimated from the aerial views. Terrain is mostly flat. Buildings are exterior models. Outlying structures use simpler facades. Construction changes may not be reflected. This game is not a navigation aid.
+The architecture is a stylized reconstruction. Floor counts come from map data when available. Heights, tower setbacks, exterior details, materials, door dimensions, path widths, trees and furniture are approximate. The data uses separate two-dimensional outlines for the stepped Ellicott towers, estimated from the aerial views. Terrain is mostly flat. Buildings are exterior models. Distant buildings use simpler facades until you approach. Construction changes may not be reflected. This game is not a navigation aid.
 
 ## Selected visual references
 
@@ -226,6 +269,6 @@ These photographs informed the original geometry and material designs. They are 
 
 Use Node.js 22.12 or newer. Install with `npm ci`, run `npm run dev` for development, and `npm run build` to generate both the static site in dist and the standalone HTML. Run `npm test` with Chromium at /usr/bin/chromium after building. To inspect individual destinations, `node check.mjs 0 1 2` captures views of Student Union, Baird Point and the Center for the Arts under /tmp.
 
-Run `node geometry.mjs` for the geometry and access checks alone. This test checks the play areas, swim gates, all multiplayer arrival positions, checks the location and orientation of each photographed entrance, checks the shared Capen–Norton perimeter and plaza, compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops, quest checkpoints and games on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
+Run `node geometry.mjs` for the geometry and access checks alone. This test checks the five play areas, regatta buoys and all multiplayer arrival positions. It checks the location and orientation of each photographed entrance, checks the shared Capen–Norton perimeter and plaza, compares triangulated cap areas and wall orientation with each footprint, casts rays up through elevated links after batching, checks clearance under arcades, and tests connectivity from the Student Union to all travel stops, quest checkpoints and games on a half-meter grid. It checks model integrity and route access. It cannot establish that a building looks exactly like its real counterpart.
 
 Three.js and Vercel Analytics are MIT licensed. Fredoka and Nunito are provided under the SIL Open Font License. Notices are embedded in the standalone build.

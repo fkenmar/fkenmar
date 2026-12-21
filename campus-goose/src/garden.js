@@ -1,5 +1,5 @@
 import {T,scene,world,group,ball,tube,pole,mesh,box,pick,rand,TAU,cos,sin,abs,hypot,batch} from './kit'
-import {data,barrier,shore,inside,bounds,walls,blocked} from './land'
+import {data,barrier,shore,inside,bounds,nearFootprint} from './land'
 import {bench,lamp} from './campus'
 const foliage=[
  [0xa44319,0xd86017,0xed821c,0xf69a28],
@@ -36,21 +36,64 @@ const leafShape=new T.Shape()
 ;[[0,-1],[.095,-.42],[.6,-.44],[.5,-.27],[1,.12],[.74,.2],[.84,.53],[.34,.32],[.42,.84],[.2,.65],[0,1.2],[-.2,.65],[-.42,.84],[-.34,.32],[-.84,.53],[-.74,.2],[-1,.12],[-.5,-.27],[-.6,-.44],[-.095,-.42],[0,-1]].forEach(([x,y],i)=>i?leafShape.lineTo(x,y):leafShape.moveTo(x,y))
 const leafGeo=new T.ShapeGeometry(leafShape)
 const fall=[0xffb20b,0xf36a16,0xf09213,0xffcc25,0xdf4112]
+// Bake small clusters of leaves once. Each tip shares light and shade with
+// its neighbours. Wrapped copies prevent seams between the repeating tiles.
+function leafTexture(){
+ const canvas=document.createElement('canvas')
+ const w=canvas.width=canvas.height=512,c=canvas.getContext('2d')
+ let seed=481
+ const next=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ c.fillStyle='#929292';c.fillRect(0,0,w,w)
+ for(let i=0;i<940;i++){
+  const x=w*next(),y=w*next(),light=next(),angle=next()*TAU
+  for(let j=0;j<12;j++){
+   const t=j/11,size=4+next()*9,a=angle+1.27*(j%2?1:-1)+next()*.6
+   const dx=x+cos(angle)*37*t+next()*7,dz=y+sin(angle)*37*t+next()*7
+   const lum=Math.round(78+light*85+t*51+next()*55)
+   for(const u of [dx,dx<w/2?dx+w:dx-w])for(const v of [dz,dz<w/2?dz+w:dz-w]){
+    if(u<-15||v<-15||u>w+15||v>w+15)continue
+    c.setTransform(cos(a),sin(a),-sin(a),cos(a),u,v)
+    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(size*.24,-size*.57,size,0)
+    c.quadraticCurveTo(size*.56,size*.44,0,0)
+    c.fillStyle='rgb('+lum+','+lum+','+lum+')';c.fill()
+    c.strokeStyle='#17151139';c.lineWidth=.92;c.stroke()
+   }
+  }
+ }
+ const map=new T.CanvasTexture(canvas)
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ return map
+}
 export function garden(){
+ const leafMap=leafTexture(),wind={value:0}
  const mat=new T.MeshLambertMaterial({vertexColors:true})
  // Fade the whole tree when its crown blocks the flight camera, avoiding
  // a sliced trunk. Keep the shadow pass and physical trees unchanged.
  mat.onBeforeCompile=shader=>{
-  const varying='varying float obstruction;\n'
-  shader.vertexShader=varying+shader.vertexShader.replace('#include <begin_vertex>',`
+  const varying='varying float obstruction; varying vec3 treePoint; varying float leafMask;\n'
+  shader.uniforms.leafMap={value:leafMap}
+  shader.uniforms.wind=wind
+  shader.vertexShader=varying+'uniform float wind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
+   treePoint=position;
+   // The brown trunk is the only dark vertex colour in this model.
+   leafMask=step(.175,max(color.r,color.g));
+   float breeze=sin(wind*1.23+instanceMatrix[3].z*.51+position.y*.42);
+   transformed.x+=leafMask*(breeze+.3*sin(wind*3.+position.z))*.016*max(0.,position.y-3.);
    vec3 crown=(modelViewMatrix*instanceMatrix*vec4(0.,6.35,0.,1.)).xyz;
    crown.z+=clamp(-crown.z,0.,6.8);
    float scaleX=length(instanceMatrix[0].xyz);
    obstruction=smoothstep(2.3,3.7,cameraPosition.y)*
     (1.-smoothstep(4.3,5.2,length(crown)/scaleX));
   `)
-  shader.fragmentShader=varying+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+  shader.fragmentShader=varying+'uniform sampler2D leafMap;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 uvTree=vec2(treePoint.x+.67*treePoint.z,treePoint.y-.42*treePoint.z);
+   float lightTree=texture2D(leafMap,uvTree*.28).r;
+   float canopy=texture2D(leafMap,(treePoint.zy-treePoint.xx*.33)*.097).r;
+   float tint=(lightTree*1.27+canopy*.65)*(.66+.55*smoothstep(2.9,9.5,treePoint.y));
+   diffuseColor.rgb*=mix(1.,tint,leafMask);
+  `).replace('#include <clipping_planes_fragment>',`
    #include <clipping_planes_fragment>
    if (obstruction > 0. && fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))) < obstruction) discard;
   `)
@@ -58,11 +101,10 @@ export function garden(){
  const dummy=new T.Object3D()
  // Leave a clear envelope around façades and skybridges. Do not let
  // neighbouring trees shrink one another as their trunk colliders are added.
- const structures=walls.filter(w=>w.p)
  const props=data.trees.map(([x,z],i)=>{
   const k=pick([0,1,2,2,2,3,4,5,5,3,5])
   let s=rand(.74,1.42)*(x>-6&&x<24&&z<-206&&z>-255?.58:1)
-  while(s>.45&&blocked(x,z,5*s,s*3.8,structures))s*=.79
+  while(s>.45&&nearFootprint(x,z,5*s,s*3.8))s*=.79
   dummy.position.set(x,0,z);dummy.rotation.y=rand(0,TAU);dummy.scale.set(s,s*rand(.91,1.27),s);dummy.updateMatrix()
   if(s>.45)barrier(x,z,.45*s,.45*s,4.55*s)
   return {x,z,k,s,matrix:dummy.matrix.clone()}
@@ -156,6 +198,7 @@ export function garden(){
   if(n)floorLeaves.instanceColor.needsUpdate=true
  }
  return (t,pos)=>{
+  wind.value=t
   foliageUpdate(pos);carpet(pos)
   seeds.forEach(([x,z,y,s],i)=>{
    dummy.position.set(x+30*Math.round((pos.x-x)/30)+1.34*sin(t*.7+i),.1+(y+11-t*.79%11)%11,z+30*Math.round((pos.z-z)/30)+cos(t+i))

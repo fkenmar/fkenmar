@@ -1,13 +1,16 @@
-"""Read the four UB North and Amherst map extracts into local metres."""
+"""Read UB North and Amherst map extracts into local metres."""
 import xml.etree.ElementTree as et
 
 
-def read_osm(maps):
+def read_osm(maps, expanded=False):
     def tags(item):
         return {t.get('k'): t.get('v') for t in item.findall('tag')}
 
     nodes, ways, rels, landmarks = {}, {}, {}, {}
-    for region in ['northwest', 'northeast', 'southwest', 'southeast']:
+    regions = ['northwest', 'northeast', 'southwest', 'southeast']
+    if expanded:
+        regions.extend(['w1', 'w2', 'w3', 's1', 's2', 'e1', 'e2'])
+    for region in regions:
         osm = et.parse(maps / (region + '.osm'))
         for node in osm.findall('node'):
             key = node.get('id')

@@ -6,10 +6,10 @@ export const baySeed=(x,z,i)=>Math.abs(Math.floor(Math.sin(x+z*7.9+i*39.86)*6192
 // outside the moving shadow camera. ShapeGeometry coordinates are east, north.
 export function groundLight(structures,trees,stands,lots){
  const canvas=document.createElement('canvas')
- canvas.width=canvas.height=2048
+ canvas.width=2816;canvas.height=2048
  const ctx=canvas.getContext('2d')
- ctx.fillStyle='#fff';ctx.fillRect(0,0,2048,2048)
- ctx.translate(1024,1024);ctx.scale(.5,.5)
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)
+ ctx.translate(1740,949);ctx.scale(.5,.5)
  ctx.lineJoin='round';ctx.lineCap='round'
  const edges=new Path2D()
  for(const [, ,bridge,p,,holes=[]] of structures){
@@ -38,6 +38,7 @@ export function groundLight(structures,trees,stands,lots){
   ctx.restore()
  }
  const ao=new T.CanvasTexture(canvas)
- ao.repeat.setScalar(1/4096);ao.offset.set(.5,.5)
+ ao.repeat.set(.5/canvas.width,.5/canvas.height)
+ ao.offset.set(1740/canvas.width,1-949/canvas.height)
  return ao
 }

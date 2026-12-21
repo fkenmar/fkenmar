@@ -1,29 +1,78 @@
-import {T,scene,details,box,tube,batch,cos,sin,whitePaint} from './kit'
+import {T,scene,details,box,tube,mesh,batch,cos,sin,whitePaint} from './kit'
 import {stops,footprint,blocked} from './land'
 import {baySeed} from './ground-light'
 import {bays} from './streetscape.json'
 
 export const paint=[0xe4e6e2,0x9b342b,0x526576,0xbec5c9,0x313841,0x234277,0xf0e6cf]
-const tire=0x252e37,windshield=0x384e60
+const tire=0x252e37,windshield=0x304553,chrome=0xc0c8ca
+const badge=new T.PlaneGeometry()
+
+// Eight corners per section let the shoulders, sloping glass and roof share
+// the same seams. The narrow corner faces become painted windshield pillars.
+function section(y,w,back,front,cut){
+ return [[-w+cut,y,front],[w-cut,y,front],[w,y,front-cut],[w,y,back+cut],
+         [w-cut,y,back],[-w+cut,y,back],[-w,y,back+cut],[-w,y,front-cut]]
+}
 export function car(color,tall,moving=false){
- const g=new T.Group()
- box(g,tire,0,.35,0,1.78,.32,4.02)
- box(g,color,0,.72,0,1.88,.62,4.28)
- box(g,windshield,0,1.22,tall?-.42:-.1,1.69,.54,tall?3.12:2.43)
- box(g,color,0,1.52,tall?-.42:-.1,1.72,.12,tall?3.18:2.48)
- box(g,tire,0,.57,2.15,.86,.19,.03)
+ const g=new T.Group(),faces=new Map()
+ function quad(c,a,b,d,e){
+  if(!faces.has(c))faces.set(c,[])
+  faces.get(c).push(...a,...b,...e,...b,...d,...e)
+ }
+ function band(lower,upper,c,corner=c){
+  for(let i=0;i<8;i++){
+   const j=(i+1)%8
+   quad(i%2?corner:c,lower[i],lower[j],upper[j],upper[i])
+  }
+ }
+ const sill=section(.29,.84,-2.04,2.03,.18)
+ const bumper=section(.47,.94,-2.14,2.14,.14)
+ const belt=section(.88,.94,-2.14,2.14,.08)
+ const hood=section(1.01,.89,-2.03,1.96,.11)
+ const windowBase=section(1.01,.881,tall?-1.98:-1.64,1.15,.094)
+ const windowTop=section(1.49,.744,tall?-1.77:-1.02,.45,.096)
+ const roof=section(1.58,.674,tall?-1.69:-.94,.36,.095)
+ band(sill,bumper,tire)
+ band(bumper,belt,color)
+ band(belt,hood,color)
+ band(hood,windowBase,color)
+ band(windowBase,windowTop,windshield,color)
+ band(windowTop,roof,color)
+ for(let i=1;i<7;i+=2){
+  quad(color,roof[0],roof[i],roof[i+1],roof[i+2])
+  quad(tire,sill[0],sill[i+2],sill[i+1],sill[i])
+ }
+ // The B pillars follow the inward slope of the glass on each side.
  for(const s of [-1,1]){
-  box(g,color,s*.84,1.27,-.14,.065,.51,.11)
-  box(g,0xffefc8,s*.62,.77,2.15,.47,.19,.04)
-  box(g,0xa8342a,s*.62,.77,-2.15,.47,.19,.04)
-  if(moving){
-   box(g,color,s*.936,1.11,.82,.27,.115,.21)
-   box(g,0x8698a4,s*.847,1.39,tall?-.42:-.1,.023,.063,tall?3.06:2.38)
-   box(g,0x353c46,s*.94,.49,0,.042,.08,2.15)
-   for(const z of [-.86,.26])box(g,0xb3b8bb,s*.95,.92,z,.04,.059,.2)
-   box(g,0xe6c270,0,.6,s*2.18,.42,.16,.028)
-   box(g,tire,0,.46,s*2.14,1.8,.099,.094)
-  }else for(const j of [-1,1]){
+  for(const z of tall?[-1.03,-.14]:[-.14]){
+   const x=s*.889,u=s*.752,w=s*.056
+   quad(tire,[x,1.01,z+w],[x,1.01,z-w],[u,1.49,z-w],[u,1.49,z+w])
+  }
+ }
+ for(const [c,points] of faces){
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(points,3))
+  geometry.computeVertexNormals()
+  mesh(g,geometry,c)
+ }
+ function trim(s,c,x,y,z,w,h){
+  mesh(g,badge,c,x,y,s*z,w,h,1).rotation.y=s<0?Math.PI:0
+ }
+ trim(1,tire,0,.706,2.148,.79,.30)
+ trim(1,chrome,0,.82,2.154,.76,.031)
+ trim(-1,tire,0,.66,2.148,.53,.247)
+ trim(-1,chrome,0,.813,2.15,.78,.041)
+ for(const s of [-1,1]){
+  trim(s,tire,0,.494,2.15,1.59,.08)
+  trim(s,0xffdfa0,0,.64,2.161,.39,.15)
+  trim(s,0x42485b,0,.686,2.164,.335,.023)
+  trim(1,0xffefc8,s*.62,.77,2.15,.45,.174)
+  trim(-1,0xbd2d27,s*.62,.77,2.15,.47,.19)
+  trim(-1,0xffd1a3,s*.48,.75,2.158,.13,.064)
+  box(g,color,s*.936,1.11,.82,.27,.115,.21)
+  box(g,0x353c46,s*.94,.48,0,.028,.081,2.11)
+  for(const z of [-.86,.26])box(g,chrome,s*.936,.896,z,.045,.05,.174)
+  if(!moving)for(const j of [-1,1]){
    tube(g,tire,s*.91,.36,j*1.38,.35,.18,.35,8).rotation.z=Math.PI/2
    tube(g,0xa1a4ab,s*1.01,.36,j*1.38,.18,.022,.18,8).rotation.z=Math.PI/2
   }

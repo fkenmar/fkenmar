@@ -4,7 +4,7 @@ import {updateSignals} from './streets'
 import {paint,car} from './parking'
 import {simulation,pose,occupies} from '../shared/traffic.js'
 
-const destinations=['NORTH CAMPUS','ELLICOTT • LEE','FLINT LOOP','CFA • ARENA','GOVERNORS']
+const destinations=['NORTH CAMPUS','ELLICOTT • LEE','FLINT LOOP','CFA • ARENA','GOVERNORS','BOULEVARD','RIDGE LEA']
 const contact=new T.MeshBasicMaterial({color:0x191d24,transparent:true,opacity:.28,depthWrite:false})
 const red=new T.MeshBasicMaterial({color:0xff3b22})
 function axle(bus){
@@ -108,5 +108,5 @@ export function createTraffic(){
   for(const v of near)if(occupies(v,x,z,y,pad))return true
   return false
  }
- return {receive,reset,frame,blocked,root}
+ return {receive,reset,frame,blocked,root,near}
 }

@@ -106,8 +106,18 @@
   cover.oncancel=event=>event.preventDefault()
   reload.onclick=()=>location.reload()
   cover.showModal()
-  const slow=setTimeout(()=>{reload.hidden=false},15000)
-  cover.addEventListener('close',()=>clearTimeout(slow),{once:true})
+  let slow
+  const progress=()=>{
+   clearTimeout(slow)
+   reload.hidden=true
+   slow=setTimeout(()=>{reload.hidden=false},15000)
+  }
+  progress()
+  cover.addEventListener('progress',progress)
+  cover.addEventListener('close',()=>{
+   clearTimeout(slow)
+   cover.removeEventListener('progress',progress)
+  },{once:true})
  }
 </script>
 <canvas id="world" aria-label="Explore UB North Campus as a Canada goose"></canvas>

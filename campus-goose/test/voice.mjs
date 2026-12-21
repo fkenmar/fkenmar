@@ -3,7 +3,7 @@ import {holdFrames,ready} from './frames.mjs'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {preview} from 'vite'
-import {voiceSamples,speakerIdBytes} from '../src/rules.js'
+import {voiceSamples,voiceRate,speakerIdBytes} from '../src/rules.js'
 const server=await preview({preview:{port:0,open:false}})
 const url='http://127.0.0.1:'+server.httpServer.address().port
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
@@ -22,7 +22,7 @@ async function join(name,mobile=false){
   if(typeof e.payload!=='string'&&e.payload.byteLength===voiceSamples+speakerIdBytes+1)p.audio++
  }))
  await p.addInitScript(holdFrames)
- await p.addInitScript(()=>{
+ await p.addInitScript(({voiceSamples,voiceRate})=>{
   Object.defineProperty(navigator,'audioSession',{value:{type:'auto'}})
   const connect=AudioNode.prototype.connect
   window.outputs=[]
@@ -45,14 +45,15 @@ async function join(name,mobile=false){
    window.captures.push(stream)
    return stream
   }
-  // Count non-silent samples reaching a scheduled audio source.
+  // Count received voice packets, excluding looping ambience and footsteps.
   const start=AudioBufferSourceNode.prototype.start
   window.speech=0
   AudioBufferSourceNode.prototype.start=function(...args){
-   if(this.buffer?.getChannelData(0).some(x=>Math.abs(x)>.001))window.speech++
+   if(this.buffer?.length===voiceSamples&&this.buffer.sampleRate===voiceRate&&
+    this.buffer.getChannelData(0).some(x=>Math.abs(x)>.001))window.speech++
    start.apply(this,args)
   }
- })
+ },{voiceSamples,voiceRate})
  await p.goto(url)
  await ready(p)
  await p.evaluate(()=>document.fonts.ready)

@@ -1,3 +1,4 @@
+import {venues} from '../shared/arcade.js'
 import {campusDay,catalog,jobs} from '../shared/jobs.js'
 const dayMs=86400000
 const rate=(n,total)=>total?Math.round(n*1000/total)/10:null
@@ -78,6 +79,7 @@ export function summarize(rows,now=Date.now()){
   average:closed.length?Math.round(closed.reduce((n,v)=>n+length(v),0)/closed.length):null,
   d1:retention(1),d7:retention(7),channels:breakdown('channel'),devices:breakdown('screen'),
   quests:jobs.map(j=>({name:j.title,starts:count('start-'+j.id),completed:count('complete-'+j.id),rate:nextDay('start-'+j.id)})),
-  games:['Gooseball','LaSalle Splash','Gosling Roundup'].map((name,i)=>({name,count:count('game-'+i),rate:nextDay('game-'+i)})),
+  // Slots 0–2 belong to the retired games. Never attribute them to a new venue.
+  games:venues.map(({name},i)=>({name,count:count('game-'+(i+3)),rate:nextDay('game-'+(i+3))})),
   shop:count('shop'),gear:catalog.map(g=>({name:g.name,count:count('buy-'+g.id)}))}
 }

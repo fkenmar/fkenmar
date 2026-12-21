@@ -1,3 +1,4 @@
+import {venues} from './shared/arcade.js'
 import {holdFrames,ready} from './test/frames.mjs'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -48,4 +49,21 @@ try{
  assert.equal(await p.textContent('#location'),'Lake LaSalle')
  assert.deepEqual(errors,[])
  console.log('Passed spawn clearance, running, daily quests, offline poop, pause, map travel and lake route.')
+ // Exercise the actual self-contained file, without a lobby or room server.
+ const click=id=>p.locator('#'+id).evaluate(button=>button.click())
+ for(const [i,venue] of venues.entries()){
+  await p.keyboard.press('g')
+  await click('venue'+i)
+  assert.equal(await p.textContent('#fieldName'),venue.name)
+  assert(await p.isHidden('#duel'))
+  await click('practice')
+  await advance(1)
+  assert.equal(await p.textContent('#fieldTitle'),venue.name)
+  assert(await p.isVisible('#stopPlay'))
+  await click('stopPlay')
+  await advance(1)
+  assert(await p.isHidden('#fieldScore'))
+ }
+ assert.deepEqual(errors,[])
+ console.log('Every tradition opens and closes in the offline game.')
 }finally{await browser.close()}

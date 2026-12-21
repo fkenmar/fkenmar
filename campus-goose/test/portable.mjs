@@ -15,10 +15,14 @@ try{
  await p.addInitScript(holdFrames)
  await p.setContent(readFileSync('Campus-Goose-Playtest.html','utf8'))
  const frame=async name=>{
-  await p.waitForSelector('iframe[name="'+name+'"]')
-  const f=await p.locator('iframe[name="'+name+'"]').elementHandle()
-  const game=await f.contentFrame()
+  // The frame carries an entire copy of the game in srcdoc. Select it by
+  // frame name so the browser doesn't need to serialize the multi-MB node.
+  const game=p.frame({name})??await p.waitForEvent('framenavigated',f=>f.name()===name)
   await ready(game)
+  assert(await p.evaluate(n=>{
+   const f=document.getElementsByName(n)[0]
+   return f?.checkVisibility()&&f.clientWidth>0&&f.clientHeight>0
+  },name))
   await game.evaluate(()=>document.fonts.ready)
   return game
  }

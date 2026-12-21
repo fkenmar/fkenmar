@@ -8,7 +8,11 @@ export const signalHeads=[
  [-589,975,'Flint Rd',1.57],[-1565,1029,'Sweet Home Rd',1.57],
  [-1435,1031,'Corporate Pkwy',1.57],[310,960,'Maplemere Rd',1.57],
  [294,322,'Amherst Manor Dr',-.11],[927,-888,'North Forest Rd',-.55],
- [1360,-721,'Stahl Rd',1.85],[496,-1194,'Audubon Pkwy',.84]
+ [1360,-721,'Stahl Rd',1.85],[496,-1194,'Audubon Pkwy',.84],
+ [-3059,49,'Green Acres Rd',0],[-3047,277,'Romney Rd',0],
+ [-2417,295,'Romney Rd',0],[-2414,696,'Meyer Rd',0],
+ [-2418,1013,'N Bailey Ave',1.57],[-2620,1013,'Alberta Dr',1.57],
+ [-3053,1010,'Maple Rd',1.57],[-3042,-156,'Ridge Lea Rd',0]
 ]
 // One cycle drives both the signal lenses and stop lines. Cross traffic
 // gets its own half-cycle with a short all-red clearance interval.
@@ -89,10 +93,13 @@ export function occupies(v,x,z,y,pad){
  const u=x-v.x,w=z-v.z
  return Math.abs(u*v.dx+w*v.dz)<v.half+pad&&Math.abs(u*v.dz-w*v.dx)<v.width+pad
 }
+// The original five loops are all east of Sweet Home. The two loops
+// around the Boulevard shops never share a crossing with that fleet.
+const firstRetailRoute=5
 function fleet(){
  const vehicles=[]
  // Fleet size, bus interval and start position per loop.
- for(const [route,[count,every,offset]] of [[20,5,3],[7,1,100],[37,13,30],[27,10,65],[24,12,45]].entries()){
+ for(const [route,[count,every,offset]] of [[20,5,3],[7,1,100],[37,13,30],[27,10,65],[24,12,45],[18,18,130],[18,18,200]].entries()){
   const track=tracks[route],{length,stations,halts}=track
   for(let i=0;i<count;i++){
    const bus=i%every===0,half=bus?6.08:2.18
@@ -106,7 +113,7 @@ function fleet(){
    let next=stops.findIndex(p=>p.s>=s)
    if(next<0)next=0
    const v={id:vehicles.length,route,track,bus,half,width:bus?1.38:1,height:bus?3.5:1.6,
-    s,speed:min(5,track.points[Math.floor(s)].limit),stops,next,wait:0,brake:false}
+    s,gap:Infinity,speed:min(5,track.points[Math.floor(s)].limit),stops,next,wait:0,brake:false}
    pose(v);vehicles.push(v)
   }
  }
@@ -201,14 +208,19 @@ function drive(v,vehicles,players,time,dt){
  pose(v)
 }
 export function simulation(){
- const vehicles=fleet()
+ const vehicles=fleet(),campus=[],retail=[]
  let time=0
  function advance(seconds,players){
+  // Avoid testing a leader over 800 m away on every substep. Reuse
+  // both lists and leave vehicle indices stable for multiplayer.
+  campus.length=retail.length=0
+  for(const v of vehicles)(v.route<firstRetailRoute?campus:retail).push(v)
   const n=Math.ceil(seconds*15),dt=seconds/n
   for(let i=0;i<n;i++){
    time+=dt
-   yieldAtJunctions(vehicles,dt)
-   for(const v of vehicles)drive(v,vehicles,players,time,dt)
+   yieldAtJunctions(campus,dt)
+   for(const v of campus)drive(v,campus,players,time,dt)
+   for(const v of retail)drive(v,retail,players,time,dt)
   }
  }
  // Compact nearby snapshots. Distances are centimetres. A negative
@@ -216,6 +228,8 @@ export function simulation(){
  function snapshot(p){
   const data=[round(time*100)]
   for(const v of vehicles)if((v.x-p.x)**2+(v.z-p.z)**2<445**2){
+   // Tabs from the previous map do not have the extra vehicle models.
+   if(p.oldGames&&v.route>=firstRetailRoute)continue
    const speed=round(v.speed*100)
    data.push(v.id,round(v.s*100),v.brake?-speed-1:speed)
   }

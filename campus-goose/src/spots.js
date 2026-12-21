@@ -1,4 +1,4 @@
-export const limits=[-1810,-1670,1440,1340]
+export const limits=[-3260,-1670,1840,1980]
 export const onCampus=(x,z)=>x>=-807&&x<=766&&z>=-1140&&z<=259
 // Arrival point and camera bearing. The map can take the player directly to each viewpoint.
 const campus=[
@@ -13,7 +13,10 @@ export const campusCount=campus.length
 export const stops=[...campus,
  ['University Place',-1271,334,.23,-.08],['Maple Ridge',-1555,762.5,1.57,.01],['Anchor Bar',-1477,1012,0,.045],
  ['Northtown Center',203,503,Math.PI+.071,.012],['Audubon Fields',507,625,-.75,.22],['Muir Lake',691,-1172,0,.13],
- ['Sweet Home High',-983,-992,0,.07],['Getzville Plaza',1290,-1540,-1.98,.045],['Kunz Stadium',-582,355,.625,.14]
+ ['Sweet Home High',-983,-992,0,.07],['Getzville Plaza',1290,-1540,-1.98,.045],['Kunz Stadium',-582,355,.625,.14],
+ ['The Boulevard',-2702,144,3.24,-.072],['Trader Joe’s',-2993,271,.055,-.07],
+ ['Boulevard Mall',-2944,1297,-1.52,-.05],['Wegmans',-2622,1160,-1.62,-.079],
+ ['North Bailey',-2486,946,.16,-.06],['Liberty Square',-2403,-664,.4,-.035]
 ]
 
 // Fit full-room arrivals on the sidewalk beside the driving lanes.

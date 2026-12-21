@@ -55,8 +55,11 @@ export function setupMap(){
   else select(hit)
  }
  // Reuse one background for the local radar and both map scales.
- const bg=document.createElement('canvas');bg.width=widthMetres;bg.height=depthMetres
- const ctx=bg.getContext('2d');ctx.translate(250-left,250-top);landscape(ctx)
+ // Bound the cached bitmap on phones. Keep projection and hit testing in metres.
+ const bg=document.createElement('canvas'),density=Math.min(1,3808/Math.max(widthMetres,depthMetres))
+ bg.width=Math.round(widthMetres*density);bg.height=Math.round(depthMetres*density)
+ const ctx=bg.getContext('2d')
+ ctx.scale(bg.width/widthMetres,bg.height/depthMetres);ctx.translate(250-left,250-top);landscape(ctx)
  return function draw(id,pos,yaw,goal,players=[]){
   const mini=id==='mini',canvas=document.getElementById(id),c=canvas.getContext('2d')
   const wide=!mini&&map.dataset.scope==='area'
@@ -66,14 +69,9 @@ export function setupMap(){
   c.setTransform(scale,0,0,scale,canvas.width/2,canvas.height/2)
   c.translate(-cx,-cz)
   c.fillStyle='#95b970';c.fillRect(cx-widthMetres/2,cz-depthMetres/2,widthMetres,depthMetres)
-  c.drawImage(bg,left-250,top-250)
+  c.drawImage(bg,left-250,top-250,widthMetres,depthMetres)
   if(wide){
    c.strokeStyle='#254258aa';c.lineWidth=5;c.setLineDash([18,15]);c.strokeRect(left,top,right-left,bottom-top);c.setLineDash([])
-   c.font='1000 71px "Nunito Variable"';c.textAlign='center';c.lineJoin='round';c.lineWidth=15
-   c.strokeStyle='#fffcdf';c.fillStyle='#1a3854'
-   for(const [label,x,z] of [['UB North',-229,-462],['Lake LaSalle',362,-449],['Ellicott',-56,-949],['Maple Rd',-460,1054],['Audubon',908,491],['Sweet Home Rd',-1304,-385],['N',1360,-1500]]){
-    c.strokeText(label,x,z,547);c.fillText(label,x,z,547)
-   }
   }else if(!mini){
    c.font='900 33px "Nunito Variable"';c.textAlign='center';c.lineWidth=7;c.lineJoin='round';c.strokeStyle='#fffcdf'
    for(const i of [0,2,3,4,8,9,11,20,22,23,32,33]){
@@ -154,6 +152,30 @@ export function setupMap(){
    c.textBaseline='middle';c.textAlign='center';c.fillText(String(i+1),p.x,p.y+1)
    pins.push({...p,stop:campusCount+i})
   })
+  if(wide){
+   // Keep town and road names legible, yielding to nearby travel and player pins.
+   c.save()
+   c.font='1000 '+Math.max(10,85*k)+'px "Nunito Variable"'
+   c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3
+   c.strokeStyle='#fffcdf';c.fillStyle='#1a3854'
+   const labels=[]
+   for(const [label,x,z,vertical] of [
+    ['N',1640,-1480],['UB North',-310,-600],['Maple Rd',-460,1005],
+    ['Niagara Falls Blvd',-3070,-880,true],['N Bailey Ave',-2340,330,true],
+    ['Sweet Home Rd',-1200,-405,true],['Audubon',1130,544],['Ridge Lea Rd',-2360,-150],
+    ['Ellicott',-56,-1050],['Lake LaSalle',415,-575]
+   ]){
+    const p=project({x,z}),half=c.measureText(label).width/2+3
+    const w=vertical?8:half,h=vertical?half:8
+    if(occupied.some(o=>Math.abs(o.x-p.x)<w+o.r&&Math.abs(o.y-p.y)<h+o.r))continue
+    if(labels.some(o=>Math.abs(o.x-p.x)<w+o.w&&Math.abs(o.y-p.y)<h+o.h))continue
+    labels.push({...p,w,h})
+    c.save();c.translate(p.x,p.y)
+    if(vertical)c.rotate(-Math.PI/2)
+    c.strokeText(label,0,0);c.fillText(label,0,0);c.restore()
+   }
+   c.restore()
+  }
   if(!mini){
    targets=pins;drawnWidth=width;drawnHeight=height
    if(!selected)select(null)

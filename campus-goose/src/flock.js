@@ -225,7 +225,7 @@ export function createFlock({quests,traffic,scene,camera,pos,ui,droppings,drop,e
   const socket=ws=openSocket()
   if(!window.localPlaytest)socket.binaryType='arraybuffer'
   const timeout=setTimeout(()=>{if(ws===socket&&!me)socket.close()},8000)
-  socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,jobs:1,guest:quests.guest(),visit:quests.visit,traffic:1,flexible:!profile.account,token,resume:running})}
+  socket.onopen=()=>{if(ws===socket)send({type:'join',...profile,jobs:1,traditions:1,guest:quests.guest(),visit:quests.visit,traffic:1,flexible:!profile.account,token,resume:running})}
   socket.onmessage=e=>{
    if(ws!==socket)return
    if(e.data instanceof ArrayBuffer)return voice.hear(e.data)

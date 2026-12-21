@@ -56,49 +56,62 @@ export function shadow(g,x,z,w,d,y=.039){
 export const details=[]
 export function batch(root,stat=false){
  root.updateWorldMatrix(true,true)
- const inv=root.matrixWorld.clone().invert(),v=new T.Vector3(),norm=new T.Matrix3(),m=new T.Matrix4(),chunks=new Map(),remove=[]
- root.traverse(o=>{
-  if(!o.isMesh||o.material.transparent||!o.material.isMeshLambertMaterial)return
-  m.multiplyMatrices(inv,o.matrixWorld);norm.getNormalMatrix(m)
-  const geo=o.geometry,{position,normal,uv}=geo.attributes,col=o.material.color
-  // Roofs and wall meshes store map coordinates directly in the geometry.
-  // Classifying them by object origin groups every roof on campus together.
-  if(!geo.boundingSphere)geo.computeBoundingSphere()
-  const [x,y,z]=v.copy(geo.boundingSphere.center).applyMatrix4(m).toArray()
-  const texture=o.material.map||o.material.polygonOffset?o.material:null
-  const small=stat&&!texture&&y<.63&&Math.max(o.scale.x,o.scale.y,o.scale.z)<=1.01
-  const size=texture?120:48
-  const key=stat?[Math.floor(x/size),Math.floor(z/size),small,texture?.id].join('|'):0
-  if(!chunks.has(key))chunks.set(key,{small,texture,p:[],n:[],c:[],i:[]})
-  const {p,n,c,i}=chunks.get(key),offset=p.length/3
-  for(let j=0;j<position.count;j++){
-   v.fromBufferAttribute(position,j).applyMatrix4(m);p.push(v.x,v.y,v.z)
-   v.fromBufferAttribute(normal,j).applyNormalMatrix(norm);n.push(v.x,v.y,v.z)
-   if(texture)c.push(uv.getX(j),uv.getY(j))
-   else c.push(col.r,col.g,col.b)
-  }
-  if(geo.index){for(const j of geo.index.array)i.push(offset+j)}
-  else for(let j=0;j<position.count;j++)i.push(offset+j)
-  remove.push(o)
- })
- for(const o of remove)o.removeFromParent()
- // Once baked, most facade/vehicle groups have no children. Avoid traversing
- // thousands of empty transforms each frame. Keep panels with transparent signs.
- if(stat){
-  const prune=g=>{
-   for(const o of [...g.children])if(o.isGroup){
-    prune(o)
-    if(!o.children.length)o.removeFromParent()
+ const inv=root.matrixWorld.clone().invert(),v=new T.Vector3(),norm=new T.Matrix3(),m=new T.Matrix4(),chunks=new Map()
+ // Count first. Pre-sized buffers avoid keeping a second copy of the whole
+ // city as boxed Javascript numbers while constructing the scene.
+ const gather=g=>{
+  let keep=0
+  for(const o of g.children){
+   if(o.children.length)gather(o)
+   if(!o.isMesh||o.material.transparent||!o.material.isMeshLambertMaterial){
+    if(stat&&o.isGroup&&!o.children.length)o.parent=null
+    else g.children[keep++]=o
+    continue
    }
+   m.multiplyMatrices(inv,o.matrixWorld)
+   const geo=o.geometry
+   if(!geo.boundingSphere)geo.computeBoundingSphere()
+   v.copy(geo.boundingSphere.center).applyMatrix4(m)
+   const texture=o.material.map||o.material.polygonOffset?o.material:null
+   const small=stat&&!texture&&v.y<.63&&Math.max(o.scale.x,o.scale.y,o.scale.z)<=1.01
+   const size=texture?120:48
+   const key=stat?[Math.floor(v.x/size),Math.floor(v.z/size),small,texture?.id].join('|'):0
+   if(!chunks.has(key))chunks.set(key,{small,texture,objects:[],vertices:0,indices:0})
+   const chunk=chunks.get(key)
+   chunk.objects.push(o)
+   chunk.vertices+=geo.attributes.position.count
+   chunk.indices+=geo.index?.count??geo.attributes.position.count
+   o.parent=null
   }
-  prune(root)
+  g.children.length=keep
  }
+ gather(root)
  const mat=new T.MeshLambertMaterial({vertexColors:true})
- for(const {p,n,c,i,small,texture} of chunks.values()){
-  const geo=new T.BufferGeometry()
-  for(const [key,data] of [['position',p],['normal',n]])geo.setAttribute(key,new T.Float32BufferAttribute(data,3))
-  geo.setAttribute(texture?'uv':'color',new T.Float32BufferAttribute(c,texture?2:3))
-  geo.setIndex(i)
+ for(const {objects,vertices,indices,small,texture} of chunks.values()){
+  const geo=new T.BufferGeometry(),p=new Float32Array(vertices*3)
+  const n=new Float32Array(p.length),c=new Float32Array(vertices*(texture?2:3))
+  const i=vertices>65535?new Uint32Array(indices):new Uint16Array(indices)
+  let offset=0,k=0
+  for(const source of objects){
+   const {position,normal,uv}=source.geometry.attributes,col=source.material.color
+   m.multiplyMatrices(inv,source.matrixWorld)
+   norm.getNormalMatrix(m)
+   for(let j=0;j<position.count;j++){
+    const index=offset+j
+    v.fromBufferAttribute(position,j).applyMatrix4(m).toArray(p,index*3)
+    v.fromBufferAttribute(normal,j).applyNormalMatrix(norm).toArray(n,index*3)
+    if(texture){c[2*index]=uv.getX(j);c[2*index+1]=uv.getY(j)}
+    else col.toArray(c,3*index)
+   }
+   if(source.geometry.index){for(const j of source.geometry.index.array)i[k++]=offset+j}
+   else for(let j=0;j<position.count;j++)i[k++]=offset+j
+   offset+=position.count
+  }
+  objects.length=0
+  geo.setAttribute('position',new T.BufferAttribute(p,3))
+  geo.setAttribute('normal',new T.BufferAttribute(n,3))
+  geo.setAttribute(texture?'uv':'color',new T.BufferAttribute(c,texture?2:3))
+  geo.setIndex(new T.BufferAttribute(i,1))
   const o=mesh(root,geo,texture||mat);o.castShadow=stat&&!small&&!texture?.polygonOffset
   if(small){geo.computeBoundingSphere();details.push(o)}
  }

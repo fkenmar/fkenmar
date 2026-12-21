@@ -21,6 +21,16 @@ function show(){
 }
 
 export const loading={
+ // Let the loading screen and browser input advance between large GIS passes.
+ // The cover remains modal until the first successful WebGL frame.
+ stage(text,done){
+  if(!restoring&&!joining&&!cover.classList.contains('failed')){
+   status.textContent=text
+   cover.style.setProperty('--progress',done+'%')
+   cover.dispatchEvent(new Event('progress'))
+  }
+  return new Promise(resolve=>setTimeout(resolve,16))
+ },
  join(){
   joining=true
   show()
@@ -45,6 +55,7 @@ export const loading={
  rendered(){
   if(!cover.open||joining||restoring)return
   clearTimeout(timer)
+  cover.style.removeProperty('--progress')
   cover.close()
  }
 }

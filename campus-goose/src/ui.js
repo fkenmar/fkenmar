@@ -7,6 +7,16 @@ import {setupMap} from './map'
 import {openAudio,currentAudio,output} from './audio'
 const $=id=>document.getElementById(id)
 const mobile=matchMedia('(pointer:coarse)').matches
+// Shared town boundary along Niagara Falls Blvd, simplified from OSM way 1022053807.
+const townLine=[[-3038,-1778],[-3045,-781],[-3052,48],[-3058,278],[-3061,717],[-3074,1312],[-3095,2127]]
+function town(x,z){
+ if(onCampus(x,z))return 'North Campus'
+ if(x<-3038)for(let i=1;i<townLine.length;i++){
+  const [a,b]=townLine[i-1],[u,v]=townLine[i]
+  if(z<=v)return x<a+(u-a)*(z-b)/(v-b)?'Tonawanda':'Amherst'
+ }
+ return 'Amherst'
+}
 let sound=true
 function enableAudio(){
  if(sound)openAudio()
@@ -56,6 +66,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,goal,onSound}){
     $('campusView').setAttribute('aria-pressed',!wide)
     $('areaView').setAttribute('aria-pressed',wide)
     for(const [i,b] of [...$('travel').children].entries())b.hidden=wide!==(i>=campusCount)
+    $('travel').scrollTop=$('panel').scrollTop=0
     redraw()
    }
    $('areaView').onclick=()=>scope(true)
@@ -173,7 +184,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,goal,onSound}){
    pos=p;yaw=y
    if(t-lastMini<.048)return
    map('mini',pos,yaw,goal(),markers());lastMini=t
-   let where=shore(p.x,p.z,true)??(onCampus(p.x,p.z)?'North Campus':'Amherst'),range=52
+   let where=shore(p.x,p.z,true)??town(p.x,p.z),range=52
    for(const [name,x,z] of places){
     const d=hypot(x-p.x,z-p.z)
     if(d<range){where=name;range=d}

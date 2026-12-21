@@ -15,16 +15,23 @@ from roof_heights import SRC, X, Y, tiles, points
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('maps', type=Path)
 parser.add_argument('lidar', type=Path)
+parser.add_argument('--expand', action='store_true', help='Build the outer districts after amherst.json')
 args = parser.parse_args()
 clip = sh.box(-1860, -1750, 1520, 1470)
 core = sh.box(-807, -1140, 766, 259)
-outside = clip.difference(core)
 old = json.loads((SRC / 'north.json').read_text())
+if args.expand:
+    core = clip
+    clip = sh.box(-3320, -1750, 1900, 2050)
+    inner = json.loads((SRC / 'amherst.json').read_text())
+    for k in ('structures', 'roads', 'paving', 'woods', 'lake', 'trees', 'lamps', 'seats', 'lots'):
+        old[k] += inner[k]
+outside = clip.difference(core)
 seen = {s[4] for s in old['structures']}
 output = defaultdict(list)
 
 
-nodes, ways, rels, landmarks = read_osm(args.maps)
+nodes, ways, rels, landmarks = read_osm(args.maps, args.expand)
 
 
 def polygons(g, tolerance=.18, minimum=1):
@@ -39,7 +46,20 @@ def polygons(g, tolerance=.18, minimum=1):
 # so many small footprints don't each have to scan the entire cloud.
 args.lidar.mkdir(parents=True, exist_ok=True)
 window = (X-2590, Y-2040, X+2100, Y+2410)
-cloud = np.column_stack([points(f, clip.bounds) for f in tiles(args.lidar, window, 9)])
+if args.expand:
+    window = (X-4675, Y-2870, X+2670, Y+2410)
+
+
+def crop(tile):
+    points4 = points(tile, clip.bounds)
+    if args.expand:
+        # Retain a strip inside the old boundary for local ground levels.
+        u, v = points4[:2]
+        points4 = points4[:, (u < -1825) | (u > 1485) | (v > 1435)]
+    return points4
+
+
+cloud = np.column_stack([crop(f) for f in tiles(args.lidar, window, 9)])
 cells = np.floor(cloud[:2] / 100).astype(int)
 keys = cells[0] * 100 + cells[1]
 order = np.argsort(keys)
@@ -70,6 +90,8 @@ def height(poly, levels):
 def building(key, t, poly):
     if key in seen or not clip.intersects(poly):
         return
+    if args.expand and not outside.intersects(poly):
+        return
     kind = t['building']
     if kind in ['no', 'construction']:
         return
@@ -78,9 +100,11 @@ def building(key, t, poly):
         name = 'Sweet Home High School'
     if t.get('tourism') == 'hotel' or 'Suites' in name or 'Marriott' in name:
         kind = 'hotel'
+    if args.expand and ('shop' in t or t.get('amenity') in ['restaurant', 'fast_food', 'cafe']):
+        kind = 'retail'
     if kind == 'yes' and poly.area < 260:
         kind = 'house' if poly.area > 70 else 'shed'
-    levels = int(t.get('building:levels', 0))
+    levels = int(float(t.get('building:levels', 0)))
     for p, *holes in polygons(poly, .15, 4):
         # Keep the complete footprint even where it extends beyond the playable edge.
         h = height(sh.Polygon(p, holes), levels)
@@ -129,7 +153,7 @@ for key, (p, t) in ways.items():
             sport = t.get('sport', 'field')
             for shape in polygons(poly, .12):
                 output['fields'].append([sport, shape])
-        if t.get('golf') in ('green', 'bunker', 'tee') or t.get('leisure') == 'golf_course':
+        if not args.expand and (t.get('golf') in ('green', 'bunker', 'tee') or t.get('leisure') == 'golf_course'):
             for shape in polygons(poly.intersection(clip), .3):
                 output['golf'].append([t.get('golf', 'course'), shape])
     h = t.get('highway', '')
@@ -170,8 +194,8 @@ merged['lots'] = merged['lots'].difference(merged['grass'])
 merged['paving'] = merged['paving'].difference(merged['roads'])
 for k in ['roads', 'paving', 'lots', 'woods']:
     delta = merged[k].difference(original(k)).simplify(.16)
-    for x in range(-2000, 1600, 400):
-        for z in range(-2000, 1600, 400):
+    for x in range(-3600 if args.expand else -2000, 2000 if args.expand else 1600, 400):
+        for z in range(-2000, 2400 if args.expand else 1600, 400):
             tile = delta.intersection(sh.box(x, z, x+400, z+400))
             output[k].extend(polygons(tile, .08, .5))
 
@@ -186,7 +210,7 @@ water['Ellicott Creek'].append(sh.Polygon(bank).buffer(0))
 dry = sh.union_all([original('lake'), original('roads'), original('paving'),
                     merged['roads'], merged['paving']]).buffer(.28)
 for name, shapes in water.items():
-    for shape in polygons(sh.union_all(shapes).intersection(clip).difference(dry), .15, 5):
+    for shape in polygons(sh.union_all(shapes).intersection(outside if args.expand else clip).difference(dry), .15, 5):
         output['lake'].append(shape)
         output['waters'].append(name)
 
@@ -212,7 +236,7 @@ buildings = sh.STRtree([sh.Polygon(row[3]) for row in output['structures']+old['
 sh.prepare(lots)
 used = []
 for key, (line, t) in ways.items():
-    if t.get('service') != 'parking_aisle' or int(key) % 3:
+    if args.expand or t.get('service') != 'parking_aisle' or int(key) % 3:
         continue
     for (x, z), (u, v) in zip(line, line[1:]):
         length = math.hypot(u-x, v-z)
@@ -236,7 +260,7 @@ for key, (line, t) in ways.items():
 # Much of Amherst has no individual tree tagging. Use clusters of high,
 # uneven returns to approximate stands, keeping mapped trees and clearances.
 x, z, h, c = cloud
-cell = ((x+2000)//12*320+(z+1800)//12).astype(int)
+cell = ((x+(3600 if args.expand else 2000))//12*(360 if args.expand else 320)+(z+1800)//12).astype(int)
 size = int(cell.max()+1)
 def count(mask):
     return np.bincount(cell[mask], minlength=size)
@@ -271,4 +295,4 @@ for pt, height in zip(trees[keep], heights[keep]):
 output['credit'] = old['credit'] + ' · Roof estimates from USGS 3DEP, NY_3County_2019'
 print({k: len(v) for k, v in output.items()})
 print(sum(row[-1] is not None for row in output['structures']), 'roof measurements')
-(SRC / 'amherst.json').write_text(json.dumps(output, separators=(',', ':'))+'\n')
+(SRC / ('district.json' if args.expand else 'amherst.json')).write_text(json.dumps(output, separators=(',', ':'))+'\n')

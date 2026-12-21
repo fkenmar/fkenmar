@@ -1,3 +1,7 @@
+import {createAtmosphere} from './atmosphere'
+import {showResidential} from './residential'
+import {createSoundscape} from './soundscape'
+import {districtDetails} from './district'
 import {createJobs} from './jobs'
 import {createTraffic} from './traffic'
 import './style.css'
@@ -69,20 +73,19 @@ canvas.addEventListener('webglcontextrestored',()=>{
  scheduleResize()
  loading.restored()
 })
-scene.background=new T.Color(0xa3e0ff)
-scene.fog=new T.FogExp2(0xd3e6f4,.00235)
-scene.add(new T.HemisphereLight(0xf2f7ff,0xe0d6c6,1.92))
-const sun=new T.DirectionalLight(0xffedd1,2.38)
-sun.position.set(53,71,33);scene.add(sun,sun.target)
-sun.castShadow=true
-sun.shadow.mapSize.set(2048,2048)
-Object.assign(sun.shadow.camera,{left:-48,right:48,bottom:-48,top:48,near:1,far:160})
-sun.shadow.bias=-.00016;sun.shadow.normalBias=.023
-const {sky,clouds}=terrain()
+const animateSky=createAtmosphere(scene)
+await loading.stage('Drawing Lake LaSalle and the roads…',12)
+terrain()
+await loading.stage('Building campus and the neighborhoods…',25)
 campus()
+await loading.stage('Filling in the Boulevard…',54)
+districtDetails()
 const falling=garden()
+await loading.stage('Preparing the 3D view…',65)
 batch(world,true)
+await loading.stage('Starting traffic and games…',87)
 const traffic=createTraffic()
+const ambience=createSoundscape(traffic.near)
 let player=goose(scene,true)
 const pos=new T.Vector3()
 // A flattened silhouette follows the goose while static scenery shares a cached shadow map.
@@ -131,6 +134,7 @@ function reset(index=0){
 reset()
 const browserGame=window.localPlaytest||['http:','https:'].includes(location.protocol)
 function showDetails(){
+ showResidential(pos)
  // Cull by the nearest point of the batch, so low parts of bicycles and
  // benches stay attached as the camera crosses between chunks.
  for(const o of details){
@@ -212,11 +216,11 @@ if(browserGame){
  $('outfitButton').onclick=()=>outfit('',true)
  outfit()
 }
-games=createArcade({ui,metrics,network,pos,stations,place(p,seat){
+games=createArcade({ui,metrics,network,pos,stations,place(p,seat,game){
  quests.act('travel')
  flight.reset()
  pos.set(p.x,0,p.z);heading=yaw=p.heading
- pitch=seat<0?.3:.53;walk=water=0;dist=seat<0?6:7.8
+ pitch=seat<0?.3:game===3?-.03:game===0?.17:game===4?.255:game===2?.305:.44;walk=water=0;dist=seat<0?6:7.8
  ui.release();refresh=true
 }})
 function drop(event,peer){
@@ -313,8 +317,6 @@ function update(dt){
  camera.lookAt(focus)
  games.cameraView(camera,dt)
  player.root.visible=dist>.81
- sky.position.copy(camera.position)
- clouds.position.set(pos.x+sin(t*.016)*5,0,pos.z)
  camera.updateMatrixWorld()
  network?.frame(t,dt,heading,walk,altitude)
  games.frame(t,dt,walk,yaw,camera)
@@ -326,6 +328,7 @@ let last=performance.now()
 function loop(now){
  const dt=clamp((now-last)*.001,0,.2);last=now
  if(browserGame&&ui.paused)$('outfitButton').hidden=games.playing||games.watching||games.frozen
+ ambience(pos,yaw,walk,water,ui.sound&&!ui.paused&&!studio?.active&&!gl.isContextLost())
  if(gl.isContextLost()||!innerWidth||!innerHeight){
   requestAnimationFrame(loop)
   return
@@ -337,13 +340,9 @@ function loop(now){
    quests.frame(t,true,dt)
    falling(now*.001,pos)
    studio.frame(now*.001,dt)
-   sky.position.copy(camera.position);clouds.position.copy(pos)
   }else if(!ui.paused)update(dt)
   refresh=false
-  if(renderer.shadowMap.needsUpdate || sun.target.position.distanceToSquared(pos)>400){
-   sun.target.position.copy(pos);sun.position.set(53,71,33).add(pos)
-   renderer.shadowMap.needsUpdate=true
-  }
+  animateSky(camera,pos,renderer,now*.001)
   try{
    renderer.render(scene,camera)
   }catch(error){

@@ -89,6 +89,9 @@ export class CampusRoom {
   if(saved&&msg.resume){
    Object.assign(p,saved.last,{walk:0,lastMove:now,credit:2})
   }else this.land(p,0,now)
+  // Open tabs from the traffic and quests releases don't understand the
+  // new match state. They can still explore, chat and finish their quests.
+  p.oldGames=(msg.jobs===1||msg.traffic===1)&&msg.traditions!==1
   p.jobs=msg.jobs===1
   const sameOwner=saved&&saved.accountId===socket.accountId
   const previous=sameOwner?saved.wallet:null
@@ -308,7 +311,7 @@ export class CampusRoom {
      if(chat)say('Slow down a little. Try again soon.')
      return
     }
-    if(!chat){this.matches.honk(p);this.quest(p,'honk',null,now)}
+    if(!chat){this.matches.honk(p,now);this.quest(p,'honk',null,now)}
     for(const q of this.players.values()){
      if(!related(p,q)||q.muted.has(p.id)||!closeBy(p,q))continue
      if(!chat){if(q!==p)q.socket.send({type:'honk',id:p.id});continue}

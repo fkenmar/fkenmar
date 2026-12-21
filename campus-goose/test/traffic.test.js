@@ -64,3 +64,27 @@ test('red holds a car at the line, green releases it and stops cross traffic',()
  assert.equal(signal(sim.time,light.id,!light.cross),1)
  assert.ok(car.s>light.s)
 })
+
+test('Boulevard buses use separate carriageways and stream only in the expanded district',()=>{
+ const sim=simulation()
+ const south=tracks.find(t=>t.label==='Boulevard')
+ const north=tracks.find(t=>t.label==='Ridge Lea')
+ for(const [track,direction] of [[south,1],[north,-1]]){
+  assert.ok(track.stations.length&&track.lights.length)
+  const points=track.points
+  const i=points.findIndex(p=>p.x < -3000&&Math.abs(p.z-652)<1)
+  assert.ok(i>0)
+  assert.ok((points[i].z-points[i-1].z)*direction>.9)
+  assert.ok((points[i].x+3059)*direction < -5)
+ }
+ // The simulation uses separate leader lists for these geographically
+ // isolated roads. Verify that no future edit brings them into range.
+ const westEdge=Math.min(...tracks.slice(0,5).map(t=>Math.min(...t.points.map(p=>p.x))))
+ assert.ok([south,north].every(t=>t.points.every(p=>p.x<westEdge-65)))
+ const routes=p=>new Set(sim.snapshot(p).filter((_,i)=>i%3===1).map(id=>sim.vehicles[id].track))
+ const plaza={x:-3054,z:260}
+ assert.deepEqual(routes(plaza),new Set([south,north]))
+ assert.equal(routes({...plaza,oldGames:true}).size,0)
+ const union=routes({x:-28,z:-159})
+ assert.ok(union.size&&!union.has(north)&&!union.has(south))
+})

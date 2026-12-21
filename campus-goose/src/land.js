@@ -1,3 +1,5 @@
+import {lakeWater} from './atmosphere'
+import district from './district.json'
 import {jobs} from '../shared/jobs.js'
 import passage from './passage.json'
 import {T,scene,world,box,mesh,group,ball,canvasMat,rand,sin,cos,TAU,clamp,hypot,marking} from './kit'
@@ -5,9 +7,9 @@ import {groundLight} from './ground-light'
 import {bays} from './streetscape.json'
 import north from './north.json'
 import amherst from './amherst.json'
-export const data={...north,parking:amherst.parking,stands:amherst.stands,fields:amherst.fields,golf:amherst.golf}
+export const data={...north,parking:amherst.parking,stands:amherst.stands.concat(district.stands),fields:amherst.fields.concat(district.fields),golf:amherst.golf}
 for(const key of ['structures','lake','lines','roads','lots','paving','trees','woods','lamps','seats']){
- data[key]=north[key].concat(amherst[key])
+ data[key]=north[key].concat(amherst[key],district[key])
 }
 
 data.roads.push([passage.road])
@@ -78,17 +80,24 @@ export function edgeDist(x,z,p){
  }
  return Math.sqrt(d)
 }
-export function blocked(x,z,y=0,pad=.62,obstacles=walls){
+// Check tree canopies only against polygon footprints. Use the same spatial
+// index as walking so expanding the map does not multiply every tree by
+// every house and parked car in the region.
+export function nearFootprint(x,z,y,pad){
+ return blocked(x,z,y,pad,walls,true)
+}
+export function blocked(x,z,y=0,pad=.62,obstacles=walls,footprintsOnly=false){
  if(obstacles===walls){
   for(let a=Math.floor((x-pad)/40);a<=Math.floor((x+pad)/40);a++){
    for(let k=Math.floor((z-pad)/40);k<=Math.floor((z+pad)/40);k++){
     const local=cells.get(a*1000+k)
-    if(local&&blocked(x,z,y,pad,local))return true
+    if(local&&blocked(x,z,y,pad,local,footprintsOnly))return true
    }
   }
   return false
  }
  for(const b of obstacles){
+  if(footprintsOnly&&!b.p)continue
   if(Math.abs(x-b.x)>b.w*.5+pad||Math.abs(z-b.z)>b.d*.5+pad||y>b.h+pad||y+pad<b.base)continue
   if(b.top&&y>b.top(x,z,pad)+pad)continue
   if(b.holes?.some(loop=>inside(x,z,loop)&&edgeDist(x,z,loop)>pad))continue
@@ -96,7 +105,8 @@ export function blocked(x,z,y=0,pad=.62,obstacles=walls){
  }
  return false
 }
-const lakes=data.lake.map((p,i)=>({...bounds(p[0]),p,name:amherst.waters[i-north.lake.length]??'Lake LaSalle'}))
+const waterNames=amherst.waters.concat(district.waters)
+const lakes=data.lake.map((p,i)=>({...bounds(p[0]),p,name:waterNames[i-north.lake.length]??'Lake LaSalle'}))
 export function shore(x,z,label=false){
  let closest=50
  for(const {x:a,z:b,w,d,p,name} of lakes){
@@ -147,33 +157,10 @@ export function surface(p,mat,y){
  o.rotation.x=-Math.PI/2;return o
 }
 export function terrain(){
- const sky=new T.Mesh(new T.SphereGeometry(960,40,22),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,vertexShader:`
- varying vec3 v;
- void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`
- varying vec3 v;
- void main(){
- vec3 d=normalize(v);
- vec3 c=mix(vec3(1.,.944,.796),vec3(.21,.7,.995),smoothstep(-.09,.39,d.y));
- c=mix(c,vec3(.08,.43,.94),smoothstep(.22,1.,d.y));
- c+=vec3(.25,.195,.1)*pow(max(0.,dot(d,normalize(vec3(-.7,.38,-.85)))),8.);
- gl_FragColor=vec4(c,1.);
- }`}))
- scene.add(sky)
- const clouds=group(scene)
- clouds.scale.setScalar(4)
- const cloud=new T.MeshBasicMaterial({color:0xfffcf0,fog:false})
- for(let i=0;i<26;i++){
-  const a=i*TAU/26,h=rand(15,57),g=group(clouds,cos(a)*170,h,sin(a)*170)
-  g.rotation.y=-a+Math.PI/2
-  for(let j=-3;j<=3;j++){
-   let r=rand(5,12)*(1-Math.abs(j)*.19)
-   ball(g,cloud,j*6,r*.29,rand(-1,1),r*1.6,r*.92,r,0)
-  }
- }
  const ao=groundLight(structures,data.trees,data.stands,bays)
  const lawn=tile('grass',10.8,'#80a25b')
+ // Long triangles at the map edge can bleed through the lots on mobile depth
+ // buffers. Keep the sod just under the pavement, like a shallow curb.
  lawn.aoMap=ao
  // Broad changes in lawn colour stop the small grass tile repeating at altitude.
  lawn.onBeforeCompile=shader=>{
@@ -186,27 +173,12 @@ export function terrain(){
   `)
  }
  const [left,top,right,bottom]=limits
- surface([[[left-900,top-900],[right+900,top-900],[right+900,bottom+900],[left-900,bottom+900]],...data.lake.map(l=>l[0])],lawn,0)
- const water=new T.ShaderMaterial({uniforms:{time},vertexShader:`
- varying vec3 p;
- void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,fragmentShader:`
- varying vec3 p;uniform float time;
- float hash(vec2 p){return fract(sin(dot(p,vec2(46.139,81.31)))*3235.73);}
- void main(){
- float dist=distance(cameraPosition,p);
- vec2 uv=p.xz;
- float wave=sin(uv.y*6.+time+cos(uv.x*2.+time))+sin(uv.x*1.67-uv.y*4.7+time);
- vec3 col=mix(vec3(.074,.41,.52),vec3(.365,.642,.78),smoothstep(1.,38.,dist+wave*2.));
- col=mix(col,vec3(.671,.804,.87),smoothstep(25.,345.,dist));
- vec2 a=uv*vec2(1.,6.)+vec2(time*.21,sin(uv.x*2.+time)*.34);
- vec2 b=fract(a)-.5;
- col+=.045*wave+.61*step(abs(b.x)+abs(b.y)*2.1,.34)*smoothstep(.926,1.,hash(floor(a)));
- gl_FragColor=vec4(col,1.);
- }`})
+ surface([[[left-900,top-900],[right+900,top-900],[right+900,bottom+900],[left-900,bottom+900]],...data.lake.map(l=>l[0])],lawn,-.048)
+ const water=lakeWater(time)
  for(const p of data.lake){
   surface(p,water,-.245)
   for(const [i,r] of p.entries()){
-   if(i)surface([r],lawn,0)
+   if(i)surface([r],lawn,-.048)
    const bank=new T.ExtrudeGeometry(shape([r]),{depth:.3,bevelEnabled:false})
    const o=mesh(scene,bank,0x86714f,0,0,0);o.rotation.x=-Math.PI/2
    // Keep only the vertical shoreline, leaving the water open.
@@ -228,5 +200,4 @@ export function terrain(){
  walk.aoMap=ao
  walk.polygonOffset=true;walk.polygonOffsetFactor=-3
  for(const p of [[[-3,-254],[14,-254],[14,-204],[-3,-204]],[[-49,-163],[-44,-154.65],[-66,-144],[-71,-149]]])surface([p],walk,.023)
- return {sky,clouds}
 }

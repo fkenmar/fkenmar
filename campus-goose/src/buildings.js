@@ -1,4 +1,7 @@
 import survey from './amherst-roofs.json'
+import districtRoofs from './district-roofs.json'
+import {storefronts,shops,fuelStation,architecture} from './storefronts'
+import {residentialDetail,finishResidential} from './residential'
 import {pitchedRoof,roofPlant,rinkRoof} from './amherst-roofs'
 import passage from './passage.json'
 import profiles from './roof-profiles.json'
@@ -11,6 +14,10 @@ import {T,world,group,mesh,box,ball,tube,pole,panel,canvasMat,rand,sin,cos,TAU,h
 import {logo} from './campus'
 import {cap,sides,edge} from './structure'
 import {data,structures,footprint,barrier,bounds,inside} from './land'
+
+// Both imports use the same OpenStreetMap IDs. Keep one index so all
+// neighborhood roofs, including chimney heights, use the measured profile.
+for(const key in districtRoofs)Object.assign(survey[key],districtRoofs[key])
 
 const white=0xeeeae0,teal=0x376574,brick=0x904f39,glass=0x345666,dark=0x283842
 const styles={
@@ -861,32 +868,16 @@ function link(p,id,name){
   barrier(x,z,1.06,1.06,base)
  }
 }
-// Shop signs are attached to their host walls. The offsets follow the OSM
-// business locations. They don't create entrances or additional buildings.
-const storefronts={
- '478636033':[
-  [0,0,4,'Blue Bull Tavern',0x145184],[13,-1.5,10,'ICHA Cafe',0x266652],
-  [11,0,9,'Grab-N-Go Market',0x873528],[9,-4,7.6,'Insomnia Cookies',0x43235c],
-  [9,4,7.5,'Buffalo Trim',0x273845],[7,0,8,'Mighty Taco',0xaf3023]],
- '478636034':[[2,13.8,9.7,'Pho 54',0xa63326],[2,4.2,8.9,'China Taste',0x963f2a],
-  [2,-6,10.2,"Break’n Eggs",0x225562],[2,-15,7.2,'Forno Napoli',0x28594b]],
- '396886931':[[9,21.5,8,'Tea Leaf Cafe',0x2c593b],[9,12,10,'Anchi A La Carte',0x86452d],[9,-8,12,'Leon Studio One',0x30313b],[12,0,19,'Price Rite',0x9e201a]],
- '478636041':[[5,0,18,'AMC',0xb3202d],[5,-22,15,'Papi Grande’s',0x285b42]],
- '478636052':[[1,0,15,'ANCHOR BAR',0xa92418]],
- '949763828':[[4,-14,8,'Pho Cafe',0x42716c],[4,-5,8,'Elmo’s',0x7d2028],
-  [3,24,8,'Bullseye Pizza',0x9f3426],[3,12,9,'Burrito Bay',0x22624b],
-  [3,-2,9,'Towne Cleaners',0x276795],[3,-11,7,'Forte Optical',0x263a46]],
- '97047590':[[1,-9,13.4,'NORTHTOWN CENTER',0x184882]],
- '639167198':[[37,0,22,'SWEET HOME HIGH SCHOOL',0x264574]],
- '236504981':[[1,0,17,'Center for Tomorrow',0x174387]]
-}
-function neighborhood(p,holes,id,kind,levels,measured){
+function neighborhood(p,holes,id,kind,levels,measured,name){
  const slope=survey.slopes[id],tiers=survey.steps[id],units=survey.plant[id]
  const rink=id==='97047590'
- const home=['house','residential','detached','apartments'].includes(kind)||kind==='yes'&&slope
- const shop=['restaurant','retail'].includes(kind)
+ const signs=storefronts[id],hotel=kind==='hotel'||/\b(Inn|Motel)\b/.test(name)
+ // The map importer also infers house shapes for some small businesses.
+ // Keep display windows and commercial signs clear of residential overlays.
+ const home=!signs&&!hotel&&(kind==='apartments'||kind==='residential'||
+  !name&&(['house','detached'].includes(kind)||kind==='yes'&&slope))
+ const shop=['restaurant','retail'].includes(kind)||!!signs&&['house','yes'].includes(kind)&&!rink
  const utility=['shed','garage','garages','warehouse','industrial','service'].includes(kind)
- const signs=storefronts[id],hotel=kind==='hotel'
  const office=kind==='office'||kind==='commercial'&&levels>1
  // The 2019 returns here precede the current apartment buildings.
  const newer=id.startsWith('10954811')
@@ -898,6 +889,7 @@ function neighborhood(p,holes,id,kind,levels,measured){
   const base=Math.max(h-.55,3.6)
   shell(p,.55,'enamel',1,base)
   const g=group(world,x,0,z);g.rotation.y=a
+  if(fuelStation(g,w,d,base,id,solid))return
   for(const s of [-1,1])for(const t of [-1,1]){
    solid(g,0x969a98,s*w*.32,base/2,t*d*.25,.4,base,.4)
   }
@@ -932,9 +924,15 @@ function neighborhood(p,holes,id,kind,levels,measured){
    shell(wing,height+.025,material,Math.max(1,Math.round(height/3.45)),base-.025,
     (i,a,b,w)=>w<2?'pale':undefined,courts)
    trim(wing,top,0xe9e3d6,base,false)
+   architecture(wing,id,base,top,Math.max(1,Math.round(height/3.45)),facade)
   }
  }
  if(units)roofPlant(units,h,a)
+ if(home){
+  residentialDetail(p,holes,id,kind,floors,eave,variation,style)
+  return
+ }
+ const detailed=architecture(p,id,0,eave,floors,facade)
  // Raised fascias, cornices and floor bands make the actual setbacks
  // readable at walking height as well as from above.
  for(let i=0;i<p.length;i++){
@@ -944,6 +942,7 @@ function neighborhood(p,holes,id,kind,levels,measured){
   box(face,pitch?0xf3ecdc:0xd4d2c7,0,eave-.05,0,width+.1,.23,pitch?.52:.34)
   if(width<2.5)continue
   box(face,0x80766b,0,.19,0,width+.04,.38,.135)
+  if(detailed)continue
   if(pitch){
    box(face,0x554b45,0,eave-.21,.045,width,.11,.3)
    if(width>5)box(face,0xe4decc,width/2-.09,eave/2,.06,.135,eave,.135)
@@ -962,53 +961,13 @@ function neighborhood(p,holes,id,kind,levels,measured){
    }
   }
  }
- if(!signs)return
- // Set the base behind the shop windows back visually with a dark band,
- // then add individual coloured awnings and raised fascia panels.
- for(const i of new Set(signs.map(row=>row[0]))){
-  const g=facade(p,i),w=g.width
-  const tall=id==='478636041'||id==='97047590'
-  const top=Math.min(tall?4.5:3.12,h-.98)
-  for(let j=0,n=Math.ceil(w/8);j<n;j++){
-   const x=(j+.5-n/2)*w/n
-   glazing(g,x,(top+.8)/2,.05,w/n-.36,top-.8,Math.ceil(w/n/1.7),1)
-   box(g,0xb8b6ab,x,.46,.08,w/n-.32,.66,.19)
-  }
-  box(g,0x29383f,0,top+.02,.48,w,.16,1.14)
-  if(floors>1)box(g,0xe5d4bd,0,4.55,.16,w,.27,.45)
-  for(const [wall,offset,width,label,color] of signs){
-   if(wall!==i)continue
-   const height=tall?1.86:Math.min(1.04,h-top-.18)
-   box(g,color,offset,top+.11+height/2,.2,width,height,.47)
-   const cinema=label==='AMC'
-   if(cinema){
-    box(g,0xc6b09c,offset,4.62,.37,width+2,9.25,.8)
-    box(g,0x453e3c,offset,5.12,.84,width*.87,8,.35)
-    glazing(g,offset,2.16,1.08,width*.84,2.7,9,1)
-    box(g,0x30343b,offset,4.22,2.3,width+1,.55,4.8)
-    box(g,0xc12622,offset,4.5,4.6,width+1,.26,.24)
-    for(const s of [-1,1]){
-     box(g,0xb39178,offset+s*9.15,4.78,1.25,1.72,9.56,1.5)
-     box(g,0x654437,offset+s*9.15,9.48,1.25,1.98,.29,1.8)
-     solid(g,0x8e6751,offset+s*5.6,2,4.25,.62,4,.75)
-    }
-    const marquee=canvasMat(512,192,c=>{
-     c.fillStyle='#b42125';c.fillRect(0,0,512,192)
-     c.fillStyle='#fff';c.textAlign='center';c.font='bold 153px sans-serif';c.fillText(label,256,150,466)
-    })
-    panel(g,marquee,offset,6.63,1.05,9,3.4)
-   }else{
-    textSign(g,label,offset,top+.11+height/2,.45,Math.min(width-.25,label.length*(tall?1.34:.82)),height,'#fff',null)
-   }
-   box(g,color,offset,top-.08,1,width,.25,.18)
-  }
- }
+ if(signs)shops(p,id,h,floors,facade,solid)
 }
 
 export function campus(){
  stadium();recreation()
  for(const [name,levels,bridge,p,id,holes=[],kind,height] of structures){
-  if(kind){neighborhood(p,holes,id,kind,levels,height);continue}
+  if(kind){neighborhood(p,holes,id,kind,levels,height,name);continue}
   if(name.endsWith('Grandstand'))continue
   if(id==='1094208970'){
    // The unnamed core between Cooke and Hochstetter rises above both wings.
@@ -1039,5 +998,6 @@ export function campus(){
   else if(!name&&id.startsWith('640295')&&id!=='640295171')village(p)
   else offices(name,p,levels,id,holes)
  }
+ finishResidential()
  streets()
 }
