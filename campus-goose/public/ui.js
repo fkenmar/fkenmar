@@ -1,4 +1,4 @@
-// Pause menu and campus map layout. Game logic stays in the bundle; this file only
+// Pause menu layout. Game logic stays in the bundle; this file only
 // restyles and relabels the existing buttons, so every handler keeps working.
 const by=id=>document.getElementById(id);
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
@@ -79,14 +79,5 @@ css.textContent=`
 #panel #guide{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0;padding:2px 14px 14px;background:none;border-radius:0}
 #panel #guide dt{margin:0;font:900 14px Nunito Variable,sans-serif;color:#52677d}
 #panel #guide dd{margin:0;text-align:right;font:900 14px Nunito Variable,sans-serif;color:#143351}
-/* Campus map page on the same paper style */
-#panel #mapPage .legend{color:#143351;font-weight:900}
-#panel #mapPage .legend b{color:#9a6a00}
-#panel #mapReadout{color:#1362b6}
-#panel #mapPage .credit{color:#52677d}
-#panel #mapPage h2,#panel #mapPage h3,#panel #travel:before{color:#143351!important}
-#panel #travel button{background:#fff;color:#143351;border:2px solid #142e4b;box-shadow:0 2px #142e4b;border-radius:14px;font-weight:900}
-#panel #travel button:hover{background:#fff5cf}
-#panel #map{border:2px solid #142e4b}
 `;
 document.head.append(css);

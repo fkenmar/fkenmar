@@ -1,0 +1,145 @@
+/* The pause panel shares its close button with the map. */
+#veil:has(#mapPage:not([hidden])){grid-template-rows:minmax(0,1fr)}
+#panel:has(#mapPage:not([hidden])){
+ --rim:17px;--topbar:44px;--ink:#163754;
+ width:min(1190px,95vw);height:min(830px,93dvh);max-width:96vw;max-height:96%;
+ padding:var(--rim);overflow:hidden;text-align:left;color:var(--ink);
+ background:#fffdf4;border:3px solid var(--ink);border-radius:30px;box-shadow:0 5px var(--ink),0 16px 44px #05234550
+}
+#panel:has(#mapPage:not([hidden])) .pause-over{display:none}
+#panel:has(#mapPage:not([hidden])) #heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#panel:has(#mapPage:not([hidden])) #close{
+ right:var(--rim);top:var(--rim);width:var(--topbar);height:var(--topbar);
+ background:#e5eef3;color:var(--ink);z-index:1
+}
+#panel:has(#mapPage:not([hidden])) #close svg{stroke:currentColor;width:52%;height:52%}
+#mapPage{
+ height:100%;display:grid;gap:12px 18px;
+ grid-template-areas:'title title' 'map list' 'legend list';
+ grid-template-columns:minmax(0,1fr) clamp(253px,26vw,316px);
+ grid-template-rows:var(--topbar) minmax(0,1fr) auto
+}
+#mapPage :focus-visible{outline:3px solid #126bd4;outline-offset:-3px}
+.mapTitle,.legend,.legend span,.lens,.travelHead,.searchBox,#mapLocate,#panel #travel button{display:flex;align-items:center}
+.mapTitle{grid-area:title;gap:11px;margin-right:calc(var(--topbar) + 12px);min-width:0}
+.mapTitle>svg{width:36px;flex:none;transform:rotate(-8deg)}
+#mapPage h2,#mapPage h3{font:600 30px/1.1 Fredoka,sans-serif;letter-spacing:-.02em;margin:0;white-space:nowrap}
+#mapLocate{
+ gap:6px;background:#e0f0ff;color:#1255a9;border-radius:24px;font-size:15px;font-weight:900;
+ padding:8px 13px;margin-left:auto;min-width:0;min-height:38px
+}
+#mapLocate span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mapLocate svg{width:19px;flex:none;transform:rotate(37deg)}
+.mapStage{
+ grid-area:map;position:relative;border:2px solid #173653;border-radius:20px;
+ overflow:hidden;background:#c0dc90;isolation:isolate
+}
+#panel #mapPage #map{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;border:0}
+#panel #mapPage #map:active{cursor:grabbing}
+#panel #mapPage #map[data-hover]{cursor:pointer}
+.lens{position:absolute;right:12px;bottom:12px;border-radius:16px;background:#fffef7;box-shadow:0 2px 0 #153455,0 4px 12px #15345542;border:2px solid var(--ink)}
+.lens button,#mapClear{width:43px;height:42px;display:grid;place-items:center;position:relative;border-radius:14px}
+.lens button+button:before{position:absolute;content:'';width:1px;left:0;top:9px;bottom:9px;background:#c7d5db}
+.lens button:disabled{opacity:.48;cursor:default}
+.lens svg,.searchBox svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lens button:not(:disabled):hover{background:#ffec9e}
+#mapPage .credit{position:absolute;bottom:0;left:0;padding:4px 9px 5px;background:#fffdf4d9;color:#26425b;font:800 11px 'Nunito Variable',sans-serif;text-decoration:none;border-radius:0 9px 0 0}
+#mapPage .credit:hover{text-decoration:underline}
+#mapReadout{
+ position:absolute;left:50%;transform:translateX(-50%);top:10px;width:max-content;max-width:85%;max-height:32%;
+ border-radius:16px;background:#152f4dee;color:white;text-align:center;padding:7px 13px;overflow:auto;
+ overflow-wrap:anywhere;font-weight:850;font-size:14px;box-shadow:0 4px 10px #122f4d30
+}
+.legend{grid-area:legend;justify-content:center;gap:17px;flex-wrap:wrap;font:900 14px/1.35 'Nunito Variable',sans-serif}
+.legend span{gap:5px}
+.legend .mapPeer:before,.legend .liveKey:before{content:'';width:11px;height:11px;border-radius:50%;background:#f82175}
+.legend .mapMe:before{content:'';background:#086ceb;width:15px;height:15px;clip-path:polygon(50% 0,100% 100%,50% 80%,0 100%);transform:rotate(32deg)}
+.legend .liveKey:before{background:#c62244}
+.legend .mapGame svg{width:19px}
+.mapScale{display:flex;align-items:center;gap:8px;position:absolute;bottom:26px;left:8px;padding:4px 8px;border-radius:8px;background:#fffdf4e8;font:900 12px/1.2 'Nunito Variable',sans-serif;pointer-events:none}
+#mapDistance{border-bottom:2px solid;text-align:center;white-space:nowrap;font-size:10px}
+.legend .mapHint{color:#516c81;font-weight:750}
+.legend:has(.mapPeer:not([hidden]),.liveKey:not([hidden]),#progress:not(:empty)) .mapHint,
+#mapPage:has(#map:not([data-zoom="1"]),#mapSearch:not(:placeholder-shown)) .mapHint{display:none}
+#progress:empty{display:none}
+#progress{color:#765008;font-weight:1000}
+.travelPanel{grid-area:list;min-height:0;display:flex;flex-direction:column;gap:10px}
+.travelHead{flex-direction:column;align-items:stretch;gap:10px}
+#mapPage h3{font-size:23px}
+.searchBox{gap:8px;color:#526e85;background:#fff;border:2px solid #c2d2df;border-radius:16px;padding-left:12px;height:48px}
+.searchBox:focus-within{border-color:#196ecd;box-shadow:0 0 0 3px #1878ea1a}
+#panel #mapSearch{
+ padding:0 4px 0 0;min-width:0;flex:1;height:100%;background:none;border:0;outline:none;appearance:none;
+ color:var(--ink);font:800 16px 'Nunito Variable',sans-serif;user-select:text;-webkit-user-select:text
+}
+#mapSearch::placeholder{color:#587084;opacity:1}
+#mapSearch::-webkit-search-cancel-button{display:none}
+#mapClear{width:36px}
+#travel{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9cb2c7 transparent;flex:1;min-height:0}
+#travel:has(+ #mapEmpty:not([hidden])){display:none}
+#panel #travel button{
+ width:100%;gap:10px;padding:9px 8px 9px 4px;text-align:left;font:600 17px/1.18 Fredoka,sans-serif;border:0;
+ color:var(--ink);box-shadow:none;border-radius:0;border-bottom:1px solid #dce4e7;background:none
+}
+#panel #travel button:last-child{border:0}
+#panel #travel button:is(:hover,:focus-visible){background:#ffefb2;border-radius:13px}
+#mapPage button:hover{transform:none;filter:none}
+#travel .badge{width:39px;height:39px;flex:none;display:grid;place-items:center;border-radius:12px;background:#e2f1ef}
+#travel .badge svg{width:31px;height:31px}
+#travel .badge:is(.campus,.hall,.school,.art){background:#ffe7c5}
+#travel .badge:is(.shop,.food,.plaza){background:#ffdfcf}
+#travel .badge:is(.lake,.ice,.game){background:#d9edff}
+#travel .badge.game{background:#dce4fd}
+#travel .stopName{flex:1;min-width:0}
+#travel small{display:block;color:#4d687e;font:850 12px/1.3 'Nunito Variable',sans-serif;margin-top:2px}
+#travel [data-live] small{color:#c62244}
+#travel button>svg{width:20px;flex:none;color:#1a60b5}
+#mapEmpty{margin:12px;color:#45667c;font:850 15px/1.5 'Nunito Variable',sans-serif;text-align:center}
+@media(max-width:900px),(max-height:560px){
+ #panel:has(#mapPage:not([hidden])){--rim:12px;--topbar:38px;border-radius:23px;width:96vw;height:95dvh}
+ #mapPage{gap:9px 12px;grid-template-columns:minmax(0,1fr) clamp(208px,30vw,248px)}
+ #mapPage h2{font-size:25px}
+ #mapPage h3{font-size:20px}
+ .mapTitle>svg{width:30px}
+ .legend{font-size:12px;gap:5px 12px}
+ #panel #travel button{font-size:16px;gap:7px;padding:7px 4px}
+ #travel .badge{height:35px;width:35px}
+ #travel .badge svg{width:28px;height:28px}
+ .lens{right:8px;bottom:9px;border-radius:15px}
+ .lens button{width:39px;height:38px}
+ #mapLocate{font-size:14px;min-height:35px;padding:7px 11px}
+ .searchBox{gap:6px;padding-left:8px;height:44px}
+ .searchBox>svg{width:18px}
+}
+@media(max-width:740px) and (orientation:portrait),(max-width:530px){
+ #panel:has(#mapPage:not([hidden])){--rim:10px;width:min(96vw,530px);height:min(95dvh,940px)}
+ #mapPage{
+  grid-template-areas:'title' 'map' 'legend' 'list';
+  grid-template-columns:minmax(0,1fr);grid-template-rows:var(--topbar) minmax(0,1.2fr) auto minmax(0,1fr)
+ }
+ .mapTitle{gap:6px;margin-right:calc(var(--topbar) + 7px)}
+ .mapTitle>svg{width:24px}
+ #mapPage h2{font-size:22px}
+ #mapLocate{font-size:13px;gap:4px;padding:6px 8px}
+ #mapLocate svg{width:15px}
+ .travelHead{flex-direction:row;align-items:center;gap:10px}
+ #mapPage h3{font-size:18px}
+ .searchBox{flex:1;min-width:0}
+ .searchBox>svg{width:17px}
+ #mapSearch::placeholder{font-size:14px}
+ .travelPanel{gap:4px}
+ .legend{gap:4px 10px}
+ .mapStage{border-radius:16px}
+ #panel #travel button{padding:7px 5px;gap:11px;font-size:17px}
+ #travel .stopName{display:flex;justify-content:space-between;align-items:center;gap:4px}
+ #travel small{margin:0;white-space:nowrap}
+ #mapPage .credit{font-size:10px;padding:3px 7px}
+}
+@media(max-width:360px),(max-height:490px){
+ .legend .mapHint{display:none}
+ #mapPage h3,.mapTitle>svg{display:none}
+ #mapPage{gap:6px 10px}
+ #travel .stopName{display:block}
+ .lens button{width:36px;height:34px}
+ #mapPage .credit{font-size:9px}
+}

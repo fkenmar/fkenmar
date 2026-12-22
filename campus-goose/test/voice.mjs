@@ -203,7 +203,7 @@ try{
  await mic(b)
  await click(b,'mapButton')
  await wait(b,()=>!captures.at(-1).active)
- await b.locator('#travel button').nth(9).evaluate(el=>el.click())
+ await b.locator('#travel [data-stop="9"]').evaluate(el=>el.click())
  await step(b)
  await mic(b)
  await a.waitForTimeout(250)

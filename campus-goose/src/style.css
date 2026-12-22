@@ -80,22 +80,9 @@ dd{text-align:right;color:#cee3fa;margin:0}
  #brand{font-size:14px}
  #location{max-width:85px}
 }
-#panel:has(#mapPage:not([hidden])){display:flex;flex-direction:column}
-#mapPage{display:grid;grid-template-columns:minmax(0,1fr) 174px;gap:6px 18px;align-items:center}
-#map{width:min(63vh,60vw);grid-area:1/1}
-#travel{grid-area:1/2/4;display:grid;gap:4px;align-content:center}
-#travel::before{content:"Fly to";color:var(--gold);font-weight:900;margin-bottom:5px}
-#travel button{font-size:14px;line-height:1.15;padding:8px 4px;background:#2c4964;border-radius:8px;font-weight:800}
-#travel button:hover{background:#2464c5}
-.credit{font-size:12px;color:#bfcee1}
-.legend{margin:2px 0}
-@media(max-width:700px),(max-height:620px){
-#mapPage{display:flex;flex-direction:column;gap:6px}#map{width:min(80vw,63vh)}#travel{grid-template-columns:repeat(3,1fr);width:min(80vw,450px)}
-#travel::before{grid-column:1/-1;margin:1px}#travel button{font-size:12px;padding:6px 3px}
-}
 .osm{position:fixed;right:6px;bottom:2px;color:white;text-shadow:0 1px 2px #0d1738,0 0 2px #0d1738;font:800 11px 'Nunito Variable',sans-serif;text-decoration:none}
 .osm:hover{text-decoration:underline}
-@media(min-height:700px) and (min-width:880px){#map{width:min(72vh,68vw)}}
+
 
 /* Show the same Poop cooldown on keyboard and touch controls. */
 #poopKey{pointer-events:auto;display:flex;align-items:center}
@@ -120,40 +107,4 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{touch-action:manipulation}
 button,a{touch-action:manipulation}
 #world,#stick,#runway{touch-action:none}
-#map{cursor:pointer;max-width:100%}
-#travel{grid-row:1/5}
-.legend{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
-.legend span{display:flex;align-items:center;gap:5px}
-.legend span:before{content:'';width:10px;height:10px;border-radius:50%;background:#f82175;border:2px solid white}
-.legend .mapMe:before{border-radius:0;background:#4cbcff;clip-path:polygon(50% 0,100% 100%,50% 80%,0 100%)}
-.legend .mapGame:before{background:#1250b5;border-radius:4px}
-#mapReadout{max-width:min(80vw,63vh);font-size:14px;color:#ffdf78;font-weight:850;max-height:65px;overflow:auto;overflow-wrap:anywhere}
-@media(max-width:600px){.legend{gap:6px;font-size:12px}#mapReadout{font-size:12px}}
-
-/* One map, two scales. Keep the detailed campus view available from any stop. */
-#panel:has(#mapPage:not([hidden])){width:min(94vw,calc(70vh + 246px));text-align:center;padding:16px 18px}
-#panel:has(#mapPage:not([hidden])) .pause-over{display:none}
-#panel:has(#mapPage:not([hidden])) #heading{position:absolute;clip-path:inset(50%)}
-#mapScope{display:flex;gap:4px;margin:0 48px 12px 0;padding:4px;background:#dfe9ef;border-radius:16px;flex-shrink:0}
-#mapScope button{flex:1;background:transparent;font:600 17px Fredoka,sans-serif;border-radius:12px;padding:7px 4px;color:#183451}
-#mapScope button[aria-pressed=true]{background:#1159ad;color:white;box-shadow:0 2px #13375e}
-#panel #map{width:100%;max-height:calc(94dvh - 168px);aspect-ratio:8 / 7;justify-self:center;max-width:calc((94dvh - 168px) * 8 / 7)}
-#panel #travel{gap:6px}
-#panel #travel::before{content:'Travel to'}
-#panel #travel button[data-number]{display:flex;align-items:center;gap:6px;text-align:left;padding:7px}
-#travel button[data-number]::before{content:attr(data-number);flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#ffda54;border:1.5px solid #142e4b;font-size:13px}
-@media(min-width:701px) and (min-height:621px){
- #panel #travel{max-height:calc(96dvh - 100px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7595b4 transparent;align-content:start;padding:3px}
- #panel #travel:has([data-number]:not([hidden]))::before{position:sticky;top:-3px;z-index:1;background:#132942;padding:3px}
- #panel #travel button{scroll-margin-top:36px}
-}
-@media(max-width:700px),(max-height:620px){
- #panel:has(#mapPage:not([hidden])){width:min(96vw,490px);padding:12px}
- #mapScope{margin-bottom:9px}
- #mapScope button{font-size:15px}
- #panel #travel{width:100%}
- #panel #travel button[data-number]{padding:6px 3px;gap:3px}
- #panel #travel button[data-number]::before{width:17px;height:17px;font-size:11px}
- #panel #map{max-height:none;max-width:100%}
-}
 #usage{font-size:13px;padding:8px;color:#c9dced;text-align:left}#usage summary{cursor:pointer}

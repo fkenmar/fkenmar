@@ -170,7 +170,7 @@ if(browserGame){
  if(!window.localPlaytest){
   const load=file=>new Promise(resolve=>{
    const script=document.createElement('script')
-   script.type='module';script.src=(location.pathname==='/campus-goose'?'/campus-goose/':'./')+file+'.js?v=goose-32'
+   script.type='module';script.src=(location.pathname==='/campus-goose'?'/campus-goose/':'./')+file+'.js?v=goose-33'
    script.onload=script.onerror=resolve
    document.body.append(script)
   })

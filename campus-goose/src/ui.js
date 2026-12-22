@@ -1,7 +1,7 @@
-import {onCampus,campusCount} from './spots'
+import {onCampus} from './spots'
 import {atVenue} from '../shared/arcade.js'
 import {clamp,hypot} from './kit'
-import {places,shore,stops} from './land'
+import {places,shore} from './land'
 import {poopCooldownMs} from './rules'
 import {setupMap} from './map'
 import {openAudio,currentAudio,output} from './audio'
@@ -42,7 +42,7 @@ function call(vol=1,note=285){
 export function setupUI({reset,honk,poop,locked,openChat,markers,goal,onSound}){
  const map=setupMap(),keys=new Set(),pressed=new Set()
  let x=0,z=0,lookX=0,lookY=0,drag,stick,page='',pos,yaw=0,notifyTimer,honkTimer,lastMini=-1
- const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Fly or land','Tap Fly or Land'],['Altitude','Hold ↑ or ↓'],['Call geese','Tap Honk'],['Poop','Tap Poop'],['Campus games','Tap Games']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Fly or land','F'],['Climb / descend','E / C'],['Honk','Space'],['Poop','P'],['Quests and shop','J'],['Campus games','G'],['Play nearby','R'],['Campus map','M'],['Pause','Esc']]
+ const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Fly or land','Tap Fly or Land'],['Altitude','Hold ↑ or ↓'],['Call geese','Tap Honk'],['Poop','Tap Poop'],['Campus games','Tap Games']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Fly or land','F'],['Climb / descend','E / C'],['Honk','Space'],['Poop','P'],['Quests and shop','J'],['Campus games','G'],['Play nearby','R'],['World map','M'],['Pause','Esc']]
  $('guide').innerHTML=guides.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')
  function toast(msg){
   $('toast').textContent=msg;$('toast').classList.add('show')
@@ -52,38 +52,29 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,goal,onSound}){
   keys.clear();pressed.clear();x=z=lookX=lookY=0;drag=stick=null;$('stick').firstChild.style.transform=''
  }
  let mapTimer
+ $('panel').addEventListener('keydown',e=>{
+  if(page!=='map'||e.key!=='Tab')return
+  const controls=[...$('panel').querySelectorAll('button:enabled,input,a[href],[tabindex="0"]')].filter(el=>el.getClientRects().length)
+  const first=controls[0],last=controls.at(-1)
+  if(e.shiftKey&&e.target===first){e.preventDefault();last.focus()}
+  if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
+ })
  function show(which=''){
   clearInterval(mapTimer)
   page=which;release()
   $('veil').hidden=!page
-  $('heading').textContent=page==='map'?'Explore':'Paused'
-  $('mapScope').hidden=$('mapPage').hidden=page!=='map';$('pausePage').hidden=page!=='pause'
+  $('heading').textContent=page==='map'?'World map':'Paused'
+  $('mapPage').hidden=page!=='map';$('pausePage').hidden=page!=='pause'
   if(page==='map'){
-   $('mapReadout').textContent=''
-   const redraw=()=>map('map',pos||{x:-28,z:-158},yaw,goal(),markers())
-   const scope=wide=>{
-    $('map').dataset.scope=wide?'area':'campus'
-    $('campusView').setAttribute('aria-pressed',!wide)
-    $('areaView').setAttribute('aria-pressed',wide)
-    for(const [i,b] of [...$('travel').children].entries())b.hidden=wide!==(i>=campusCount)
-    $('travel').scrollTop=$('panel').scrollTop=0
-    redraw()
-   }
-   $('areaView').onclick=()=>scope(true)
-   $('campusView').onclick=()=>scope(false)
-   scope(!!pos&&!onCampus(pos.x,pos.z))
+   const redraw=()=>map.update(pos||{x:-28,z:-158},yaw,goal(),markers())
+   map.open($('location').textContent)
+   redraw()
    mapTimer=setInterval(redraw,250)
-   $('progress').textContent=goal()?'◆ '+goal().name:''
-  }
-  if(page)$('close').focus()
+  }else map.close()
+  if(page)$('close').focus({preventScroll:true})
   else document.activeElement.blur()
  }
- stops.forEach(([name],i)=>{
-  const b=document.createElement('button')
-  if(i>=campusCount)b.dataset.number=i-campusCount+1
-  b.textContent=name;b.onclick=()=>{reset(i);show()};$('travel').appendChild(b)
- })
- $('map').addEventListener('destination',e=>$('travel').children[e.detail].click())
+ $('map').addEventListener('destination',e=>{reset(e.detail);show()})
  for(const id of ['mapButton','radar'])$(id).onclick=()=>show('map')
  $('unionMeetup').onclick=()=>{reset(0);show()}
  $('pauseButton').onclick=()=>show('pause')
@@ -183,7 +174,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,goal,onSound}){
   frame(p,y,t){
    pos=p;yaw=y
    if(t-lastMini<.048)return
-   map('mini',pos,yaw,goal(),markers());lastMini=t
+   map.mini(pos,yaw,goal(),markers());lastMini=t
    let where=shore(p.x,p.z,true)??town(p.x,p.z),range=52
    for(const [name,x,z] of places){
     const d=hypot(x-p.x,z-p.z)

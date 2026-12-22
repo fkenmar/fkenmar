@@ -20,7 +20,9 @@ Run `npm run test:loading` after building to check startup, the first multiplaye
 
 ## Exploring campus and the Buffalo suburbs
 
-Press **M** or tap the radar. **North Campus** shows 12 campus destinations. **Around UB** has another 15 stops, each with a yellow number. Tap a number or its matching name to travel. The map opens at the wider scale when you leave the campus area. You can reach all 27 destinations on foot.
+Press **M** or tap the radar to see North Campus and the surrounding neighborhoods on one map. Tap a named landmark to travel. The **Fast travel** list lets you search all 27 destinations and five games. Try **UB** for campus stops or **games** for all five events. A single match centers the map so you can check the location before choosing it.
+
+Drag to move the map. Pinch, scroll or use **+** and **−** to reveal more landmarks. Tap your location at the top to find your goose, or use the frame button to see the whole area again. On a keyboard, focus the map and use the arrow keys to pan and **Home** to zoom all the way out. You can also reach all 27 destinations on foot.
 
 - **West** · Pass University Place, Maple Ridge and Anchor Bar on the way to North Bailey and Niagara Falls Boulevard. Explore The Boulevard, Trader Joe’s, Boulevard Mall and Wegmans, then head north to Liberty Square or Sweet Home High.
 - **South** · Visit Walter Kunz Stadium, Northtown Center and Audubon Fields.

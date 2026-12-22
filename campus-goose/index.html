@@ -127,7 +127,7 @@
 <div class="tools">
 <button id="gooseHudBackpack" type="button" class="dark" aria-controls="gooseAccountDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V5a3 3 0 0 1 6 0v1M5 21V11a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v10zM8 16h8v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Backpack</span></button>
 <button id="gamesButton" title="Campus games (G)" aria-keyshortcuts="G" aria-controls="arcade">Games <kbd aria-hidden="true">G</kbd></button>
-<button class="dark circle" id="mapButton" title="Campus map (M)" aria-label="Campus map"><svg viewBox="0 0 24 24"><path d="M2 5 9 2.5 15 5 22 2.5V19L15 21.5 9 19 2 21.5ZM9 3v16M15 5v16"/></svg></button>
+<button class="dark circle" id="mapButton" title="World map (M)" aria-label="World map"><svg viewBox="0 0 24 24"><path d="M2 5 9 2.5 15 5 22 2.5V19L15 21.5 9 19 2 21.5ZM9 3v16M15 5v16"/></svg></button>
 <button class="dark circle" id="pauseButton" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="5" y="3" height="18" width="5" rx="1.6"/><rect x="14" y="3" height="18" width="5" rx="1.6"/></svg></button>
 </div>
 </header>
@@ -142,7 +142,7 @@
  </div>
  <footer id="saveInfo"></footer>
 </dialog>
-<button id="radar"  title="Campus map (M)" aria-label="Open minimap"><canvas width="420" height="420" id="mini"></canvas><span>N</span></button>
+<button id="radar" title="World map (M)" aria-label="Open world map"><canvas width="420" height="420" id="mini"></canvas><span>N</span></button>
 <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
 <div id="keys" class="dark">
 <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Move</div>
@@ -212,15 +212,44 @@
 <section id="panel" class="dark" role="dialog" aria-modal="true" aria-labelledby="heading">
 <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
 <h1 id="heading">Paused</h1>
-<div id="mapScope" role="group" aria-label="Map view" hidden>
-<button id="campusView" aria-pressed="true">North Campus</button>
-<button id="areaView" aria-pressed="false">Around UB</button>
-</div>
 <div id="mapPage" hidden>
-<canvas id="map" width="1280" height="1120" aria-label="Campus map. The gold diamond marks your next quest goal. Pink markers are other players. Blue gamepads mark games. Red gamepads mark live rounds."></canvas>
-<div class="legend"><span class="mapMe">You</span><span class="mapPeer" id="mapPopulation">Players</span><span class="mapGame">Games</span><b id="progress"></b></div>
-<div id="mapReadout" role="status">Tap a player marker or a game.</div>
-<a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a><div id="travel"></div>
+  <div class="mapTitle">
+    <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path fill="#ffda60" d="M2 7l9-4 10 4 9-4v22l-9 4-10-4-9 4z"/><path fill="#fff7c5" d="M11 3l10 4v22l-10-4z"/><path d="M6 17l5-4 10 4 5-4" stroke-dasharray="2 2"/></svg>
+    <h2>World map</h2>
+    <button id="mapLocate" title="Center on your goose" aria-label="Center on your goose">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1 21 22 12 17 3 22Z"/></svg>
+      <span id="mapLocation"></span>
+    </button>
+  </div>
+  <div class="mapStage">
+    <canvas id="map" tabindex="0" aria-label="World map. Drag or use arrow keys to pan. Pinch or use plus and minus to zoom. Select a landmark or use the fast travel list."></canvas>
+    <div class="mapScale" aria-hidden="true"><span>N ↑</span><b id="mapDistance"></b></div>
+    <div id="mapReadout" role="status" hidden></div>
+    <div class="lens">
+      <button id="mapAll" aria-label="Show the whole map" title="Show the whole map"><svg viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="2"/></svg></button>
+      <button id="mapZoomOut" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="mapZoomIn" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    </div>
+    <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap · ODbL</a>
+  </div>
+  <div class="legend">
+    <span class="mapMe">You</span><span class="mapPeer" id="mapPopulation">Players</span>
+    <span class="mapGame"><svg viewBox="0 0 22 16" aria-hidden="true"><rect width="22" height="16" rx="7" fill="#1250b5"/><path d="M4 8h6M7 5v6M14 9h1M17 6h1" stroke="white" stroke-width="2.1" stroke-linecap="round"/></svg>Games</span>
+    <span class="liveKey" hidden>Live</span>
+    <b id="progress"></b><span class="mapHint">Zoom in for more places</span>
+  </div>
+  <div class="travelPanel">
+    <div class="travelHead">
+      <h3>Fast travel</h3>
+      <div class="searchBox">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+        <input id="mapSearch" type="search" autocomplete="off" placeholder="Search places or games" aria-label="Search places or games" spellcheck="false" enterkeyhint="go">
+        <button id="mapClear" aria-label="Clear search" hidden><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
+    </div>
+    <div id="travel" aria-label="Fast travel destinations"></div>
+    <p id="mapEmpty" role="status" hidden>No matches. Try a different name.</p>
+  </div>
 </div>
 <div id="pausePage">
 <p>Meet up at the Student Union, chat with nearby geese, or pick a minigame.</p>

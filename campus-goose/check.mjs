@@ -13,7 +13,7 @@ for(const i of process.argv.slice(2)){
  if(i!=='0'){
   await p.keyboard.press("m")
   if(i==='1')await p.screenshot({path:'/tmp/overview.jpg',quality:90})
-  await p.evaluate(n=>document.querySelectorAll('#travel button')[+n].click(),i)
+  await p.evaluate(n=>document.querySelector('#travel [data-stop="'+n+'"]').click(),i)
  }
  await p.evaluate(()=>window.step(performance.now()))
  await p.screenshot({path:'/tmp/view'+i+'.jpg',quality:92})

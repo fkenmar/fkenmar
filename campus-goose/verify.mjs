@@ -19,7 +19,7 @@ try{
  },n)
  const travel=async i=>{
   await p.keyboard.press('m')
-  await p.evaluate(i=>document.querySelectorAll('#travel button')[i].click(),i)
+  await p.evaluate(i=>document.querySelector('#travel [data-stop="'+i+'"]').click(),i)
   await advance(1)
  }
  const run=async n=>{
