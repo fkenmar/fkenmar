@@ -1,0 +1,149 @@
+/* Keep the HUD in the space previously used by the quest wallet. */
+#jobDock{overflow:hidden;padding-left:9px;isolation:isolate}
+#dockLevel{display:block;background:#ffdc61;color:#152d48;border-radius:18px;padding:4px 8px;font:600 15px/1 Fredoka;white-space:nowrap}
+#jobDock .dockTrack{position:absolute;bottom:0;left:0;right:0;height:3px;background:#ffffff30}
+#jobDock .dockTrack:before{content:'';display:block;background:#ffd448;width:var(--earned);height:100%;transition:width .4s}
+#progressToast,#stampHint{display:flex;gap:10px;align-items:center;position:fixed;left:50%;translate:-50% 0;max-width:94vw;width:max-content;z-index:1;background:#fffcf1;color:#153452;border:2px solid #153452;box-shadow:0 3px #153452,0 7px 20px #14314836;font:600 17px/1.18 Fredoka}
+#stampHint{bottom:max(116px,18vh);padding:6px 9px 6px 12px;border-radius:28px}
+#stampHint b{padding:6px 10px;background:#ffda58;border-radius:20px;font:600 15px Fredoka;white-space:nowrap}
+#stampHint svg{width:31px;flex:none;rotate:-8deg}
+#stampHint span{text-align:left}
+#stampHint small{display:block;color:#49637c;font:800 12px/1.2 'Nunito Variable',sans-serif}
+#progressToast{top:18%;padding:9px 12px;border-radius:19px;animation:stampPop .3s ease-out;text-align:left}
+#progressToast b{font-weight:600;display:block}
+#progressToast small{display:block;color:#156043;margin-top:3px;font:900 13px 'Nunito Variable'}
+#progressToast svg{width:46px;flex:none}
+#progressToast svg:last-child{width:18px}
+@keyframes stampPop{from{translate:-50% -12px}to{translate:-50% 0}}
+body:is(.socialOpen,.onField) :is(#stampHint,#progressToast),
+body:has(#veil:not([hidden]),dialog[open]) :is(#stampHint,#progressToast),
+body:has(#fieldStart:not([hidden]),#fieldWaiting:not([hidden])) #stampHint{display:none}
+body:has(#stampHint:not([hidden])) #playHere{display:none}
+#jobBoard{scrollbar-width:thin;scrollbar-color:#b9cbd7 #fffaf0}
+#jobBoard nav{z-index:2}
+#jobBoard button:hover{transform:none;filter:brightness(.96)}
+#jobBoard :is(button,summary):focus-visible{outline:3px solid #437bfa;outline-offset:-2px}
+#passport{display:grid;gap:14px;padding:17px 20px 4px;line-height:1.23}
+#passport h2,#passport h3,#passport p{margin:0}
+#passport h3{font:600 21px/1.1 Fredoka}
+#passport p{color:#49637c;font-size:13px}
+#passport svg{display:block}
+.passHero{display:grid;grid-template-columns:70px minmax(0,1fr) 66px;align-items:center;gap:6px 12px;padding:13px 18px;border-radius:19px;color:white;background:radial-gradient(#ffffff18 1px,transparent 1.3px) 0 0 /13px 13px,linear-gradient(118deg,#143b79,#156ac7);border:2px solid #183552;box-shadow:0 3px #152d48}
+.passHero>svg{width:100%;rotate:-9deg;filter:drop-shadow(0 3px 0 #0e23506b)}
+.passTitle small,.todayStop small{font:1000 11px 'Nunito Variable';letter-spacing:1.15px;color:#ffe074}
+.passTitle h2{font:600 30px/1.08 Fredoka}
+.nextPrize{background:#fff5cc;border-radius:18px;border:2px solid #163754;box-shadow:0 2px #112f5b;padding:4px;display:grid;place-items:center;aspect-ratio:1}
+.nextPrize svg{width:100%}
+.xpTrack,.xpLegend{grid-column:1/-1}
+.xpTrack{border-radius:10px;height:13px;border:2px solid #082651;background:#102e60;overflow:hidden;margin-top:5px}
+.xpTrack>div{height:100%;background:#ffd251;box-shadow:inset 0 3px #ffe791;border-radius:10px}
+.xpLegend,.passHeading,.stampBook summary{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.xpLegend{font:850 14px 'Nunito Variable'}
+.xpLegend span{color:#ffea9d}
+.todayStop{display:flex;align-items:center;gap:13px;border-radius:16px;padding:11px 14px;background:#fff0bd;border:2px solid #e9bc51}
+.todayStop>svg{width:47px;height:auto;flex:none}
+.todayStop div{flex:1;min-width:0}
+.todayStop small{color:#76400a;text-transform:uppercase;letter-spacing:.6px}
+.todayStop strong{display:block;font:600 21px/1.15 Fredoka}
+.todayStop div span{font-size:13px;color:#6d512b}
+.todayStop button{display:flex;align-items:center;gap:2px;border-radius:14px;background:#1666c0;padding:9px 11px 9px 15px;color:white;font:600 18px Fredoka;box-shadow:0 3px #143b76}
+.todayStop button svg{width:18px}
+.todayStop.stamped{background:#ddf5e8;border-color:#8bd3af}
+.todayStop.stamped small,.todayStop.stamped div span{color:#176446}
+#passport button:disabled{opacity:.6;cursor:default}
+.passWays{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.passWays button,.stampBook{border-radius:15px;border:2px solid #b9cfdf;box-shadow:0 2px #b9cfdf;background:white}
+.passWays button{text-align:left;position:relative;padding:10px 14px}
+.passWays button b{display:block;font:600 18px Fredoka}
+.passWays button span{color:#1662ac;font-size:13px}
+.passWays svg{position:absolute;width:19px;right:9px;top:50%;translate:0 -50%}
+.passHeading span{display:inline-flex;gap:5px;align-items:center;font-size:14px;color:#4b637a}
+.passHeading .coin{width:17px;height:17px;font-size:11px}
+.punches{display:flex;justify-content:space-between;align-items:center;position:relative;margin:10px 0 7px;isolation:isolate}
+.punches:before{content:'';position:absolute;inset:auto 8px;border-top:3px dashed #d4d9dc;z-index:-1}
+.punches i,.postCheck{display:grid;place-items:center;border-radius:50%;width:34px;height:34px;font:600 16px Fredoka;background:#f2f5f6;color:#53687b;border:2px solid #cad6de}
+.punches .nextPunch{border-color:#d49625;color:#644100;background:#ffe080}
+.punches .punched,.postCheck{background:#168265;color:white;border-color:#0a5948}
+.hatShelf{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:10px}
+.hatShelf button{background:#e8f1f8;border:2px solid #ccdeeb;color:#375774;border-radius:14px;position:relative;padding:3px 2px 5px;font:600 17px Fredoka}
+.hatShelf svg{width:74%;max-width:60px;margin:auto}
+.hatShelf .unlocked{background:#d4f3e4;border-color:#7ac8ad;color:#0a634b}
+.hatShelf .worn{background:#ffefad;border-color:#e3b43b;color:#785100}
+.stampBook{padding:0 12px}
+.stampBook summary{padding:12px 0;list-style:none;cursor:pointer}
+.stampBook summary::-webkit-details-marker{display:none}
+.stampBook summary svg{width:20px}
+.stampBook summary b{margin-left:auto;color:#165eac}
+.stampBook[open] summary svg{rotate:90deg}
+.stampGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 0}
+.stampGrid button{border:2px dashed #c1cedb;border-radius:12px;padding:6px 2px;font:600 14px/1.1 Fredoka;position:relative}
+.stampGrid button svg{height:42px;width:42px;margin:0 auto 4px}
+.stampGrid .collected{background:#def4e6;border:2px solid #79cba0}
+.stampGrid .postCheck{position:absolute;right:4px;top:4px;font-size:12px;width:19px;height:19px}
+@media(max-width:900px),(pointer:coarse){
+ #jobDock{padding-left:6px;max-width:142px;font-size:15px}
+ #dockLevel{font-size:13px;padding:3px 6px}
+ #jobDock #balance,#jobDock .coin{display:none}
+ #stampHint{bottom:calc(6vh + 142px);font-size:15px;gap:7px;max-width:calc(90vw - 94px)}
+ #stampHint b{font-size:14px;padding:6px 8px}
+ #progressToast{top:max(29dvh,236px);font-size:16px}
+}
+@media(max-width:640px) and (orientation:portrait){
+ #stampHint{left:5vw;translate:none;justify-content:center;width:calc(90vw - 94px);padding:5px 9px}
+ #stampHint small{font-size:11px}
+ #stampHint b{margin-left:auto}
+ #stampHint svg{width:28px}
+}
+@media(max-width:370px) and (orientation:portrait){
+ #stampHint svg{display:none}
+ #stampHint{padding-left:13px;font-size:14px}
+}
+@media(max-width:540px){
+ #jobBoard nav{gap:2px;padding:10px 8px}
+ #jobBoard nav button{font-size:16px;padding:9px 8px}
+ #jobBoard nav span{font-size:15px;gap:3px}
+ #jobBoard #jobClose{padding:6px;margin-left:5px}
+ #passport{padding:12px 13px 3px;gap:12px}
+ #passport h3{font-size:18px}
+ .passHero{padding:11px 12px;grid-template-columns:51px minmax(0,1fr) 48px;gap:5px 9px}
+ .passTitle h2{font-size:22px}
+ .xpLegend,.passHeading span{font-size:12px}
+ .todayStop{gap:9px;padding:9px}
+ .todayStop>svg{width:36px}
+ .todayStop small{font-size:10px}
+ .todayStop strong{font-size:18px}
+ .todayStop div span{font-size:12px}
+ .todayStop button{font-size:16px;padding:9px 7px 9px 12px}
+ .passWays{gap:8px}
+ .passWays button{padding:8px 9px}
+ .passWays button b{font-size:16px}
+ .passWays button span,#passport p{font-size:12px}
+ .passWays svg{width:15px;right:5px}
+ .punches i{width:30px;height:30px;font-size:14px}
+ .hatShelf{gap:5px}
+ .hatShelf button{border-radius:11px;padding:3px 0;font-size:15px}
+ .hatShelf svg{width:84%}
+ .stampGrid button{font-size:13px}
+}
+@media(max-width:370px){
+ #jobBoard nav button{padding-inline:5px;font-size:14px}
+ #jobBoard nav .coin{width:14px;height:14px;font-size:10px}
+ #jobBoard nav span{font-size:13px}
+ #jobBoard #jobClose{margin-left:1px}
+ #passport{padding-inline:9px}
+ .xpLegend{font-size:11px}
+ .passWays button b{font-size:14px}
+ .passWays button span{font-size:11px}
+ .passHero{grid-template-columns:42px minmax(0,1fr) 40px}
+ .todayStop>svg{display:none}
+ .passTitle h2{font-size:20px}
+ .punches i{width:26px;height:26px}
+}
+@media(orientation:landscape) and (max-height:490px){
+ #stampHint,#progressToast{bottom:12px;top:auto;font-size:14px;max-width:46vw}
+ #stampHint svg{display:none}
+ #progressToast svg{width:30px}
+}
+@media(prefers-reduced-motion:reduce){
+ #progressToast{animation:none}
+}

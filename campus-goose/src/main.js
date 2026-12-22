@@ -119,7 +119,7 @@ const stations=courts()
 let studio,network,games,quests
 let style={feathers:0,scarf:0,beak:0,hat:0,shades:false}
 const ui=setupUI({reset,honk,poop,goal:()=>quests?.goal(),locked:()=>$('jobBoard').open||studio?.active||network?.typing||$('arcade').open||$('gooseAccountDialog').open,
- onSound:()=>network?.soundChanged(),openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
+ passport:()=>quests?.mapProgress(),onSound:()=>network?.soundChanged(),openChat:()=>network?.openChat(),markers:()=>network?.markers()??[]})
 const flight=flightControls(ui,()=>!games?.playing&&!games?.watching&&!games?.frozen,traffic.blocked)
 let yaw=0,pitch=.182,heading=.74,walk=0,call=0,t=0,water=0,dist=4.65
 function reset(index=0){
@@ -160,7 +160,7 @@ function outfit(message='',editing=false){
  for(const w of wakes)w.visible=false
  studio.show(message,editing);refresh=true
 }
-quests=createJobs({ui,pos,carry:kind=>player.carry(kind),network:()=>network,look:()=>style,reset,metrics,wear(hat){
+quests=createJobs({ui,pos,honk,carry:kind=>player.carry(kind),network:()=>network,look:()=>style,reset,metrics,wear(hat){
  style={...style,hat};studio?.wear(hat)
  player.dispose();player=goose(scene,style,true)
 }})
@@ -216,7 +216,7 @@ if(browserGame){
  $('outfitButton').onclick=()=>outfit('',true)
  outfit()
 }
-games=createArcade({ui,metrics,network,pos,stations,place(p,seat,game){
+games=createArcade({ui,metrics,network,pos,stations,quests,place(p,seat,game){
  quests.act('travel')
  flight.reset()
  pos.set(p.x,0,p.z);heading=yaw=p.heading
@@ -243,7 +243,9 @@ function poop(){
 }
 function honk(){
  if(call>.23)return
- call=.64;ui.speak();quests.act('honk');network?.honk();games.honk()
+ call=.64;ui.speak()
+ if(!games.playing&&!games.watching)quests.act('honk')
+ network?.honk();games.honk()
  for(const g of flock)if(pos.distanceTo(g.root.position)<13)g.response=rand(.9,1.32)
 }
 function move(dx,dz){

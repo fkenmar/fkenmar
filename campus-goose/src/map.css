@@ -86,6 +86,9 @@
 #mapPage button:hover{transform:none;filter:none}
 #travel .badge{width:39px;height:39px;flex:none;display:grid;place-items:center;border-radius:12px;background:#e2f1ef}
 #travel .badge svg{width:31px;height:31px}
+#travel [data-stamped] .badge{position:relative}
+#travel [data-stamped] .badge:after{content:'✓';position:absolute;bottom:-3px;right:-4px;background:#0a795b;border:2px solid #fffdf4;color:white;border-radius:50%;font:900 11px/16px 'Nunito Variable';width:16px;text-align:center}
+#travel [data-featured] small{color:#795007;background:#ffefae;border-radius:8px;padding:2px 5px;width:max-content}
 #travel .badge:is(.campus,.hall,.school,.art){background:#ffe7c5}
 #travel .badge:is(.shop,.food,.plaza){background:#ffdfcf}
 #travel .badge:is(.lake,.ice,.game){background:#d9edff}

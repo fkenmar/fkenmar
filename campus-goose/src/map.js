@@ -293,10 +293,10 @@ export function setupMap(){
    const w=radar.clientWidth||radar.width
    draw(radar,true,{w,h:w,x:pos.x,z:pos.z,scale:3.25*w/radar.width,ox:w/2,oy:w/2},pos,yaw,goal,players,map.dataset.live||'')
   },
-  open(location){
+  open(location,passport){
    $('mapLocation').textContent=location||'My goose'
    selected=null
-   viewport.reset();directory.reset()
+   viewport.reset();directory.reset(passport)
   },
   update(pos,yaw,goal,players){
    // Network updates keep arriving while paused. Avoid repainting the

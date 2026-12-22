@@ -131,10 +131,13 @@
 <button class="dark circle" id="pauseButton" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><rect x="5" y="3" height="18" width="5" rx="1.6"/><rect x="14" y="3" height="18" width="5" rx="1.6"/></svg></button>
 </div>
 </header>
-<button class="dark" id="jobDock" title="Quests and shop (J)" aria-label="Quests and shop" aria-controls="jobBoard"></button>
+<button class="dark" id="jobDock" title="Passport, quests and shop (J)" aria-label="Passport, quests and shop" aria-controls="jobBoard"></button>
+<button id="stampHint" hidden></button>
+<button id="progressToast" aria-live="polite" hidden></button>
 <button class="dark" id="objective" hidden></button>
-<dialog id="jobBoard" aria-label="Quests and shop">
- <nav><button id="jobsTab">Quests</button><button id="shopTab">Shop</button><span><i class="coin" aria-hidden="true">★</i><b id="shopBalance">0</b></span><button id="jobClose" aria-label="Close"></button></nav>
+<dialog id="jobBoard" aria-label="Passport, quests and shop">
+ <nav><button id="passportTab">Passport</button><button id="jobsTab">Quests</button><button id="shopTab">Shop</button><span><i class="coin" aria-hidden="true">★</i><b id="shopBalance">0</b></span><button id="jobClose" aria-label="Close"></button></nav>
+ <div id="passport"></div>
  <div id="jobList"></div>
  <div id="goods" hidden>
   <div id="fitting"><canvas id="tryOn" aria-label="Drag to turn your goose"></canvas><strong id="itemTitle"></strong><button class="accept" id="purchase"></button><span id="jobStatus" role="status"></span></div>

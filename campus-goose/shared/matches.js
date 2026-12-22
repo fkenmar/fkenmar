@@ -4,7 +4,8 @@ import {capacity} from '../src/rules.js'
 const send=(p,event)=>p.socket.send({type:'arcade',...event})
 const ended=(p,reason)=>send(p,{action:'ended',reason})
 export class Matches {
- constructor(players,related,dirty){
+ constructor(players,related,dirty,scored){
+  this.scored=scored
   this.players=players;this.related=related;this.dirty=dirty
   this.waiting=new Map();this.active=new Map();this.next=0
  }
@@ -88,7 +89,12 @@ export class Matches {
    const before=m.state.event
    advance(m.state,m.players,now-m.start)
    if(m.state.done||now-m.sent>=95||before!==m.state.event)this.publish(m,now)
-   if(m.state.done)this.finish(m)
+   if(m.state.done){
+    this.finish(m)
+    // A natural finish with a recorded point counts, including a timed
+    // round. Leaving early, watching and idling never award progress.
+    m.players.forEach((p,i)=>{if(m.state.scores[i]>0)this.scored?.(p,m.game,now)})
+   }
   }
  }
 }

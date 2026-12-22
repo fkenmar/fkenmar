@@ -22,11 +22,11 @@ export async function openWallet(accountId,guest,request=database){
  const owner=account?'user-'+accountId:'guest-'+hash(guest)
  const [row]=await request('read',{owner})
  let revision=row?.revision??0
- return {storage:account?'account':'guest',data:row?.data,async save({coins,done,day,hat,owned}){
+ return {storage:account?'account':'guest',data:row?.data,async save({coins,done,day,hat,owned,passport}){
   // A conditional write prevents two rooms spending the same coins. The
   // first insert is protected by the primary key. Never persist a live run.
   const expires=account?null:new Date(Date.now()+2*86400000).toISOString()
-  const rows=await request('save',{owner,previous:revision,data:{coins,done,day,hat,owned},expires})
+  const rows=await request('save',{owner,previous:revision,data:{coins,done,day,hat,owned,passport},expires})
   if(rows?.length!==1)throw Error('Wallet changed')
   revision++
  }}

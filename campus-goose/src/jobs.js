@@ -2,13 +2,17 @@ import {patrol} from './patrol'
 import {T,group,scene} from './kit'
 import {goose} from './goose'
 import {icon} from './icons'
-import {jobs,catalog,gear,book,offers,jobAction,target,dailyLimit,campusDay,cargo,hunted} from '../shared/jobs.js'
+import {jobs,catalog,gear,book,offers,jobAction,target,dailyLimit,campusDay,cargo,hunted,canWear} from '../shared/jobs.js'
 import {stops} from './spots'
+import {gameXP,questXP,levelAt,nearbyStamp,rewards,rewardFor,stampValue,dayXP,passport,featuredStop} from '../shared/passport.js'
+import {drawPassport} from './passport'
+import {passportArt,rewardArt} from './passport-art'
+import {stampWorld} from './stamp-world'
 import './jobs.css'
+import './passport.css'
 
 const $=id=>document.getElementById(id)
 const coin='<i class="coin" aria-hidden="true">★</i>'
-const star='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 2 18 18-18 18L2 20Z" fill="#ffcf42" stroke="#122941" stroke-width="3"/><path d="M20 11v10m0 6v.2" stroke="#142843" stroke-width="5" stroke-linecap="round"/></svg>'
 const icons={
  Delivery:'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10 M8 5l9 5v3',
  Flight:'M2 11 22 2 14 22l-3-8zM11 14 22 2',
@@ -53,7 +57,7 @@ function fittingRoom(){
   bird?.dispose();bird=goose(stage,look);bird.pose(0,0,0,0,.1);draw()
  }
 }
-export function createJobs({ui,pos,network,look,wear,carry,reset,metrics}){
+export function createJobs({ui,pos,network,look,wear,carry,reset,metrics,honk}){
  function guest(){
   // A separate browser-day key limits guest quests even across new tabs.
   const key='campus-goose.guest-day',day=campusDay(Date.now())
@@ -75,15 +79,28 @@ export function createJobs({ui,pos,network,look,wear,carry,reset,metrics}){
  const now=()=>Date.now()+delta
  const distance=g=>Math.hypot(pos.x-g.x,pos.z-g.z)
  const active=()=>network()?.multiplayer
- dock.innerHTML=star+'<strong>Quests</strong>'+coin+'<b id="balance">0</b>'
+ const stamp=stampWorld(pos),hint=$('stampHint'),banner=$('progressToast')
+ const points=stops.map(([name,x,z])=>({name,x,z}))
+ let burst,timeout,prize
+ dock.innerHTML='<b id="dockLevel"></b><strong>Passport</strong>'+coin+'<b id="balance">0</b><i class="dockTrack"></i>'
+ hint.onclick=()=>{if(!ui.paused&&!network()?.typing)honk()}
  $('jobClose').innerHTML=icon('x')
- const wallet=()=>{for(const id of ['balance','shopBalance'])$(id).textContent=q.coins}
+ function wallet(){
+  for(const id of ['balance','shopBalance'])$(id).textContent=q.coins
+  const xp=q.passport.xp,{level,start,end}=levelAt(xp)
+  $('dockLevel').textContent='Lv '+level
+  dock.style.setProperty('--earned',100*(xp-start)/(end-start)+'%')
+  dock.setAttribute('aria-label','Level '+level+', '+xp+' XP. Passport, quests and shop')
+ }
  function paint(){
   wallet()
+  $('passportTab').setAttribute('aria-pressed',screen==='passport')
+  $('passport').hidden=screen!=='passport'
   $('jobsTab').setAttribute('aria-pressed',screen==='quests')
   $('shopTab').setAttribute('aria-pressed',screen==='shop')
   $('jobList').hidden=screen!=='quests';$('goods').hidden=screen!=='shop'
-  $('saveInfo').textContent=storage==='account'?'Saved to your account':storage==='local'?'Solo wallet · saved on this device':storage==='offline'?'Saving unavailable · rejoin to retry':storage==='guest'?'Guest wallet · expires at midnight':'Guest wallet · this session only'
+  $('saveInfo').textContent=storage==='account'?'Saved to your account':storage==='local'?'Solo progress saved on this device':storage==='offline'?'Saving unavailable · rejoin to retry':storage==='guest'?'Guest progress expires at midnight in Buffalo. Sign in before playing to keep future progress.':'Progress lasts for this session only'
+  if(screen==='passport')return drawPassport($('passport'),q,look().hat)
   if(screen==='shop')return shop()
   const limit=q.done.length>=dailyLimit,a=q.active
   const available=offers(q.day)
@@ -91,7 +108,7 @@ export function createJobs({ui,pos,network,look,wear,carry,reset,metrics}){
   if(a)selected=a.id
   const j=jobs[selected],goal=target(q)??j.steps[0]
   const start=stops.findIndex(s=>s[1]===goal.x&&s[2]===goal.z)
-  $('jobList').innerHTML='<div class="daily"><b>'+q.done.length+' / '+dailyLimit+' done</b><span>Resets at midnight in Buffalo</span></div>'+
+  $('jobList').innerHTML='<div class="daily"><b>'+q.done.length+' / '+dailyLimit+' done</b><span>'+questXP+' XP each · Resets at midnight</span></div>'+
     '<div class="jobRows">'+(a?[j]:available).map(job=>{
      const done=q.done.includes(job.id)
      return '<button data-mission="'+job.id+'" aria-pressed="'+(selected===job.id)+'">'+badge(job.kind)+'<span><small>'+job.kind+(job.seconds?' · '+job.seconds+'s':'')+'</small>'+job.title+'</span><b>'+(done?'✓ Done':coin+job.reward)+'</b></button>'
@@ -106,34 +123,57 @@ export function createJobs({ui,pos,network,look,wear,carry,reset,metrics}){
  }
  let item=catalog[0]
  function shop(){
-  const worn=look().hat===item.id,owned=q.owned.includes(item.id)
-  $('inventory').innerHTML=catalog.map(g=>'<button data-gear="'+g.id+'" aria-pressed="'+(g===item)+'"><i style="background:'+g.color+'"></i>'+g.name+'<b>'+(q.owned.includes(g.id)?(look().hat===g.id?'On':'✓'):coin+g.price)+'</b></button>').join('')
+  const worn=look().hat===item.id,owned=canWear(q,item.id)
+  $('inventory').innerHTML=[...catalog,...rewards].map(g=>{
+   const price=g.xp?'Lv '+levelAt(g.xp).level:coin+g.price
+   const tag=canWear(q,g.id)?(look().hat===g.id?'On':'✓'):price
+   return '<button data-gear="'+g.id+'" aria-pressed="'+(g===item)+'"><i style="background:'+g.color+'"></i>'+g.name+'<b>'+tag+'</b></button>'
+  }).join('')
   $('itemTitle').textContent=item.name
   const buy=$('purchase')
-  buy.disabled=!owned&&q.coins<item.price
-  buy.textContent=worn?'Take off':owned?'Equip':buy.disabled?'Need '+(item.price-q.coins)+' more coins':'Buy & wear · '+item.price
+  buy.disabled=!owned&&(!!item.xp||q.coins<item.price)
+  buy.textContent=worn?'Take off':owned?'Equip':item.xp?'Earn '+(item.xp-q.passport.xp)+' more XP':buy.disabled?'Need '+(item.price-q.coins)+' more coins':'Buy & wear · '+item.price
   preview??=fittingRoom()
   preview({...look(),hat:item.id})
+  const list=$('inventory'),row=list.querySelector('[aria-pressed="true"]')
+  const offset=row.getBoundingClientRect().top-list.getBoundingClientRect().top
+  if(offset<0||offset+row.offsetHeight>list.clientHeight)list.scrollTop+=offset-(list.clientHeight-row.offsetHeight)/2
  }
  function close(){dialog.close();ui.release()}
- function open(){
+ function tab(name){
+  screen=name;dialog.scrollTop=0;paint()
+ }
+ function open(name=q.active?'quests':'passport'){
   if(ui.paused||document.body.matches('.onField,.dressing,.socialOpen'))return
   if(!active())act('sync')
   $('jobStatus').textContent=''
-  ui.release();screen='quests';dialog.showModal();paint()
+  ui.release();banner.hidden=true;dialog.showModal();tab(name)
   if(active())act('sync')
  }
- dock.onclick=$('objective').onclick=open
+ dock.onclick=()=>open()
+ $('objective').onclick=()=>open('quests')
+ banner.onclick=()=>{
+  if(prize)item=rewardFor(prize)
+  open(prize?'shop':'passport')
+ }
+ $('passportTab').onclick=()=>tab('passport')
  $('jobClose').onclick=close
  dialog.onclose=()=>ui.release()
- $('jobsTab').onclick=()=>{screen='quests';paint()}
- $('shopTab').onclick=()=>{screen='shop';metrics.feature('shop');paint()}
- $('purchase').onclick=()=>act(q.owned.includes(item.id)?'equip':'buy',look().hat===item.id?0:item.id)
+ $('jobsTab').onclick=()=>tab('quests')
+ $('shopTab').onclick=()=>{metrics.feature('shop');tab('shop')}
+ $('purchase').onclick=()=>act(canWear(q,item.id)?'equip':'buy',look().hat===item.id?0:item.id)
  dialog.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b)return
   const {gear:id,mission,travel,task}=b.dataset
-  if(id){$('jobStatus').textContent='';item=gear(+id);shop()}
+  const {prize:unlock,warp,action}=b.dataset
+  if(action==='quests')tab('quests')
+  if(action==='games'){close();$('gamesButton').click()}
+  if(warp!=null&&!q.active){
+   close();reset(+warp)
+  }
+  if(unlock){item=rewardFor(+unlock);$('jobStatus').textContent='';tab('shop')}
+  if(id){$('jobStatus').textContent='';item=gear(+id)??rewardFor(+id);shop()}
   if(mission!==undefined){selected=+mission;paint()}
   if(travel!==undefined){close();reset(+travel)}
   if(task==='shop')$('shopTab').click()
@@ -144,8 +184,23 @@ export function createJobs({ui,pos,network,look,wear,carry,reset,metrics}){
   if(e.code!=='KeyJ'||e.repeat||network()?.typing||e.ctrlKey||e.metaKey||e.altKey)return
   if(dialog.open)close();else open()
  })
+ function celebrate({gain,notice}){
+  const {xp,coins,level,unlock,stamp}=gain
+  burst=points[stamp]
+  prize=unlock
+  const title=level?'Level '+level+' · '+(unlock?rewardFor(unlock).name:'Buffalo legend'):
+   burst?burst.name+' stamped':notice
+  const detail=(unlock?'Try it on':level?'Level up!':gain.first?'First activity today':'Passport')+
+   ' · +'+xp+' XP'+(coins?' · +'+coins+' coins':'')
+  banner.innerHTML=(unlock?rewardArt(unlock):passportArt())+'<span><b>'+title+'</b><small>'+detail+'</small></span>'+icon('right')
+  banner.hidden=false
+  clearTimeout(timeout)
+  timeout=setTimeout(()=>{banner.hidden=true},level?5600:3300)
+  ui.chime(true)
+ }
  function feedback(result){
-  if(result.notice){
+  if(result.gain)celebrate(result)
+  else if(result.notice){
    ui.toast(result.notice)
    $('jobStatus').textContent=screen==='shop'?result.notice:''
    ui.chime(result.event!=='cancel')
@@ -155,7 +210,7 @@ export function createJobs({ui,pos,network,look,wear,carry,reset,metrics}){
  }
  function act(action,id){
   if(active()){
-   if(['move','poop','honk','travel'].includes(action))return
+   if(['move','poop','honk','travel','game'].includes(action))return
    if(!network().quest(action,id))ui.toast('Waiting for campus to reconnect')
    return
   }
@@ -163,12 +218,14 @@ export function createJobs({ui,pos,network,look,wear,carry,reset,metrics}){
   if(!result)return
   if(result.wear)wear(q.hat)
   if(['start','complete','buy'].includes(result.event))metrics.feature(result.event,result.id)
-  if(result.save)try{localStorage.setItem(key,JSON.stringify(q))}catch{storage='session'}
+  if(result.save)try{localStorage.setItem(key,JSON.stringify({...q,active:null}))}catch{storage='session'}
   feedback(result)
  }
  function receive(packet){
   if(!packet)return
   delta=packet.now-Date.now();q=packet.wallet;storage=packet.storage
+  // A tab can briefly reconnect to a room running the prior release.
+  if(!q.passport){q.passport=passport();storage='offline'}
   if(packet.hat!==look().hat)wear(packet.hat)
   feedback(packet)
  }
@@ -178,17 +235,32 @@ export function createJobs({ui,pos,network,look,wear,carry,reset,metrics}){
    try{localStorage.setItem(key,JSON.stringify({...q,active:null}))}catch{storage='session'}
   }
  }
- function leave(){q=solo;delta=0;storage='local';wallet()}
+ function leave(){banner.hidden=true;burst=null;q=solo;delta=0;storage='local';wallet()}
  function enterSolo(){
   delta=0;storage='local';q=solo
-  if(q.hat||look().hat>=4)wear(q.owned.includes(q.hat)?q.hat:0)
+  if(q.hat||look().hat>=4)wear(canWear(q,q.hat)?q.hat:0)
   wallet()
+ }
+ function updateStamp(t,hidden){
+  const index=hidden||q.active||storage==='offline'?-1:nearbyStamp(q,pos,45)
+  const point=points[index]
+  stamp(burst??point,t,!!burst);burst=null
+  const canStamp=point&&distance(point)<=10&&pos.y<=.55
+  hint.hidden=!canStamp
+  if(!canStamp)return
+  const xp=stampValue(q,index)+(q.passport.today?0:dayXP)
+  const label='Honk at '+point.name
+  if(hint.dataset.label!==label||hint.dataset.xp!==String(xp)){
+   hint.dataset.label=label;hint.dataset.xp=xp
+   hint.innerHTML=passportArt()+'<span>Honk to stamp<small>'+point.name+'</small></span><b>+'+xp+' XP</b>'
+  }
  }
  let warning
  function frame(t,hidden,dt){
   if(q.active?.pursuit&&!warning)warning=patrol()
   const watch=hidden?null:q.active?.pursuit
   warning?.(pos,t,watch?Math.max(0,(watch.until-now())/1000):null,dt)
+  updateStamp(t,hidden)
   if(hidden){marker(null);$('objective').hidden=true;return}
   if(!active()&&(q.active||t-lastCheck>5)){act('move');lastCheck=t}
   if(dock.dataset.location!==$('location').textContent)dock.dataset.location=$('location').textContent
@@ -205,5 +277,7 @@ export function createJobs({ui,pos,network,look,wear,carry,reset,metrics}){
   const message=wanted+(a.index+1)+'/'+j.steps.length+' · '+g.text+'\n'+g.name+' · '+(d>6?Math.round(d)+' m':g.action==='fly'?'Fly above 4 m':pos.y>.55?'Land here':g.action==='poop'?'Poop now':g.action==='honk'?'Honk now':'Here')+seconds
   if(button.textContent!==message)button.textContent=message
  }
- return {guest,act,leave,receive,changedStyle,enterSolo,frame,visit:metrics.visit,goal:()=>target(q)}
+ return {guest,act,leave,receive,changedStyle,enterSolo,frame,visit:metrics.visit,goal:()=>target(q),
+  mapProgress:()=>({stamps:q.passport.stamps,featured:q.passport.featured?null:featuredStop(q.day)}),
+  gameReward:i=>q.passport.games.includes(i)?'XP earned':'+'+gameXP+' XP'}
 }

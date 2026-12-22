@@ -22,7 +22,7 @@ try{
  }
  assert.equal(await p.locator('#objective').count(),1)
  const objective=()=>p.textContent('#objective')
- await step(1);await click('#jobDock');await click('[data-mission="10"]');await click('[data-task="start"]')
+ await step(1);await click('#jobDock');await click('#jobsTab');await click('[data-mission="10"]');await click('[data-task="start"]')
  await step(1);console.log(await objective())
  await p.keyboard.press('Space');await run(8);console.log(await objective())
  await p.keyboard.press('Space');await step(1)
@@ -34,7 +34,7 @@ try{
  console.log(await objective())
  await p.keyboard.press('Space');await step(1)
  assert.equal(await p.textContent('#balance'),'40')
- await click('#jobDock')
+ await click('#jobDock');await click('#jobsTab')
  assert.match(await p.textContent('[data-mission="10"]'),/Done/)
  await click('#shopTab');await click('[data-gear="4"]');await click('#purchase')
  assert.equal(await p.textContent('#balance'),'0')

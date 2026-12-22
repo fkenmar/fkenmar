@@ -39,10 +39,10 @@ function call(vol=1,note=285){
  tone(note,note*.76,.35,.094*vol,0,true)
  tone(note*1.53,note*1.095,.29,.05*vol,.018,true)
 }
-export function setupUI({reset,honk,poop,locked,openChat,markers,goal,onSound}){
+export function setupUI({reset,honk,poop,locked,openChat,markers,goal,passport,onSound}){
  const map=setupMap(),keys=new Set(),pressed=new Set()
  let x=0,z=0,lookX=0,lookY=0,drag,stick,page='',pos,yaw=0,notifyTimer,honkTimer,lastMini=-1
- const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Fly or land','Tap Fly or Land'],['Altitude','Hold ↑ or ↓'],['Call geese','Tap Honk'],['Poop','Tap Poop'],['Campus games','Tap Games']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Fly or land','F'],['Climb / descend','E / C'],['Honk','Space'],['Poop','P'],['Quests and shop','J'],['Campus games','G'],['Play nearby','R'],['World map','M'],['Pause','Esc']]
+ const guides=mobile?[['Move','Use joystick'],['Run','Push to edge'],['Look','Swipe'],['Fly or land','Tap Fly or Land'],['Altitude','Hold ↑ or ↓'],['Call geese','Tap Honk'],['Poop','Tap Poop'],['Campus games','Tap Games'],['Quests and shop','Tap Passport']]:[['Move','W A S D'],['Look','Drag or ← →'],['Run','Hold Shift'],['Fly or land','F'],['Climb / descend','E / C'],['Honk','Space'],['Poop','P'],['Passport, quests and shop','J'],['Campus games','G'],['Play nearby','R'],['World map','M'],['Pause','Esc']]
  $('guide').innerHTML=guides.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')
  function toast(msg){
   $('toast').textContent=msg;$('toast').classList.add('show')
@@ -67,7 +67,7 @@ export function setupUI({reset,honk,poop,locked,openChat,markers,goal,onSound}){
   $('mapPage').hidden=page!=='map';$('pausePage').hidden=page!=='pause'
   if(page==='map'){
    const redraw=()=>map.update(pos||{x:-28,z:-158},yaw,goal(),markers())
-   map.open($('location').textContent)
+   map.open($('location').textContent,passport())
    redraw()
    mapTimer=setInterval(redraw,250)
   }else map.close()

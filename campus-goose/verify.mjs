@@ -34,6 +34,7 @@ try{
  await run(10)
  assert.equal(await p.locator('#count').count(),0)
  await p.locator('#jobDock').evaluate(b=>b.click())
+ await p.locator('#jobsTab').evaluate(b=>b.click())
  assert.equal(await p.locator('[data-mission]').count(),5)
  await p.locator('#jobClose').evaluate(b=>b.click())
  await p.keyboard.press('p')

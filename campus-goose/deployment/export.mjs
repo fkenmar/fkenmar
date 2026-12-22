@@ -12,7 +12,7 @@ function write(source,destination){
  copyFileSync(resolve(game,source),target)
 }
 for(const file of ['flock.js','goose-player.js','goose-account.js','goose-stats.js'])write('deployment/api/'+file,'api/'+file)
-for(const file of ['server/room.js','server/socket.js','server/progress.js','server/summary.js','shared/room.js','shared/jobs.js','shared/traffic.js','shared/lanes.js','shared/arcade.js','shared/matches.js','src/rules.js','src/spots.js']){
+for(const file of ['server/room.js','server/socket.js','server/progress.js','server/summary.js','shared/room.js','shared/jobs.js','shared/passport.js','shared/traffic.js','shared/lanes.js','shared/arcade.js','shared/matches.js','src/rules.js','src/spots.js']){
  write(file,'lib/campus-goose/'+file)
 }
 if(!serverOnly){

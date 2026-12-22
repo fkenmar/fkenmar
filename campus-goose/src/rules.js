@@ -1,4 +1,5 @@
 import {catalog} from '../shared/jobs.js'
+import {rewards} from '../shared/passport.js'
 // Shared by the browser and the local room. Only indices cross the wire.
 export const maxAltitude=28
 export const spatialDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z,(a.y??0)-(b.y??0))
@@ -19,7 +20,7 @@ export const palettes={
   ['Clover',0x17ac7b],['Grape',0x8a5de7],['Pink',0xfc81ba]
  ]
 }
-export const hats=['None','Cap','Beanie','Crown',...catalog.map(i=>i.name)]
+export const hats=['None','Cap','Beanie','Crown',...[...catalog,...rewards].map(i=>i.name)]
 export const classic={feathers:0,beak:0,scarf:0,hat:0,shades:false}
 const valid=(values,k)=>Number.isInteger(k)&&k>=0&&k<values.length
 export function appearance(value){

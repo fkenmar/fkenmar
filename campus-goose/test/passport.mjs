@@ -1,0 +1,112 @@
+import {holdFrames,ready} from './frames.mjs'
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import {preview} from 'vite'
+import {rewards} from '../shared/passport.js'
+
+const server=await preview({preview:{port:0,open:false}})
+const url='http://127.0.0.1:'+server.httpServer.address().port
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',
+ args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage']})
+const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
+const errors=[]
+p.on('pageerror',e=>{errors.push(e.message);console.error(e.message.slice(0,160))})
+const click=s=>p.locator(s).evaluate(b=>b.click())
+const step=(n=1)=>p.evaluate(n=>{while(n--)window.step(window.ts=(window.ts??performance.now())+180)},n)
+const shot=name=>p.screenshot({path:'/tmp/passport-'+name+'.jpg',quality:94})
+const text=s=>p.locator(s).textContent()
+const tap=async selector=>{
+ const r=await p.locator(selector).boundingBox()
+ assert(r,selector+' missing')
+ await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
+}
+async function solo(){
+ await p.goto(url)
+ await ready(p)
+ await p.locator('#nickname').fill('Maple')
+ await click('#solo')
+ await step()
+ await p.evaluate(()=>document.fonts.ready)
+}
+try{
+ await p.addInitScript(holdFrames)
+ await p.addInitScript(()=>{Date.now=()=>Date.parse('2026-12-18T15:00:00Z')+Number(localStorage.testOffset||0)})
+ await solo()
+ await shot('hello')
+ const [hint,fly]=await Promise.all(['#stampHint','#flyButton'].map(s=>p.locator(s).boundingBox()))
+ assert(hint.x+hint.width<fly.x,'Stamp prompt must leave room for flight controls')
+ assert.match(await text('#stampHint'),/Student Union/)
+ await tap('#stampHint')
+ await step(3)
+ assert.match(await text('#progressToast'),/35 XP/)
+ await tap('#jobDock')
+ assert.match(await text('.xpLegend'),/35 \/ 50 XP/)
+ await shot('phone')
+ for(const [width,height] of [[320,568],[844,390],[1150,830],[390,844]]){
+  await p.setViewportSize({width,height})
+  await p.waitForTimeout(90)
+  assert(await p.locator('#jobBoard').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Overflow at '+width)
+  if(width!==390)await shot('layout'+width)
+ }
+ await tap('.todayStop button')
+ await step()
+ assert.match(await text('#stampHint'),/Wegmans/)
+ await tap('#beep')
+ await step(2)
+ await p.waitForTimeout(380)
+ await shot('unlock')
+ assert.match(await text('#progressToast'),/Varsity visor/)
+ await tap('#progressToast')
+ assert.equal(await text('#purchase'),'Equip')
+ await tap('#purchase')
+ assert.equal(await text('#purchase'),'Take off')
+ await shot('earned')
+ for(const g of rewards.slice(1)){
+  await click('#passportTab')
+  await click('.hatShelf [data-prize="'+g.id+'"]')
+  assert.equal(await text('#itemTitle'),g.name)
+  assert(await p.isDisabled('#purchase'))
+  await shot('hat'+g.id)
+ }
+ await tap('#passportTab')
+ await shot('complete')
+ await click('.stampBook summary')
+ assert.equal(await p.locator('.stampGrid .collected').count(),2)
+ await p.locator('#jobBoard').evaluate(el=>el.scrollTop=el.scrollHeight)
+ await shot('stamps')
+ await click('[data-action="games"]')
+ assert(await p.isVisible('#arcade'))
+ await click('#exitArcade')
+ await step()
+ await tap('#mapButton')
+ assert.equal(await p.locator('#travel [data-stamped]').count(),2)
+ await p.locator('#mapSearch').fill('stamps')
+ assert.equal(await p.locator('#travel [data-stop]:visible').count(),25)
+ await tap('#close')
+ console.log('Phone stamps, daily bonus, first reward, locked previews and game links passed')
+ // Start a fresh client with the same browser wallet after a missed day.
+ await p.evaluate(()=>{localStorage.testOffset=String(2*86400000)})
+ await solo()
+ await tap('#jobDock')
+ assert.match(await text('.xpLegend'),/80 \/ 180 XP/)
+ assert.match(await text('.todayStop'),/Broadview Stadium/)
+ assert.equal(await p.locator('.punches .punched').count(),1)
+ assert.equal(await text('.hatShelf .worn small'),'On')
+ await shot('return')
+ await tap('#jobClose')
+ await tap('#radar')
+ assert.equal(await p.locator('#travel [data-featured]').getAttribute('data-stop'),'11')
+ await tap('#close')
+ await tap('#jobDock')
+ await tap('.todayStop button')
+ await step()
+ await tap('#stampHint');await step()
+ await tap('#jobDock')
+ assert.equal(await p.locator('.punches .punched').count(),2)
+ assert.match(await text('.xpLegend'),/145 \/ 180 XP/)
+ assert.deepEqual(errors,[])
+ console.log('XP, active days, equipped item and daily rotation survived reload.')
+}finally{
+ await browser.close()
+ await server.close()
+}

@@ -77,7 +77,7 @@ test('all 12 shop pieces cost coins once and leave free wardrobe choices intact'
   action(q,'equip',id);assert.equal(q.hat,id)
   assert.equal(book(start+86400000,q).hat,id)
  }
- assert.equal(appearance({...classic,hat:16}),null)
+ assert.equal(appearance({...classic,hat:21}),null)
 })
 test('room controls progress and paid outfits, including restores and watchers',()=>{
  const room=new Room(),events=[],other=[]

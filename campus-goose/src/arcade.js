@@ -23,7 +23,7 @@ function drum(accent){
  gain.gain.exponentialRampToValueAtTime(.0001,t+.21)
  o.connect(gain).connect(output().effects);o.start(t);o.stop(t+.22)
 }
-export function createArcade({ui,metrics,network={},pos,place,stations}){
+export function createArcade({ui,metrics,network={},pos,place,stations,quests}){
  const dialog=$('arcade'),content=$('arcadeContent'),near=$('playHere'),launcher=$('gamesButton')
  const fields=[],score=$('fieldScore'),start=$('fieldStart')
  let statuses=[],lobby=-1,waiting=-1,playing=-1,watching=-1,closest=-1,localRound,view=-1,pending=-1
@@ -43,7 +43,7 @@ export function createArcade({ui,metrics,network={},pos,place,stations}){
   $('map').dataset.live=venues.map((_,i)=>statuses[i]==='live'?i:'').join('')
   if(dialog.open)venues.forEach((v,i)=>{
    const el=$('venue'+i),status=statuses[i]
-   el.querySelector('em').textContent=status==='live'?'● Live · Watch now':status==='open'?'Join opponent':status==='busy'?'In use':v.intro
+   el.querySelector('em').textContent=status==='live'?'● Live · Watch now':status==='open'?'Join opponent':status==='busy'?'In use':v.intro+' · '+quests.gameReward(i)
    el.classList.toggle('available',status==='live'||status==='open')
   })
   if(lobby<0)return
@@ -71,7 +71,7 @@ export function createArcade({ui,metrics,network={},pos,place,stations}){
   if(playing>=0||waiting>=0||pending>=0)return
   watching=-1;closeLobby();ui.dismiss();near.hidden=true
   content.innerHTML='<div class="arcadeHeading">'+art('pad')+'<div><small>UB &amp; Buffalo</small><h2 id="arcadeTitle">Traditions</h2></div></div>'+
-   '<p>Pick an event to play or watch with your goose.</p><div class="gameList">'+venues.map((v,i)=>
+   '<p>Score a point and finish a round to earn XP once per game each day.</p><div class="gameList">'+venues.map((v,i)=>
     '<button id="venue'+i+'" style="--game:'+v.color+'"><span>'+art(badges[i])+'</span><div><small>'+v.place+'</small><strong>'+v.name+'</strong><em></em></div>'+icon('right')+'</button>').join('')+'</div>'
   venues.forEach((v,i)=>$('venue'+i).onclick=()=>visit(i))
   dialog.showModal();offers()
@@ -116,6 +116,7 @@ export function createArcade({ui,metrics,network={},pos,place,stations}){
   }else ui.toast('Waiting for campus to reconnect')
  }
  function finish(m,reason,scores){
+  if(m===localRound&&!reason&&scores[0]>0)quests.act('game',m.game)
   if(!reason&&m.seat>=0&&scores.length===1&&scores[0]===target(m.game,1)){
    window.dispatchEvent(new Event('goose:solo-complete'))
   }

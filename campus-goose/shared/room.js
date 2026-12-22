@@ -28,7 +28,7 @@ export class CampusRoom {
  players=new Map()
  dirty=new Set()
  sessions=new Map()
- matches=new Matches(this.players,related,this.dirty)
+ matches=new Matches(this.players,related,this.dirty,(p,id,now)=>this.quest(p,'game',id,now))
  constructor(report,identify){this.report=report;this.identify=identify}
  land(p,index,now){
   const others=[...this.players.values()].filter(q=>q!==p)
@@ -160,7 +160,7 @@ export class CampusRoom {
    const load=cargo(draft.active)
    if(before!==load)this.broadcastCargo(p,load)
    if(['start','complete','buy'].includes(result.event))p.socket.track?.(result.event,result.id)
-   p.socket.send({...this.status(p,now),notice:result.notice,event:result.event})
+   p.socket.send({...this.status(p,now),notice:result.notice,event:result.event,gain:result.gain})
   }
   if(!result.save||!p.socket.wallet?.save)return commit()
   p.saving=true

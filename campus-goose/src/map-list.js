@@ -32,12 +32,18 @@ export function destinations(choose,paint,viewport){
  function filter(){
   const term=searchable(search.value)
   const campus=term==='ub'||term==='campus'||term==='north campus'
-  active=term?rows.filter(row=>campus?row.stop!=null&&row.stop<campusCount:row.key.includes(term)):null
+  const collecting=term==='stamps'
+  active=term?rows.filter(row=>{
+   if(campus)return row.stop!=null&&row.stop<campusCount
+   if(collecting)return row.stop!=null&&!row.collected
+   return row.key.includes(term)
+  }):null
   match=active?.length===1?active[0]:active?.find(row=>searchable(row.name)===term)
   for(const row of rows)row.button.hidden=!!active&&!active.includes(row)
   hovered=null;list.scrollTop=0
   clear.hidden=!search.value
   $('mapEmpty').hidden=active?.length!==0
+  $('mapEmpty').textContent=collecting?'All '+stops.length+' stamps collected!':'No matches. Try a different name.'
  }
  search.oninput=()=>{
   filter()
@@ -66,11 +72,20 @@ export function destinations(choose,paint,viewport){
    const d=Math.hypot(row.x-pos.x,row.z-pos.z)
    const playing=row.game!=null&&live.includes(row.game)
    row.button.toggleAttribute('data-live',playing)
-   row.note.textContent=playing?'Watch live':row.game!=null?'Play game':d<12?'You’re here':d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
+   row.note.textContent=playing?'Watch live':row.game!=null?'Play game':row.featured?'Daily bonus':d<12?'You’re here':d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
   }
  }
  return {
-  reset(){lastLive=null;search.value='';filter()},
+  reset({stamps=[],featured}={}){
+   for(const row of rows)if(row.stop!=null){
+    row.collected=stamps.includes(row.stop)
+    row.featured=row.stop===featured
+    row.button.toggleAttribute('data-stamped',row.collected)
+    row.button.toggleAttribute('data-featured',row.featured)
+    row.button.title=row.collected?'Stamp collected':'Land and honk for a stamp'
+   }
+   lastLive=null;search.value='';filter()
+  },
   update,
   get focus(){return hovered??match},
   get matches(){return active}

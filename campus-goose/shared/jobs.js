@@ -1,5 +1,6 @@
 // Locations are in the same metre grid as the campus and the room.
 import {stops} from '../src/spots.js'
+import {passport,advancePassport,nearbyStamp,rewardFor} from './passport.js'
 export const dailyLimit=3
 const clock=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'})
 export const campusDay=now=>clock.format(now)
@@ -57,10 +58,13 @@ export function offers(day){
 }
 export function book(now,old={}){
  const day=campusDay(now)
- return {day,coins:old.coins??0,owned:old.owned??[],hat:old.hat??0,done:old.day===day?old.done:[],active:null}
+ const q={day,coins:old.coins??0,owned:old.owned??[],hat:old.hat??0,done:old.day===day?old.done??[]:[],active:null,
+  passport:passport(old.passport,old.day===day)}
+ if(!canWear(q,q.hat))q.hat=0
+ return q
 }
 export const target=q=>q.active&&jobs[q.active.id].steps[q.active.index]
-export const canWear=(q,id)=>id<4||q?.owned.includes(id)
+export const canWear=(q,id)=>id<4||(rewardFor(id)?q?.passport?.xp>=rewardFor(id).xp:q?.owned.includes(id))
 export const hunted=j=>j.kind==='Heist'||j.kind==='Escape'
 export function cargo(a){
  if(!a?.index)return ''
@@ -73,7 +77,12 @@ export function cargo(a){
 export function jobAction(q,action,id,p,now){
  if(q.day!==campusDay(now)){
   Object.assign(q,book(now,q))
-  return {notice:'New daily quests are ready'}
+  if(action!=='game'&&action!=='honk')return {notice:'New daily quests are ready'}
+ }
+ if(action==='game'){
+  const gain=advancePassport(q,'game',id)
+  if(gain)return {save:true,event:'game',id,gain,notice:'Round complete'}
+  return
  }
  const a=q.active
  if(a?.deadline&&now>=a.deadline){
@@ -92,7 +101,7 @@ export function jobAction(q,action,id,p,now){
   return {notice:job.title,event:'start',id}
  }
  if(action==='buy'||action==='equip'){
-  const item=gear(id)
+  const item=gear(id)??(action==='equip'?rewardFor(id):undefined)
   if(id!==0&&!item)return
   if(action==='buy'){
    if(!item||q.owned.includes(id)||q.coins<item.price)return
@@ -101,7 +110,13 @@ export function jobAction(q,action,id,p,now){
   q.hat=id
   return {save:true,wear:true,notice:item?item.name+' equipped':'Headwear removed',event:action,id}
  }
- if(!a)return
+ if(!a){
+  if(action==='honk'&&p.y<=.55){
+   const index=nearbyStamp(q,p)
+   if(index>=0)return {save:true,event:'stamp',id:index,gain:advancePassport(q,'stamp',index),notice:stops[index][0]}
+  }
+  return
+ }
  if(action==='travel'){
   if(!a.index)return
   q.active=null
@@ -125,5 +140,5 @@ export function jobAction(q,action,id,p,now){
   return {notice:'Checkpoint '+(a.index+1)+' of '+job.steps.length}
  }
  q.done=[...q.done,a.id];q.coins+=job.reward;q.active=null
- return {save:true,notice:'Quest complete! +'+job.reward+' coins',event:'complete',id:a.id}
+ return {save:true,notice:'Quest complete! +'+job.reward+' coins',event:'complete',id:a.id,gain:advancePassport(q,'complete',a.id)}
 }

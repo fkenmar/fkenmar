@@ -30,15 +30,31 @@ Drag to move the map. Pinch, scroll or use **+** and **−** to reveal more land
 
 Try the same route at ground level and in flight. Window trim and other residential details appear as you get close. Over a ten-minute cycle, sunlight warms toward evening and returns to daylight. Clouds drift, flocks pass overhead and the lake reflects the changing sky. Listen for tire noise as cars pass, crowd sounds near the stadium, water at the shoreline and stronger wind as you climb. **Pause → Sound** toggles game audio and nearby voices together.
 
+## Campus Passport
+
+Honk on the ground at the Student Union to get your first stamp. Open **Passport** or press **J** to see your level and use **Go** to visit the bonus stop. Honk again to collect the bonus. Two new stops on your first day unlock the Varsity visor. Tap a hat to preview it, then choose **Equip** once you’ve earned it.
+
+| Activity | XP | When it counts |
+| --- | ---: | --- |
+| Stamp a landmark | 15 | Once at each of 27 stops. Land within 10 meters and honk outside a quest or game. |
+| Stamp today’s stop | 30 | Once per Buffalo day, including return visits to a collected stop. |
+| Complete a quest | 30 | Up to three quests a day. |
+| Finish a game with at least one point | 30 | Once per game each day. Solo and head-to-head rounds count. |
+| First XP of the day | 20 | Added automatically to the first qualifying activity. |
+
+The featured stop changes at midnight in Buffalo. Collect its bonus to reveal tomorrow’s stop. A green check in the map list marks each stamp you have. Search for **stamps** to see the places you still need. Every seven active days earn 50 coins. Days can be weeks apart and XP never expires on a saved passport.
+
+The Varsity visor unlocks at 50 XP, Wing chef at 180, Blizzard beanie at 450, Bison horns at 900 and Aurora crown at 1,800. Every 300 XP after the crown earns 50 more coins. These hats unlock through play and cost no coins.
+
 ## Daily quests and headwear
 
-Tap **Quests** or press **J** to see five of fifteen missions. Finish up to three distinct quests per day. The board resets at midnight in Buffalo, including during daylight saving time. Follow the gold diamond on the radar or the full map. Land inside the marked circle for ground objectives. For aerial checkpoints, fly at least four meters high. Honk or poop when the objective calls for it.
+Open **Passport → Quests** to see five of fifteen missions. Finish up to three distinct quests per day. The board resets at midnight in Buffalo, including during daylight saving time. Follow the gold diamond on the radar or the full map. Land inside the marked circle for ground objectives. For aerial checkpoints, fly at least four meters high. Honk or poop when the objective calls for it.
 
 You can use the map to reach the first stop. Fast travel after the first objective drops the job. Escape and heist jobs have a patrol drone. Move at least 12 meters every 16 seconds to shake it off. Timers keep running in menus. Retries are free.
 
-Open **Quests → Shop** to preview, buy, equip or take off twelve pieces of headwear. Drag the preview to turn your goose. Coins are earned in play and have no monetary value. The shop and daily allowance are separate for each play mode.
+Open **Passport → Shop** to try on the twelve hats for sale and five level rewards. Drag the preview to turn your goose. Coins are earned in play and have no monetary value. The shop and daily allowance are separate for each play mode.
 
-- **Join campus** uses authoritative room movement, actions and time. Account coins and purchases follow the signed-in player across devices. Guest wallets last for one Buffalo day on this browser. Clearing browser data, using another browser or switching accounts can reset the guest allowance. Active quests are temporary.
+- **Join campus** uses authoritative room movement, actions and time. Account stamps, XP, active days, coins and purchases follow the signed-in player across devices. Sign in before joining to save future progress. Guest progress stays separate. Guest wallets last for one Buffalo day on this browser. Clearing browser data, using another browser or switching accounts can reset the guest allowance. Active quests are temporary.
 - **Play solo** stores progress locally when browser storage is available. Offline balances never transfer to multiplayer. Local testing without the database uses temporary room wallets.
 
 ## UB and Buffalo traditions
@@ -138,13 +154,13 @@ The game checks detailed building collisions on the client. A static HTML host a
 
 ## Verification
 
-Run `npm run test:all` to build and test. `npm run test:quests` plays a quest and buys an item in a real browser. After export, `node test/stats.mjs` checks the founder-only API with simulated requests. Run `npm run test:identity` after a build to check the sign-in, wardrobe, flight and session transitions in two local browsers. This uses a simulated account on loopback and sends no email. The browser tests expect Chromium at `/usr/bin/chromium`. The offline test opens a second player, exchanges nearby chat and checks that both views work without network requests. The room suite uses 50 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. Run `npm run test:crowd` after building for a full room with a rendered browser and 49 moving guests. It checks chat, name placement and the mobile layout. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 1,350 landmark arrival slots, the original walking routes, quest checkpoints and structures.
+Run `npm run test:all` to build and test. After building, `npm run test:passport` checks mobile stamping, bonus travel, reward previews, equipping and a return visit after a missed day. `npm run test:quests` plays a quest and buys an item in a real browser. After export, `node test/stats.mjs` checks the founder-only API with simulated requests. Run `npm run test:identity` after a build to check the sign-in, wardrobe, flight and session transitions in two local browsers. This uses a simulated account on loopback and sends no email. The browser tests expect Chromium at `/usr/bin/chromium`. The offline test opens a second player, exchanges nearby chat and checks that both views work without network requests. The room suite uses 50 WebSocket clients and checks admission, movement, rate limits, distance, blocking and reports. Run `npm run test:crowd` after building for a full room with a rendered browser and 49 moving guests. It checks chat, name placement and the mobile layout. The multiplayer browser suite uses two independent Chromium contexts with desktop and mobile controls. The campus tests check all 1,350 landmark arrival slots, the original walking routes, quest checkpoints and structures.
 
 ## Offline single-player game
 
 Open **Campus-Goose.html** in a WebGL 2 browser to play offline. This file opens directly on campus with the default goose. It includes the map, quests, shop, all five solo events, fonts and synthesized sounds. For the wardrobe or a second player on the same device, use **Campus-Goose-Playtest.html**. Hardware acceleration is recommended.
 
-Use WASD to walk, Shift to run, and drag or press the left and right arrows to look around. Space honks and P poops. M opens the map with 27 destinations across its two views. G opens the five tradition games. Esc pauses. On a touchscreen, move the virtual stick and swipe to look. Walk into the water to swim. Press J to find quests and browse the shop.
+Use WASD to walk, Shift to run, and drag or press the left and right arrows to look around. Space honks and P poops. M opens a searchable map with 27 destinations. G opens the five tradition games. Esc pauses. On a touchscreen, move the virtual stick and swipe to look. Walk into the water to swim. Press J to open your passport, find quests and browse the shop.
 
 ## Scale and sources
 
